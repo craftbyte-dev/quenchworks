@@ -11,7 +11,8 @@ include(Catch)
 
 add_executable(quenchworks_tests
   composition_test.cpp
-  text_test.cpp)
+  text_test.cpp
+  units_test.cpp)
 target_link_libraries(quenchworks_tests PRIVATE quenchworks::core Catch2::Catch2WithMain)
 quenchworks_warnings(quenchworks_tests)
 quenchworks_coverage(quenchworks_tests)

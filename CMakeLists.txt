@@ -20,7 +20,8 @@ include(GNUInstallDirs)
 
 add_library(quenchworks_core
   src/composition.cpp
-  src/text.cpp)
+  src/text.cpp
+  src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)
 configure_file(cmake/templates/version.hpp.in
   ${PROJECT_BINARY_DIR}/generated/quenchworks/version.hpp @ONLY)
