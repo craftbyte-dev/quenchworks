@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(quenchworks_core
   src/composition.cpp
+  src/grades.cpp
   src/text.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)
