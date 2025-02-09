@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(quenchworks_tests
   composition_test.cpp
+  critical_test.cpp
   grades_test.cpp
   text_test.cpp
   units_test.cpp)
