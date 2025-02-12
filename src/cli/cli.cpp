@@ -1,0 +1,143 @@
+#include "quenchworks/cli.hpp"
+
+#include <array>
+#include <string>
+
+#include "commands.hpp"
+#include "quenchworks/error.hpp"
+#include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
+#include "quenchworks/version.hpp"
+
+namespace qw::cli {
+namespace {
+
+constexpr std::array<Command, 4> commands{{
+    {"critical", "the temperatures at which a steel changes",
+     "(GRADE | --analysis TEXT) [--grain N]",
+     "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"
+     "martensite start, and the range to austenitize it in for hardening.",
+     critical_command},
+    {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE",
+     "Prints the least and most of each element the grade's standard allows and the analysis "
+     "taken\n"
+     "for it, its critical temperatures, the range it is hardened from, and its ideal critical\n"
+     "diameter at the grain size it is made to.",
+     grade_command},
+    {"grades", "the steels quenchworks knows by name", "[--use KIND]",
+     "Lists each grade with its use and its main alloying elements. --use shows one kind: "
+     "through,\n"
+     "carburizing, spring, bearing, tool or stainless.",
+     grades_command},
+    {"hardenability", "Grossmann's ideal critical diameter by ASTM A255",
+     "(GRADE | --analysis TEXT) [--grain N]",
+     "Shows the carbon base diameter, the factor each alloying element multiplies it by, the\n"
+     "boron and grain size factors, and the ideal critical diameter they make: the largest bar\n"
+     "that hardens to half martensite at its centre in a perfect quench.",
+     hardenability_command},
+}};
+
+const Command* find(std::string_view name) {
+    for (const Command& c : commands) {
+        if (c.name == name) {
+            return &c;
+        }
+    }
+    return nullptr;
+}
+
+void overview(std::ostream& out) {
+    out << "usage: quenchworks COMMAND [OPTIONS]\n\n"
+        << "Heat treatment planning for steels.\n\ncommands:\n";
+    std::size_t width = 0;
+    for (const Command& c : commands) {
+        width = std::max(width, c.name.size());
+    }
+    for (const Command& c : commands) {
+        out << "  " << c.name << std::string(width - c.name.size() + 2, ' ') << c.summary << "\n";
+    }
+    out << "\nquenchworks help COMMAND shows what a command does. --us shows F and inches.\n";
+}
+
+void help(const Command& c, std::ostream& out) {
+    out << "usage: quenchworks " << c.name << " " << c.usage << "\n\n"
+        << c.summary << ".\n\n"
+        << c.details << "\n";
+}
+
+}  // namespace
+
+std::vector<std::string> listed_commands() {
+    return all_commands();
+}
+
+std::vector<std::string> all_commands() {
+    std::vector<std::string> out;
+    for (const Command& c : commands) {
+        out.emplace_back(c.name);
+    }
+    return out;
+}
+
+int run(const std::vector<std::string>& words, std::istream& in, std::ostream& out,
+        std::ostream& err) {
+    if (words.empty()) {
+        overview(err);
+        return usage;
+    }
+    const std::string& name = words.front();
+    if (name == "help" || name == "--help" || name == "-h") {
+        if (words.size() == 1) {
+            overview(out);
+            return ok;
+        }
+        const Command* c = find(words[1]);
+        if (!c) {
+            err << "quenchworks: no command " << words[1] << "\n";
+            return usage;
+        }
+        help(*c, out);
+        return ok;
+    }
+    if (name == "--version" || name == "version") {
+        out << "quenchworks " << version << "\n";
+        return ok;
+    }
+    const Command* c = find(name);
+    if (!c) {
+        err << "quenchworks: no command " << name;
+        if (auto near = text::nearest(name, all_commands())) {
+            err << "; did you mean " << *near << "?";
+        }
+        err << "\n\n";
+        overview(err);
+        return usage;
+    }
+    Args args(std::vector<std::string>(words.begin() + 1, words.end()));
+    Streams io{in, out};
+    try {
+        if (args.flag("help")) {
+            help(*c, out);
+            return ok;
+        }
+        bool us = args.flag("us");
+        bool si = args.flag("si");
+        if (us && si) {
+            throw UsageError("give --us or --si, not both");
+        }
+        units::ShowIn shown(us ? units::System::us : units::System::si);
+        return c->run(args, io);
+    } catch (const UsageError& e) {
+        err << "quenchworks " << c->name << ": " << e.what() << "\nusage: quenchworks " << c->name
+            << " " << c->usage << "\n";
+        return usage;
+    } catch (const InputError& e) {
+        err << "quenchworks " << c->name << ": " << e.what() << "\n";
+        return failed;
+    } catch (const ProcessError& e) {
+        err << "quenchworks " << c->name << ": " << e.what() << "\n";
+        return failed;
+    }
+}
+
+}  // namespace qw::cli

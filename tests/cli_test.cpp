@@ -1,0 +1,121 @@
+#include "quenchworks/cli.hpp"
+
+#include <sstream>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "quenchworks/version.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
+
+namespace {
+
+struct Ran {
+    int code;
+    std::string out;
+    std::string err;
+};
+
+Ran run(std::vector<std::string> words, const std::string& input = "") {
+    std::istringstream in(input);
+    std::ostringstream out;
+    std::ostringstream err;
+    int code = qw::cli::run(words, in, out, err);
+    return {code, out.str(), err.str()};
+}
+
+}  // namespace
+
+TEST_CASE("no words shows the overview and is a usage error") {
+    Ran r = run({});
+    CHECK(r.code == qw::cli::usage);
+    CHECK_THAT(r.err, StartsWith("usage: quenchworks COMMAND"));
+    for (const std::string& name : qw::cli::all_commands()) {
+        CHECK_THAT(r.err, ContainsSubstring("  " + name + " "));
+    }
+    CHECK(run({"help"}).code == qw::cli::ok);
+}
+
+TEST_CASE("the version and each command's help") {
+    CHECK(run({"--version"}).out == std::string("quenchworks ") + qw::version + "\n");
+    for (const std::string& name : qw::cli::all_commands()) {
+        INFO(name);
+        Ran a = run({"help", name});
+        Ran b = run({name, "--help"});
+        CHECK(a.code == qw::cli::ok);
+        CHECK(a.out == b.out);
+        CHECK_THAT(a.out, StartsWith("usage: quenchworks " + name));
+    }
+    CHECK(run({"help", "anneal"}).code == qw::cli::usage);
+}
+
+TEST_CASE("a mistyped command is answered with the one meant") {
+    Ran r = run({"critcal", "4140"});
+    CHECK(r.code == qw::cli::usage);
+    CHECK_THAT(r.err, StartsWith("quenchworks: no command critcal; did you mean critical?"));
+}
+
+TEST_CASE("grades lists the library and one use of it") {
+    Ran all = run({"grades"});
+    CHECK(all.code == qw::cli::ok);
+    CHECK_THAT(all.out, ContainsSubstring("4340"));
+    CHECK_THAT(all.out, ContainsSubstring("D2"));
+    Ran tool = run({"grades", "--use", "tool"});
+    CHECK_THAT(tool.out, ContainsSubstring("H13"));
+    CHECK_FALSE(tool.out.find("4140") != std::string::npos);
+    Ran carb = run({"grades", "--use", "carb"});
+    CHECK_THAT(carb.out, ContainsSubstring("8620"));
+    Ran none = run({"grades", "--use", "cast"});
+    CHECK(none.code == qw::cli::usage);
+    CHECK_THAT(none.err, ContainsSubstring("no grades for the use cast"));
+}
+
+TEST_CASE("one grade in full") {
+    Ran r = run({"grade", "4140"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140: chromium molybdenum steel"));
+    CHECK_THAT(r.out, ContainsSubstring("Cr          0.80    1.10        0.95"));
+    CHECK_THAT(r.out, ContainsSubstring("Ac3, the last ferrite goes"));
+    CHECK_THAT(r.out, ContainsSubstring("ideal critical diameter"));
+    Ran bearing = run({"grade", "52100"});
+    CHECK_THAT(bearing.out, ContainsSubstring("Acm, the last cementite dissolves"));
+    Ran missing = run({"grade", "4104"});
+    CHECK(missing.code == qw::cli::failed);
+    CHECK_THAT(missing.err, ContainsSubstring("no grade called 4104"));
+    CHECK(run({"grade"}).code == qw::cli::usage);
+}
+
+TEST_CASE("critical temperatures of a grade or an analysis, in either units") {
+    Ran r = run({"critical", "--analysis", "0.45C 0.75Mn"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("the analysis given: 0.45C 0.75Mn"));
+    CHECK_THAT(r.out, ContainsSubstring("harden from 780 C to 810 C"));
+    Ran us = run({"critical", "--analysis", "0.45C 0.75Mn", "--us"});
+    CHECK_THAT(us.out, ContainsSubstring("harden from 1436 F to 1490 F"));
+    CHECK(run({"critical", "--us", "--si", "1045"}).code == qw::cli::usage);
+    Ran d2 = run({"critical", "D2"});
+    CHECK_THAT(d2.out, ContainsSubstring("expect austenite to be left"));
+    Ran neither = run({"critical"});
+    CHECK(neither.code == qw::cli::usage);
+    CHECK_THAT(neither.err, ContainsSubstring("name a grade or give --analysis"));
+    CHECK(run({"critical", "4140", "--grain", "15"}).code == qw::cli::usage);
+    CHECK(run({"critical", "--analysis", "0.4C 0.4C"}).code == qw::cli::failed);
+}
+
+TEST_CASE("hardenability shows each factor") {
+    Ran r = run({"hardenability", "4140"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("Mn 0.88%"));
+    CHECK_THAT(r.out, ContainsSubstring("ideal critical diameter 122."));
+    Ran boron = run({"hardenability", "10B21"});
+    CHECK_THAT(boron.out, ContainsSubstring("boron"));
+    Ran coarse = run({"hardenability", "1045", "--grain", "5"});
+    CHECK_THAT(coarse.out, ContainsSubstring("grain size"));
+    Ran d2 = run({"hardenability", "D2"});
+    CHECK_THAT(d2.out, ContainsSubstring("note: Cr over 1.75%"));
+    // a heat's own certificate for a grade
+    Ran heat = run({"hardenability", "4140", "--analysis", "0.41C 0.90Mn 1.0Cr 0.22Mo"});
+    CHECK_THAT(heat.out, StartsWith("4140: 0.41C 0.90Mn 1.00Cr 0.22Mo"));
+}

@@ -1,0 +1,129 @@
+#include <string>
+
+#include "commands.hpp"
+#include "quenchworks/cli.hpp"
+#include "quenchworks/critical.hpp"
+#include "quenchworks/error.hpp"
+#include "quenchworks/grades.hpp"
+#include "quenchworks/hardenability.hpp"
+#include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
+
+namespace qw::cli {
+namespace {
+
+using units::Kind;
+
+std::string temp(double c) {
+    return units::show(c, Kind::temperature);
+}
+
+void print_critical(const Critical& c, std::ostream& out) {
+    text::Table t({"", units::unit_of(Kind::temperature)});
+    t.row({"Ac1, austenite starts on heating", units::figure(c.ac1, Kind::temperature)});
+    if (c.hypereutectoid) {
+        t.row({"Acm, the last cementite dissolves", units::figure(c.acm, Kind::temperature)});
+    } else {
+        t.row({"Ac3, the last ferrite goes", units::figure(c.ac3, Kind::temperature)});
+    }
+    t.row({"Bs, bainite starts", units::figure(c.bs, Kind::temperature)});
+    t.row({"Ms, martensite starts", units::figure(c.ms, Kind::temperature)});
+    t.row({"M90, nine tenths martensite", units::figure(c.mf, Kind::temperature)});
+    out << t.str();
+}
+
+}  // namespace
+
+int grades_command(Args& args, Streams& io) {
+    auto use = args.option("use");
+    args.finish(0, 0);
+    text::Table t({"grade", "use", "C %", "Mn %", "Cr %", "Ni %", "Mo %", "description"});
+    int shown = 0;
+    for (const Grade& g : grades()) {
+        if (use && text::lower(*use) != label(g.use) &&
+            text::lower(*use) != std::string(label(g.use)).substr(0, use->size())) {
+            continue;
+        }
+        Composition k = g.nominal();
+        t.row({std::string(g.name), std::string(label(g.use)), text::fixed(k.carbon(), 2),
+               text::fixed(k[Element::Mn], 2), text::fixed(k[Element::Cr], 2),
+               text::fixed(k[Element::Ni], 2), text::fixed(k[Element::Mo], 2),
+               std::string(g.description)});
+        ++shown;
+    }
+    if (shown == 0) {
+        throw UsageError("no grades for the use " + *use +
+                         "; try through, carburizing, spring, bearing, tool or stainless");
+    }
+    io.out << t.str();
+    return ok;
+}
+
+int grade_command(Args& args, Streams& io) {
+    std::vector<std::string> words = args.finish(1, 1);
+    const Grade& g = grade(words[0]);
+    Composition lo = g.minimum();
+    Composition hi = g.maximum();
+    Composition mid = g.nominal();
+    io.out << g.name << ": " << g.description << " (" << label(g.use) << ")\n\n";
+    text::Table t({"element", "least %", "most %", "taken as %"});
+    for (std::size_t i = 0; i < element_count; ++i) {
+        auto e = static_cast<Element>(i);
+        if (hi[e] == 0) {
+            continue;
+        }
+        int places = hi[e] < 0.1 ? 4 : 2;
+        t.row({std::string(symbol(e)), lo[e] > 0 ? text::fixed(lo[e], places) : "",
+               text::fixed(hi[e], places), text::fixed(mid[e], places)});
+    }
+    io.out << t.str() << "\n";
+    Critical c = critical(mid);
+    print_critical(c, io.out);
+    io.out << "\nharden from " << temp(c.austenitize_low()) << " to " << temp(c.austenitize_high())
+           << "\n";
+    Hardenability h = ideal_diameter(mid, g.grain);
+    io.out << "ideal critical diameter " << units::show(h.di, Kind::length) << " at ASTM grain "
+           << text::fixed(g.grain, 0) << "\n";
+    return ok;
+}
+
+int critical_command(Args& args, Streams& io) {
+    Steel s = load_steel(args);
+    Critical c = critical(s.composition);
+    io.out << s.name << ": " << s.composition.str() << "\n\n";
+    print_critical(c, io.out);
+    io.out << "\n"
+           << (c.hypereutectoid ? "over" : "under") << " its eutectoid at "
+           << text::fixed(c.eutectoid, 2) << "% carbon; harden from " << temp(c.austenitize_low())
+           << " to " << temp(c.austenitize_high()) << "\n";
+    if (c.ms < 100) {
+        io.out << "martensite starts low, so expect austenite to be left at room temperature\n";
+    }
+    return ok;
+}
+
+int hardenability_command(Args& args, Streams& io) {
+    Steel s = load_steel(args);
+    Hardenability h = ideal_diameter(s.composition, s.grain);
+    io.out << s.name << ": " << s.composition.str() << ", ASTM grain " << text::fixed(s.grain, 1)
+           << "\n\n";
+    text::Table t({"", "factor"});
+    t.row({"carbon base, " + units::show(h.base, Kind::length), ""});
+    for (const auto& [e, f] : h.factors) {
+        t.row({std::string(symbol(e)) + " " + text::fixed(s.composition[e], 2) + "%",
+               text::fixed(f, 3)});
+    }
+    if (h.boron != 1) {
+        t.row({"boron", text::fixed(h.boron, 3)});
+    }
+    if (h.grain != 1) {
+        t.row({"grain size", text::fixed(h.grain, 3)});
+    }
+    io.out << t.str() << "\nideal critical diameter " << units::show(h.di, Kind::length) << "\n";
+    for (const std::string& n : h.notes) {
+        io.out << "note: " << n << "\n";
+    }
+    return ok;
+}
+
+}  // namespace qw::cli

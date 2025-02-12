@@ -37,6 +37,25 @@ quenchworks_warnings(quenchworks_core)
 quenchworks_coverage(quenchworks_core)
 quenchworks_sanitize(quenchworks_core)
 
+add_library(quenchworks_cli
+  src/cli/args.cpp
+  src/cli/cli.cpp
+  src/cli/common.cpp
+  src/cli/steel_commands.cpp)
+add_library(quenchworks::cli ALIAS quenchworks_cli)
+target_link_libraries(quenchworks_cli PUBLIC quenchworks::core)
+quenchworks_warnings(quenchworks_cli)
+quenchworks_coverage(quenchworks_cli)
+quenchworks_sanitize(quenchworks_cli)
+
+add_executable(quenchworks src/cli/main.cpp)
+target_link_libraries(quenchworks PRIVATE quenchworks::cli)
+quenchworks_warnings(quenchworks)
+quenchworks_coverage(quenchworks)
+quenchworks_sanitize(quenchworks)
+
+install(TARGETS quenchworks RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+
 if(QUENCHWORKS_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
