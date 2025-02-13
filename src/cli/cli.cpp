@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 4> commands{{
+constexpr std::array<Command, 5> commands{{
     {"critical", "the temperatures at which a steel changes",
      "(GRADE | --analysis TEXT) [--grain N]",
      "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"
@@ -35,6 +35,12 @@ constexpr std::array<Command, 4> commands{{
      "boron and grain size factors, and the ideal critical diameter they make: the largest bar\n"
      "that hardens to half martensite at its centre in a perfect quench.",
      hardenability_command},
+    {"hardness", "a hardness reading on every scale", "READING, as 45 HRC, 450 HV10 or 300 HB",
+     "Converts a reading between Rockwell C, Vickers, Brinell, Rockwell A and Rockwell B by the\n"
+     "ASTM E140 tables for steel, and gives the tensile strength it stands for between 200 and 650 "
+     "HV.\n"
+     "A scale that does not reach the hardness says so.",
+     hardness_command},
 }};
 
 const Command* find(std::string_view name) {

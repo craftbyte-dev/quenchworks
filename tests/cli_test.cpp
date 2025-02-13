@@ -119,3 +119,20 @@ TEST_CASE("hardenability shows each factor") {
     Ran heat = run({"hardenability", "4140", "--analysis", "0.41C 0.90Mn 1.0Cr 0.22Mo"});
     CHECK_THAT(heat.out, StartsWith("4140: 0.41C 0.90Mn 1.00Cr 0.22Mo"));
 }
+
+TEST_CASE("a hardness reading on every scale") {
+    Ran r = run({"hardness", "50", "HRC"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("50.0 HRC is\n"));
+    CHECK_THAT(r.out, ContainsSubstring("HV     513"));
+    CHECK_THAT(r.out, ContainsSubstring("HB     481"));
+    CHECK_THAT(r.out, ContainsSubstring("HRB    off scale"));
+    CHECK_THAT(r.out, ContainsSubstring("tensile strength about 1693 MPa"));
+    Ran soft = run({"hardness", "88HRB"});
+    CHECK_THAT(soft.out, ContainsSubstring("HRC    off scale"));
+    CHECK(soft.out.find("tensile") == std::string::npos);
+    Ran bad = run({"hardness", "75", "HRC"});
+    CHECK(bad.code == qw::cli::failed);
+    CHECK_THAT(bad.err, ContainsSubstring("off the scale"));
+    CHECK(run({"hardness"}).code == qw::cli::usage);
+}

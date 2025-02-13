@@ -23,6 +23,7 @@ add_library(quenchworks_core
   src/critical.cpp
   src/grades.cpp
   src/hardenability.cpp
+  src/hardness.cpp
   src/text.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)
@@ -41,6 +42,7 @@ add_library(quenchworks_cli
   src/cli/args.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
+  src/cli/reference_commands.cpp
   src/cli/steel_commands.cpp)
 add_library(quenchworks::cli ALIAS quenchworks_cli)
 target_link_libraries(quenchworks_cli PUBLIC quenchworks::core)

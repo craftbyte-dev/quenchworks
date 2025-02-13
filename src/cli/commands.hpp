@@ -44,5 +44,6 @@ int critical_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int grades_command(Args& args, Streams& io);
 int hardenability_command(Args& args, Streams& io);
+int hardness_command(Args& args, Streams& io);
 
 }  // namespace qw::cli
