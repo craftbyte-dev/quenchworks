@@ -16,6 +16,7 @@ add_executable(quenchworks_tests
   grades_test.cpp
   hardenability_test.cpp
   hardness_test.cpp
+  jominy_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(quenchworks_tests PRIVATE quenchworks::cli Catch2::Catch2WithMain)

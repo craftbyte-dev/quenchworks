@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 5> commands{{
+constexpr std::array<Command, 6> commands{{
     {"critical", "the temperatures at which a steel changes",
      "(GRADE | --analysis TEXT) [--grain N]",
      "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"
@@ -41,6 +41,18 @@ constexpr std::array<Command, 5> commands{{
      "HV.\n"
      "A scale that does not reach the hardness says so.",
      hardness_command},
+    {"jominy", "the end quench hardenability curve",
+     "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC]",
+     "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "
+     "the\n"
+     "quenched end, 2.5 mm unless given, to --to, 50 mm unless given; in US units every 1/8 in to "
+     "2 in.\n"
+     "Gives the hardness of martensite and of half martensite and where the curve falls to the "
+     "latter.\n"
+     "--hardness gives how far along the bar a hardness is held, and exits 3 when even the "
+     "quenched\n"
+     "end is softer.",
+     jominy_command},
 }};
 
 const Command* find(std::string_view name) {

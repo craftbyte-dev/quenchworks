@@ -136,3 +136,24 @@ TEST_CASE("a hardness reading on every scale") {
     CHECK_THAT(bad.err, ContainsSubstring("off the scale"));
     CHECK(run({"hardness"}).code == qw::cli::usage);
 }
+
+TEST_CASE("the Jominy curve of a grade") {
+    Ran r = run({"jominy", "4140", "--to", "10mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140: "));
+    CHECK_THAT(r.out, ContainsSubstring(" 1.5        0.9  56.3"));
+    CHECK_THAT(r.out, ContainsSubstring("half martensite 42."));
+    CHECK_THAT(r.out, ContainsSubstring("reached at "));
+    Ran held = run({"jominy", "4340", "--hardness", "45"});
+    CHECK_THAT(held.out, ContainsSubstring("45.0 HRC is held to "));
+    Ran soft = run({"jominy", "1018", "--hardness", "60"});
+    CHECK(soft.code == qw::cli::findings);
+    CHECK_THAT(soft.out, ContainsSubstring("not even the quenched end reaches 60.0 HRC"));
+    Ran low = run({"jominy", "4340", "--hardness", "10"});
+    CHECK_THAT(low.out, ContainsSubstring("the whole bar holds 10.0 HRC"));
+    Ran us = run({"jominy", "1045", "--us"});
+    CHECK_THAT(us.out, ContainsSubstring(" in  J 1/16 in  HRC"));
+    CHECK_THAT(us.out, ContainsSubstring("<20"));
+    CHECK(run({"jominy", "4140", "--to", "200mm"}).code == qw::cli::usage);
+    CHECK(run({"jominy", "4140", "--step", "0.1mm"}).code == qw::cli::usage);
+}
