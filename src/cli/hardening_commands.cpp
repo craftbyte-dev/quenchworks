@@ -1,8 +1,10 @@
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/band.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
+#include "quenchworks/grades.hpp"
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -60,6 +62,56 @@ int jominy_command(Args& args, Streams& io) {
         }
     }
     return ok;
+}
+
+int band_command(Args& args, Streams& io) {
+    bool us = units::shown() == units::System::us;
+    double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
+    double step = args.quantity("step", Kind::length).value_or(us ? 0.0254 / 8 : 0.0025);
+    auto analysis = args.option("analysis");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!(to > jominy::first && to <= 0.1) || !(step >= 0.0005 && step <= to)) {
+        throw UsageError("--to runs from 1.5 mm to 100 mm and --step from 0.5 mm to --to");
+    }
+    const Grade& g = grade(words[0]);
+    Band b = band(g, to, step);
+    std::optional<Composition> heat;
+    if (analysis) {
+        heat = Composition::parse(*analysis);
+    }
+    io.out << g.name << " hardenability band, grain " << text::fixed(b.grain_fine, 0) << " to "
+           << text::fixed(b.grain_coarse, 0) << "; ideal critical diameter "
+           << units::show(b.di_low, Kind::length) << " to " << units::show(b.di_high, Kind::length)
+           << "\n\n";
+    std::vector<std::string> head{units::unit_of(Kind::length), "least HRC", "most HRC"};
+    if (heat) {
+        head.push_back("heat HRC");
+    }
+    text::Table t(head);
+    for (const BandPoint& p : b.points) {
+        std::vector<std::string> row{units::figure(p.distance, Kind::length), hrc(p.low),
+                                     hrc(p.high)};
+        if (heat) {
+            row.push_back(hrc(jominy::hardness_at(*heat, g.grain, p.distance)));
+        }
+        t.row(row);
+    }
+    io.out << t.str();
+    if (!heat) {
+        return ok;
+    }
+    std::vector<std::string> found = outside(g, *heat);
+    io.out << "\n";
+    if (found.empty()) {
+        io.out << "the heat is within " << g.name << "; it sits "
+               << text::fixed(100 * place_in_band(g, *heat, 0.010), 0)
+               << "% of the way up the band at " << units::show(0.010, Kind::length) << "\n";
+        return ok;
+    }
+    for (const std::string& f : found) {
+        io.out << f << "\n";
+    }
+    return findings;
 }
 
 }  // namespace qw::cli

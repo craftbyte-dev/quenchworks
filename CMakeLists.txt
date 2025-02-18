@@ -19,6 +19,7 @@ include(cmake/Sanitizers.cmake)
 include(GNUInstallDirs)
 
 add_library(quenchworks_core
+  src/band.cpp
   src/composition.cpp
   src/critical.cpp
   src/grades.cpp

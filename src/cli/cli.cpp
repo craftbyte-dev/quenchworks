@@ -12,7 +12,15 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 6> commands{{
+constexpr std::array<Command, 7> commands{{
+    {"band", "a grade's hardenability band, and where a heat sits in it",
+     "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
+     "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
+     "curve of its leanest chemistry at a fine grain and of its richest at a coarse one. With the\n"
+     "--analysis of a heat, adds its own curve and names each element outside the grade, exiting "
+     "3\n"
+     "when any is; a heat within the grade is placed in its band at 10 mm.",
+     band_command},
     {"critical", "the temperatures at which a steel changes",
      "(GRADE | --analysis TEXT) [--grain N]",
      "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"

@@ -40,6 +40,7 @@ struct Steel {
 /// heat's certificate for the grade.
 Steel load_steel(Args& args);
 
+int band_command(Args& args, Streams& io);
 int critical_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int grades_command(Args& args, Streams& io);

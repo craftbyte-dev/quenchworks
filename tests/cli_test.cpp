@@ -157,3 +157,19 @@ TEST_CASE("the Jominy curve of a grade") {
     CHECK(run({"jominy", "4140", "--to", "200mm"}).code == qw::cli::usage);
     CHECK(run({"jominy", "4140", "--step", "0.1mm"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a grade's band and a heat in it") {
+    Ran r = run({"band", "4140", "--to", "20mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140 hardenability band, grain 8 to 5"));
+    CHECK_THAT(r.out, ContainsSubstring("least HRC  most HRC"));
+    Ran heat = run({"band", "4140", "--analysis", "0.41C 0.90Mn 0.25Si 1.0Cr 0.2Mo"});
+    CHECK(heat.code == qw::cli::ok);
+    CHECK_THAT(heat.out, ContainsSubstring("heat HRC"));
+    CHECK_THAT(heat.out, ContainsSubstring("the heat is within 4140; it sits "));
+    Ran off = run({"band", "4140", "--analysis", "0.44C 0.90Mn 0.25Si 1.15Cr 0.2Mo"});
+    CHECK(off.code == qw::cli::findings);
+    CHECK_THAT(off.out, ContainsSubstring("Cr 1.15% is over the 1.10% the grade allows"));
+    CHECK(run({"band"}).code == qw::cli::usage);
+    CHECK(run({"band", "4140", "--step", "30mm", "--to", "20mm"}).code == qw::cli::usage);
+}
