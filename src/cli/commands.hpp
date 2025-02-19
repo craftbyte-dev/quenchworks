@@ -47,5 +47,6 @@ int grades_command(Args& args, Streams& io);
 int hardenability_command(Args& args, Streams& io);
 int hardness_command(Args& args, Streams& io);
 int jominy_command(Args& args, Streams& io);
+int quenchants_command(Args& args, Streams& io);
 
 }  // namespace qw::cli

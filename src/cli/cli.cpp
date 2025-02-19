@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 7> commands{{
+constexpr std::array<Command, 8> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -61,6 +61,14 @@ constexpr std::array<Command, 7> commands{{
      "quenched\n"
      "end is softer.",
      jominy_command},
+    {"quenchants", "the quenching media and how severely each quenches",
+     "[--agitation NONE|MILD|MODERATE|GOOD|STRONG|VIOLENT]",
+     "Lists Grossmann's severity H, per inch, of each medium at each agitation. With --agitation,\n"
+     "lists the media at that one with the heat transfer coefficient H stands for, taking H as h / "
+     "2k\n"
+     "with k the conductivity of austenite, 25 W/mK, and the temperature each bath is usually held "
+     "at.",
+     quenchants_command},
 }};
 
 const Command* find(std::string_view name) {

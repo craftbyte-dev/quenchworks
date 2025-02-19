@@ -26,6 +26,7 @@ add_library(quenchworks_core
   src/hardenability.cpp
   src/hardness.cpp
   src/jominy.cpp
+  src/quench.cpp
   src/text.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)

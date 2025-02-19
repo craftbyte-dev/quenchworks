@@ -3,7 +3,9 @@
 #include "commands.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/hardness.hpp"
+#include "quenchworks/quench.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
 
 namespace qw::cli {
 
@@ -28,6 +30,38 @@ int hardness_command(Args& args, Streams& io) {
         io.out << "\ntensile strength about " << text::fixed(hardness::tensile(hv) / 1e6, 0)
                << " MPa\n";
     }
+    return ok;
+}
+
+int quenchants_command(Args& args, Streams& io) {
+    auto how = args.option("agitation");
+    args.finish(0, 0);
+    if (how) {
+        Agitation a = agitation(*how);
+        text::Table t({"quenchant", "H per in", "h W/m2K",
+                       "bath " + std::string(units::unit_of(units::Kind::temperature)),
+                       "description"});
+        for (const Quenchant& q : quenchants()) {
+            double s = q.severity[static_cast<std::size_t>(a)];
+            t.row({std::string(q.name), text::fixed(s, 2), text::fixed(coefficient(s), 0),
+                   units::figure(q.bath, units::Kind::temperature), std::string(q.description)});
+        }
+        io.out << "Grossmann's severity with " << label(a) << " agitation\n\n" << t.str();
+        return ok;
+    }
+    std::vector<std::string> head{"quenchant"};
+    for (int i = 0; i < 6; ++i) {
+        head.emplace_back(label(static_cast<Agitation>(i)));
+    }
+    text::Table t(head);
+    for (const Quenchant& q : quenchants()) {
+        std::vector<std::string> row{std::string(q.name)};
+        for (double s : q.severity) {
+            row.push_back(text::fixed(s, 2));
+        }
+        t.row(row);
+    }
+    io.out << "Grossmann's severity H, per inch, by agitation\n\n" << t.str();
     return ok;
 }
 

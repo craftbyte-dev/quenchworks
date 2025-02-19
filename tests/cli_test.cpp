@@ -173,3 +173,14 @@ TEST_CASE("a grade's band and a heat in it") {
     CHECK(run({"band"}).code == qw::cli::usage);
     CHECK(run({"band", "4140", "--step", "30mm", "--to", "20mm"}).code == qw::cli::usage);
 }
+
+TEST_CASE("the quenchants, and at one agitation") {
+    Ran r = run({"quenchants"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("water      0.95  1.05      1.25  1.45    1.80     4.00"));
+    Ran mod = run({"quenchants", "--agitation", "moderate"});
+    CHECK_THAT(mod.out, StartsWith("Grossmann's severity with moderate agitation"));
+    CHECK_THAT(mod.out, ContainsSubstring("oil"));
+    CHECK_THAT(mod.out, ContainsSubstring("728"));
+    CHECK(run({"quenchants", "--agitation", "shaken"}).code == qw::cli::failed);
+}
