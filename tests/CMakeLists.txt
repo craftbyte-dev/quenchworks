@@ -13,6 +13,7 @@ add_executable(quenchworks_tests
   band_test.cpp
   cli_test.cpp
   composition_test.cpp
+  cooling_test.cpp
   critical_test.cpp
   grades_test.cpp
   hardenability_test.cpp

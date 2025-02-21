@@ -21,6 +21,7 @@ include(GNUInstallDirs)
 add_library(quenchworks_core
   src/band.cpp
   src/composition.cpp
+  src/cooling.cpp
   src/critical.cpp
   src/grades.cpp
   src/hardenability.cpp
