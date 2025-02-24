@@ -7,6 +7,8 @@
 
 #include "args.hpp"
 #include "quenchworks/composition.hpp"
+#include "quenchworks/cooling.hpp"
+#include "quenchworks/quench.hpp"
 
 namespace qw::cli {
 
@@ -40,7 +42,27 @@ struct Steel {
 /// heat's certificate for the grade.
 Steel load_steel(Args& args);
 
+/// A section and the quench it is cooled in.
+struct Section {
+    cooling::Shape shape;
+    /// The bar's diameter or the plate's thickness, metres.
+    double size;
+    Quench quench;
+    /// The heat transfer coefficient used, W/m2K.
+    double h;
+    /// Where it is quenched from, degrees Celsius.
+    double start;
+    /// The quench in words.
+    std::string described;
+};
+
+/// The section from --shape, round unless given, and --size, quenched from --from, 850 C unless
+/// given, in --quench at --agitation, oil at moderate unless given, with its bath at --bath; or
+/// with a coefficient --h given outright.
+Section load_section(Args& args);
+
 int band_command(Args& args, Streams& io);
+int cool_command(Args& args, Streams& io);
 int critical_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int grades_command(Args& args, Streams& io);

@@ -184,3 +184,20 @@ TEST_CASE("the quenchants, and at one agitation") {
     CHECK_THAT(mod.out, ContainsSubstring("728"));
     CHECK(run({"quenchants", "--agitation", "shaken"}).code == qw::cli::failed);
 }
+
+TEST_CASE("how a bar cools in its quench") {
+    Ran r = run({"cool", "--size", "25mm", "--quench", "water", "--agitation", "none"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("a 25.0 mm round bar from 850 C in water, none, at 25 C"));
+    CHECK_THAT(r.out, ContainsSubstring("centre"));
+    CHECK_THAT(r.out, ContainsSubstring("t8/5"));
+    Ran plate = run({"cool", "--size", "1in", "--shape", "plate", "--h", "1500", "--us"});
+    CHECK_THAT(plate.out, StartsWith("a 1.000 in plate from 1562 F in h 264.2 Btu/hft2F"));
+    Ran hot = run({"cool", "--size", "40mm", "--quench", "oil", "--bath", "180C"});
+    CHECK_THAT(hot.out, ContainsSubstring("oil, moderate, at 180 C"));
+    CHECK(run({"cool"}).code == qw::cli::usage);
+    CHECK(run({"cool", "--size", "25mm", "--shape", "cube"}).code == qw::cli::usage);
+    CHECK(run({"cool", "--size", "25mm", "--h", "900", "--quench", "oil"}).code == qw::cli::usage);
+    CHECK(run({"cool", "--size", "25mm", "--bath", "820C"}).code == qw::cli::usage);
+    CHECK(run({"cool", "--size", "25mm", "--quench", "lava"}).code == qw::cli::failed);
+}

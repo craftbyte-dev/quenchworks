@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 8> commands{{
+constexpr std::array<Command, 9> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -21,6 +21,19 @@ constexpr std::array<Command, 8> commands{{
      "3\n"
      "when any is; a heat within the grade is placed in its band at 10 mm.",
      band_command},
+    {"cool", "how a bar or plate cools in its quench",
+     "--size LEN [--shape round|plate] [--quench MEDIUM] [--agitation HOW] [--bath TEMP] [--h "
+     "W/m2K] [--from TEMP]",
+     "Cools the section by finite volumes from --from, 850 C unless given, and gives at its "
+     "surface,\n"
+     "three quarters of the way out, half way and its centre: when it reaches 700 C, how fast it "
+     "is\n"
+     "cooling there, the time from 800 to 500 C, when it reaches 300 C, and the distance along a "
+     "Jominy\n"
+     "bar that cooled through 700 C as fast, where the bar shows the hardness that point will "
+     "have.\n"
+     "The quench is --quench at --agitation, oil at moderate unless given, or a coefficient --h.",
+     cool_command},
     {"critical", "the temperatures at which a steel changes",
      "(GRADE | --analysis TEXT) [--grain N]",
      "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"

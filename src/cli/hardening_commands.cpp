@@ -3,9 +3,11 @@
 #include "commands.hpp"
 #include "quenchworks/band.hpp"
 #include "quenchworks/cli.hpp"
+#include "quenchworks/cooling.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/jominy.hpp"
+#include "quenchworks/quench.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -112,6 +114,83 @@ int band_command(Args& args, Streams& io) {
         io.out << f << "\n";
     }
     return findings;
+}
+
+cooling::Shape shape_of(const std::string& word) {
+    std::string w = text::lower(word);
+    if (w == "round" || w == "bar") {
+        return cooling::Shape::round;
+    }
+    if (w == "plate" || w == "slab") {
+        return cooling::Shape::plate;
+    }
+    throw UsageError("--shape is round or plate, not " + word);
+}
+
+Section load_section(Args& args) {
+    Section s{};
+    s.shape = shape_of(args.option("shape").value_or("round"));
+    auto size = args.quantity("size", Kind::length);
+    if (!size) {
+        throw UsageError("give the --size, the bar's diameter or the plate's thickness");
+    }
+    s.size = *size;
+    auto h = args.quantity("h", Kind::coefficient);
+    auto medium = args.option("quench");
+    auto how = args.option("agitation");
+    auto bath = args.quantity("bath", Kind::temperature);
+    s.start = args.quantity("from", Kind::temperature).value_or(850);
+    if (h && (medium || how)) {
+        throw UsageError("give --h or --quench, not both");
+    }
+    if (h) {
+        s.quench = make_quench("water", "none");
+        s.h = *h;
+        s.described = "h " + units::show(*h, Kind::coefficient);
+    } else {
+        s.quench = make_quench(medium.value_or("oil"), how.value_or("moderate"));
+        s.h = s.quench.h();
+        s.described = s.quench.str();
+    }
+    if (bath) {
+        s.quench.bath = *bath;
+        if (!h) {
+            s.described = s.quench.str();
+        }
+    }
+    if (s.quench.bath >= s.start - 50) {
+        throw UsageError("the bath is no colder than the part, so it cannot quench it");
+    }
+    return s;
+}
+
+int cool_command(Args& args, Streams& io) {
+    Section s = load_section(args);
+    args.finish(0, 0);
+    double end = std::max(100.0, s.quench.bath + 20);
+    cooling::Run run = cooling::cool(s.shape, s.size, s.h, s.start, s.quench.bath, end);
+    io.out << "a " << units::show(s.size, Kind::length) << " " << cooling::label(s.shape)
+           << (s.shape == cooling::Shape::round ? " bar" : "") << " from "
+           << units::show(s.start, Kind::temperature) << " in " << s.described << "\n\n";
+    text::Table t({"where", "to 700 C", units::unit_of(Kind::rate) + std::string(" at 700"), "t8/5",
+                   "to 300 C", "Jominy " + std::string(units::unit_of(Kind::length))});
+    struct Where {
+        const char* name;
+        double fraction;
+    };
+    for (Where w : {Where{"surface", 1.0}, Where{"three quarters", 0.75}, Where{"half way", 0.5},
+                    Where{"centre", 0.0}}) {
+        std::size_t node = run.node_at(w.fraction);
+        double rate = run.rate_at(node, 700);
+        double t85 = run.t85(node);
+        double t300 = run.time_to(node, 300);
+        t.row({w.name, units::duration(run.time_to(node, 700)),
+               text::fixed(units::express(rate, units::unit_of(Kind::rate), Kind::rate), 1),
+               t85 < 0 ? "" : units::duration(t85), t300 < 0 ? "" : units::duration(t300),
+               units::figure(cooling::equivalent_distance(rate), Kind::length)});
+    }
+    io.out << t.str();
+    return ok;
 }
 
 }  // namespace qw::cli

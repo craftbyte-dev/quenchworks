@@ -11,6 +11,15 @@ using Catch::Matchers::WithinAbs;
 using Catch::Matchers::WithinRel;
 namespace c = qw::cooling;
 
+namespace {
+
+// the coefficient a Grossmann severity per inch stands for, H = h / 2k with k = 25 W/mK
+double qw_h(double severity) {
+    return 2 * 25 * severity / 0.0254;
+}
+
+}  // namespace
+
 TEST_CASE("the properties of steel hot and cold") {
     CHECK_THAT(c::conductivity(20), WithinAbs(44.55, 1e-12));
     CHECK_THAT(c::conductivity(800), WithinAbs(27, 1e-12));
@@ -85,4 +94,49 @@ TEST_CASE("a quench that cannot be run") {
     CHECK_THROWS_AS(c::cool(c::Shape::round, 0.02, 1000, 80, 25), qw::InputError);
     CHECK_THROWS_AS(c::cool(c::Shape::round, 0.02, 1000, 850, 120), qw::InputError);
     CHECK_THROWS_AS(c::cool(c::Shape::round, 0.02, 1000, 850, 25, 100, 3), qw::InputError);
+}
+
+TEST_CASE("the end quench cools fastest at the end and slower all the way along") {
+    const c::EndQuench& e = c::standard_end_quench();
+    REQUIRE(e.distances.size() == 201);
+    CHECK_THAT(e.distances[20], WithinAbs(0.010, 1e-12));
+    for (std::size_t i = 4; i < 160; ++i) {
+        INFO(e.distances[i]);
+        CHECK(e.rates[i] > 0);
+        CHECK(e.rates[i] < e.rates[i - 1]);
+    }
+    // a stronger jet cools the end faster, and matters little far along
+    c::EndQuench strong = c::end_quench(50000);
+    CHECK(strong.rates[3] > 2 * e.rates[3]);
+    CHECK_THAT(strong.rates[150], WithinRel(e.rates[150], 0.15));
+}
+
+TEST_CASE("a cooling rate's place on the Jominy bar") {
+    const c::EndQuench& e = c::standard_end_quench();
+    CHECK_THAT(c::equivalent_distance(e.rates[20]), WithinAbs(0.010, 1e-9));
+    CHECK_THAT(c::equivalent_distance(e.rates[50]), WithinAbs(0.025, 1e-9));
+    double between = std::sqrt(e.rates[20] * e.rates[21]);
+    double d = c::equivalent_distance(between);
+    CHECK(d > 0.010);
+    CHECK(d < 0.0105);
+    CHECK(c::equivalent_distance(1e5) == 0.0015);
+    CHECK(c::equivalent_distance(0.01) == 0.080);
+    double last = 0;
+    for (double rate = 500; rate > 1.5; rate *= 0.8) {
+        double here = c::equivalent_distance(rate);
+        CHECK(here >= last);
+        last = here;
+    }
+}
+
+TEST_CASE("Lamont's benchmarks: a 25 mm bar's centre in water and in oil") {
+    // the charts put the centre of a 1 in bar near 9 to 13 mm in water and 16 to 20 mm in oil
+    c::Run water = c::cool(c::Shape::round, 0.025, qw_h(1.0), 850, 25);
+    c::Run oil = c::cool(c::Shape::round, 0.025, qw_h(0.35), 850, 60);
+    double jw = c::equivalent_distance(water.rate_at(0, 700));
+    double jo = c::equivalent_distance(oil.rate_at(0, 700));
+    CHECK(jw > 0.008);
+    CHECK(jw < 0.013);
+    CHECK(jo > 0.015);
+    CHECK(jo < 0.021);
 }

@@ -181,4 +181,96 @@ Run cool(Shape shape, double size, double h, double start, double bath, double e
     return run;
 }
 
+EndQuench end_quench(double jet) {
+    constexpr std::size_t n = 201;
+    constexpr double length = 0.1;
+    constexpr double diameter = 0.0254;
+    constexpr double air = 15;
+    constexpr double room = 24;
+    double dx = length / static_cast<double>(n - 1);
+    std::vector<double> volume(n, dx);
+    volume.front() = volume.back() = dx / 2;
+    std::vector<double> t(n, 870);
+    std::vector<double> prev = t;
+    std::vector<double> a(n);
+    std::vector<double> b(n);
+    std::vector<double> c(n);
+    std::vector<double> d(n);
+    EndQuench out;
+    for (std::size_t i = 0; i < n; ++i) {
+        out.distances.push_back(dx * static_cast<double>(i));
+    }
+    out.rates.assign(n, 0);
+    double dt = 1e-4;
+    for (int step = 0; step < 200000 && t.back() > 300; ++step) {
+        for (std::size_t i = 0; i < n; ++i) {
+            double cap = heat_capacity(t[i]) * volume[i] / dt;
+            // the air takes heat from the bar's sides, 4 / D of surface to each unit of volume
+            double side = air * 4 / diameter * volume[i];
+            a[i] = c[i] = 0;
+            b[i] = cap + side;
+            d[i] = cap * t[i] + side * room;
+            if (i > 0) {
+                double g = conductivity((t[i] + t[i - 1]) / 2) / dx;
+                a[i] = -g;
+                b[i] += g;
+            }
+            if (i + 1 < n) {
+                double g = conductivity((t[i] + t[i + 1]) / 2) / dx;
+                c[i] = -g;
+                b[i] += g;
+            }
+        }
+        b[0] += jet;
+        d[0] += jet * room;
+        prev = t;
+        thomas(a, b, c, d);
+        double biggest = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            biggest = std::max(biggest, std::abs(d[i] - t[i]));
+            if (prev[i] > 700 && d[i] <= 700) {
+                out.rates[i] = (prev[i] - d[i]) / dt;
+            }
+        }
+        t = d;
+        dt = std::clamp(dt * 3 / std::max(biggest, 1e-6), dt / 2, std::min(dt * 1.5, 10.0));
+    }
+    return out;
+}
+
+const EndQuench& standard_end_quench() {
+    static const EndQuench worked = end_quench(15000);
+    return worked;
+}
+
+double equivalent_distance(double rate) {
+    const EndQuench& e = standard_end_quench();
+    constexpr double nearest = 0.0015;
+    constexpr double furthest = 0.080;
+    // the rate falls along the bar; find the stretch it falls through
+    double previous_rate = 0;
+    double previous_distance = 0;
+    for (std::size_t i = 0; i < e.distances.size(); ++i) {
+        double d = e.distances[i];
+        double r = e.rates[i];
+        if (d < nearest) {
+            continue;
+        }
+        if (d > furthest) {
+            break;
+        }
+        if (r <= rate) {
+            if (previous_rate == 0) {
+                return nearest;
+            }
+            // rates fall roughly as a power of distance, so interpolate on logarithms
+            double f = std::log(previous_rate / rate) / std::log(previous_rate / r);
+            return previous_distance + f * (d - previous_distance);
+        }
+        previous_rate = r;
+        previous_distance = d;
+    }
+    return furthest;
+}
+
 }  // namespace qw::cooling

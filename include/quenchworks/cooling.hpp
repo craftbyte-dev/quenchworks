@@ -62,4 +62,24 @@ class Run {
 Run cool(Shape shape, double size, double h, double start, double bath, double end = 100,
          int nodes = 41);
 
+/// The cooling of a Jominy bar: how fast each point along it passed 700 C.
+struct EndQuench {
+    /// Distances from the quenched end, metres.
+    std::vector<double> distances;
+    /// The cooling rate at 700 C at each, kelvin a second.
+    std::vector<double> rates;
+};
+
+/// Cools a 25.4 mm Jominy bar 100 mm long from 870 C, its end in a free water jet that draws heat
+/// with the coefficient `jet`, W/m2K, its sides in still air, until its far end is down to 300 C.
+EndQuench end_quench(double jet);
+
+/// The end quench of ASTM A255 as the program takes it, its jet at 15 kW/m2K, worked once.
+const EndQuench& standard_end_quench();
+
+/// The distance along a Jominy bar that passed 700 C at the same rate, metres, which is where the
+/// bar shows the hardness a point that cooled so will show. Held to 1.5 mm at the fast end and to
+/// 80 mm at the slow.
+double equivalent_distance(double rate_at_700);
+
 }  // namespace qw::cooling
