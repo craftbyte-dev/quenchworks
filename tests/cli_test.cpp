@@ -201,3 +201,23 @@ TEST_CASE("how a bar cools in its quench") {
     CHECK(run({"cool", "--size", "25mm", "--bath", "820C"}).code == qw::cli::usage);
     CHECK(run({"cool", "--size", "25mm", "--quench", "lava"}).code == qw::cli::failed);
 }
+
+TEST_CASE("the hardness through a quenched bar") {
+    Ran r = run({"bar", "4140", "--size", "50mm", "--quench", "oil"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140, a 50.0 mm round bar quenched from 850 C in oil, moderate"));
+    CHECK_THAT(r.out, ContainsSubstring("depth mm  Jominy mm"));
+    Ran nickel = run({"bar", "4340", "--size", "50mm", "--quench", "oil"});
+    CHECK_THAT(nickel.out, ContainsSubstring("half martensite, 42.7 HRC, reaches"));
+    Ran deep = run({"bar", "4340", "--size", "25mm", "--quench", "oil", "--core", "45"});
+    CHECK(deep.code == qw::cli::ok);
+    CHECK_THAT(deep.out, ContainsSubstring("reaches the centre"));
+    Ran short_core = run(
+        {"bar", "1045", "--size", "60mm", "--quench", "water", "--core", "40", "--surface", "65"});
+    CHECK(short_core.code == qw::cli::findings);
+    CHECK_THAT(short_core.out, ContainsSubstring("the centre comes to "));
+    CHECK_THAT(short_core.out, ContainsSubstring("short of 65.0"));
+    Ran lean = run({"bar", "1018", "--size", "100mm", "--quench", "oil"});
+    CHECK_THAT(lean.out, ContainsSubstring("not even the surface reaches half martensite"));
+    CHECK(run({"bar", "4140"}).code == qw::cli::usage);
+}

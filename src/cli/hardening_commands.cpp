@@ -7,6 +7,7 @@
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/jominy.hpp"
+#include "quenchworks/profile.hpp"
 #include "quenchworks/quench.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -191,6 +192,49 @@ int cool_command(Args& args, Streams& io) {
     }
     io.out << t.str();
     return ok;
+}
+
+int bar_command(Args& args, Streams& io) {
+    Section sec = load_section(args);
+    auto surface = args.number("surface");
+    auto core = args.number("core");
+    Steel steel = load_steel(args);
+    double end = std::max(100.0, sec.quench.bath + 20);
+    cooling::Run run = cooling::cool(sec.shape, sec.size, sec.h, sec.start, sec.quench.bath, end);
+    Profile p = as_quenched(steel.composition, steel.grain, run);
+    io.out << steel.name << ", a " << units::show(sec.size, Kind::length) << " "
+           << cooling::label(sec.shape) << (sec.shape == cooling::Shape::round ? " bar" : "")
+           << " quenched from " << units::show(sec.start, Kind::temperature) << " in "
+           << sec.described << "\n\n";
+    text::Table t({"depth " + std::string(units::unit_of(Kind::length)),
+                   "Jominy " + std::string(units::unit_of(Kind::length)), "HRC"});
+    for (const ProfilePoint& pt : p.points) {
+        t.row({units::figure(pt.depth, Kind::length), units::figure(pt.jominy, Kind::length),
+               hrc(pt.hrc)});
+    }
+    io.out << t.str() << "\n";
+    double half = jominy::half_martensite_hrc(steel.composition.carbon());
+    if (auto d = p.depth_to(half)) {
+        io.out << "half martensite, " << text::fixed(half, 1) << " HRC, reaches "
+               << (*d >= sec.size / 2 - 1e-12 ? "the centre"
+                                              : units::show(*d, Kind::length) + " deep")
+               << "\n";
+    } else {
+        io.out << "not even the surface reaches half martensite, " << text::fixed(half, 1)
+               << " HRC\n";
+    }
+    int status = ok;
+    if (surface && p.surface() < *surface) {
+        io.out << "the surface comes to " << text::fixed(p.surface(), 1) << " HRC, short of "
+               << text::fixed(*surface, 1) << "\n";
+        status = findings;
+    }
+    if (core && p.centre() < *core) {
+        io.out << "the centre comes to " << text::fixed(p.centre(), 1) << " HRC, short of "
+               << text::fixed(*core, 1) << "\n";
+        status = findings;
+    }
+    return status;
 }
 
 }  // namespace qw::cli

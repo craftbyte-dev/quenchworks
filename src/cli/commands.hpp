@@ -62,6 +62,7 @@ struct Section {
 Section load_section(Args& args);
 
 int band_command(Args& args, Streams& io);
+int bar_command(Args& args, Streams& io);
 int cool_command(Args& args, Streams& io);
 int critical_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);

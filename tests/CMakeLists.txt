@@ -19,6 +19,7 @@ add_executable(quenchworks_tests
   hardenability_test.cpp
   hardness_test.cpp
   jominy_test.cpp
+  profile_test.cpp
   quench_test.cpp
   text_test.cpp
   units_test.cpp)
