@@ -4,9 +4,11 @@
 #include "quenchworks/band.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/cooling.hpp"
+#include "quenchworks/critical.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/jominy.hpp"
+#include "quenchworks/martensite.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/quench.hpp"
 #include "quenchworks/text.hpp"
@@ -235,6 +237,39 @@ int bar_command(Args& args, Streams& io) {
         status = findings;
     }
     return status;
+}
+
+int retained_command(Args& args, Streams& io) {
+    auto austenitize = args.quantity("austenitize", Kind::temperature);
+    double quench_to = args.quantity("quench-to", Kind::temperature).value_or(25);
+    auto cold = args.quantity("cold", Kind::temperature);
+    Steel s = load_steel(args);
+    Critical c = critical(s.composition);
+    double from = austenitize.value_or(c.austenitize_low());
+    martensite::Outcome o =
+        martensite::transform(s.composition, from, quench_to, cold.value_or(quench_to));
+    io.out << s.name << " austenitized at " << units::show(from, Kind::temperature) << "\n\n";
+    double dissolved = martensite::dissolved_carbon(s.composition, from);
+    io.out << "carbon in the austenite " << text::fixed(dissolved, 2) << "% of "
+           << text::fixed(s.composition.carbon(), 2) << "%; Ms "
+           << units::show(o.ms, Kind::temperature) << "\n";
+    io.out << "quenched to " << units::show(quench_to, Kind::temperature) << ": "
+           << text::fixed(100 * o.quenched, 0) << "% martensite, "
+           << text::fixed(100 * o.retained(), 0) << "% austenite retained\n";
+    if (cold && *cold < quench_to) {
+        io.out << "after " << units::show(*cold, Kind::temperature) << ": "
+               << text::fixed(100 * o.after_cold, 0) << "% martensite, "
+               << text::fixed(100 * o.retained_after_cold(), 0) << "% austenite retained\n";
+    }
+    double left = cold ? o.retained_after_cold() : o.retained();
+    if (left > 0.15) {
+        double for_ten = martensite::temperature_for(o.ms, 0.9);
+        io.out << "\nmore than 15% austenite is left; cooling to "
+               << units::show(for_ten, Kind::temperature)
+               << " would bring it to a tenth, or temper it twice to turn it\n";
+        return findings;
+    }
+    return ok;
 }
 
 }  // namespace qw::cli

@@ -221,3 +221,17 @@ TEST_CASE("the hardness through a quenched bar") {
     CHECK_THAT(lean.out, ContainsSubstring("not even the surface reaches half martensite"));
     CHECK(run({"bar", "4140"}).code == qw::cli::usage);
 }
+
+TEST_CASE("the austenite a quench leaves") {
+    Ran r = run({"retained", "4140"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140 austenitized at 795 C"));
+    CHECK_THAT(r.out, ContainsSubstring("carbon in the austenite 0.41% of 0.41%"));
+    CHECK_THAT(r.out, ContainsSubstring("% austenite retained"));
+    Ran bearing = run({"retained", "52100", "--austenitize", "860C", "--cold", "-80C"});
+    CHECK_THAT(bearing.out, ContainsSubstring("after -80 C: "));
+    Ran d2 = run({"retained", "D2", "--austenitize", "1010C"});
+    CHECK(d2.code == qw::cli::findings);
+    CHECK_THAT(d2.out, ContainsSubstring("more than 15% austenite is left"));
+    CHECK(run({"retained", "4140", "--austenitize", "600C"}).code == qw::cli::failed);
+}

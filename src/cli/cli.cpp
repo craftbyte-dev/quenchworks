@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 10> commands{{
+constexpr std::array<Command, 11> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -92,6 +92,15 @@ constexpr std::array<Command, 10> commands{{
      "with k the conductivity of austenite, 25 W/mK, and the temperature each bath is usually held "
      "at.",
      quenchants_command},
+    {"retained", "the martensite a quench makes and the austenite it leaves",
+     "(GRADE | --analysis TEXT) [--austenitize TEMP] [--quench-to TEMP] [--cold TEMP]",
+     "Works out the carbon dissolved at --austenitize, the lowest hardening temperature unless "
+     "given,\n"
+     "the Ms of that austenite, and by Koistinen and Marburger the share turned to martensite on\n"
+     "quenching to --quench-to, 25 C unless given, and after a cold treatment at --cold. Exits 3 "
+     "when\n"
+     "more than 15% austenite is left, and says how cold it would take to bring it to a tenth.",
+     retained_command},
 }};
 
 const Command* find(std::string_view name) {

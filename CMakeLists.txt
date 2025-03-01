@@ -27,6 +27,7 @@ add_library(quenchworks_core
   src/hardenability.cpp
   src/hardness.cpp
   src/jominy.cpp
+  src/martensite.cpp
   src/profile.cpp
   src/quench.cpp
   src/text.cpp
