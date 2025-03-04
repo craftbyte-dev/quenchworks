@@ -1,0 +1,81 @@
+#include <string>
+
+#include "commands.hpp"
+#include "quenchworks/cli.hpp"
+#include "quenchworks/error.hpp"
+#include "quenchworks/grades.hpp"
+#include "quenchworks/hardness.hpp"
+#include "quenchworks/jominy.hpp"
+#include "quenchworks/tempering.hpp"
+#include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
+
+namespace qw::cli {
+namespace {
+
+using units::Kind;
+
+std::string as_hrc(double hv) {
+    auto v = hardness::from_vickers(hv, hardness::Scale::hrc);
+    return v ? text::fixed(*v, 1) + " HRC" : "under 20 HRC";
+}
+
+}  // namespace
+
+int temper_command(Args& args, Streams& io) {
+    auto at = args.quantity("at", Kind::temperature);
+    double seconds = args.quantity("for", Kind::time).value_or(7200);
+    int times = args.whole("times", 1, 4).value_or(1);
+    auto from = args.number("from");
+    auto wanted = args.number("hardness");
+    Steel s = load_steel(args);
+    if (at.has_value() == wanted.has_value()) {
+        throw UsageError("give the temperature --at, or the --hardness wanted");
+    }
+    double q_hrc = from.value_or(jominy::martensite_hrc(s.composition.carbon()));
+    double quenched = hardness::to_vickers({q_hrc, hardness::Scale::hrc});
+    io.out << s.name << " from " << text::fixed(q_hrc, 1) << " HRC as quenched\n\n";
+    const Grade* g = find_grade(s.name);
+    bool tool = g && g->use == Use::tool;
+    if (at) {
+        std::vector<tempering::Step> steps(static_cast<std::size_t>(times), {*at, seconds});
+        double p = tempering::combined(steps);
+        double hv = tempering::tempered(s.composition, quenched, p);
+        io.out << (times > 1 ? std::to_string(times) + " tempers of " : "")
+               << units::duration(seconds) << " at " << units::show(*at, Kind::temperature)
+               << ": parameter " << text::fixed(p, 0) << "\n";
+        io.out << "tempered to " << as_hrc(hv) << ", " << text::fixed(hv, 0) << " HV\n\n";
+        text::Table t({"the same temper", "takes"});
+        for (double other : {*at - 50, *at - 25, *at + 25}) {
+            if (other <= 100) {
+                continue;
+            }
+            t.row({"at " + units::show(other, Kind::temperature),
+                   units::duration(tempering::time_for(p, other))});
+        }
+        io.out << t.str();
+    } else {
+        double hv = hardness::to_vickers({*wanted, hardness::Scale::hrc});
+        auto p = tempering::parameter_for(s.composition, quenched, hv);
+        if (!p) {
+            io.out << "no temper brings it to " << text::fixed(*wanted, 1) << " HRC: it is "
+                   << (hv >= quenched ? "no harder as quenched" : "softer than annealed") << "\n";
+            return findings;
+        }
+        double c = tempering::temperature_for(*p, seconds);
+        io.out << "temper " << units::duration(seconds) << " at "
+               << units::show(c, Kind::temperature) << " for " << text::fixed(*wanted, 1)
+               << " HRC, a parameter of " << text::fixed(*p, 0) << "\n";
+        if (c > 700) {
+            io.out << "that is too hot to temper at; take a softer hardness or a longer time\n";
+            return findings;
+        }
+    }
+    if (tool) {
+        io.out << "\na tool steel hardens again as it tempers; the low alloy model does not hold "
+                  "for it, so go by its maker's tempering curve\n";
+    }
+    return ok;
+}
+
+}  // namespace qw::cli

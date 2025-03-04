@@ -22,6 +22,7 @@ add_executable(quenchworks_tests
   martensite_test.cpp
   profile_test.cpp
   quench_test.cpp
+  tempering_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(quenchworks_tests PRIVATE quenchworks::cli Catch2::Catch2WithMain)

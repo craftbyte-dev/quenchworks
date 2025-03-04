@@ -30,6 +30,7 @@ add_library(quenchworks_core
   src/martensite.cpp
   src/profile.cpp
   src/quench.cpp
+  src/tempering.cpp
   src/text.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)
@@ -50,7 +51,8 @@ add_library(quenchworks_cli
   src/cli/common.cpp
   src/cli/hardening_commands.cpp
   src/cli/reference_commands.cpp
-  src/cli/steel_commands.cpp)
+  src/cli/steel_commands.cpp
+  src/cli/temper_commands.cpp)
 add_library(quenchworks::cli ALIAS quenchworks_cli)
 target_link_libraries(quenchworks_cli PUBLIC quenchworks::core)
 quenchworks_warnings(quenchworks_cli)

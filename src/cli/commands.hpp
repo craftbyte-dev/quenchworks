@@ -72,5 +72,6 @@ int hardness_command(Args& args, Streams& io);
 int jominy_command(Args& args, Streams& io);
 int quenchants_command(Args& args, Streams& io);
 int retained_command(Args& args, Streams& io);
+int temper_command(Args& args, Streams& io);
 
 }  // namespace qw::cli

@@ -235,3 +235,25 @@ TEST_CASE("the austenite a quench leaves") {
     CHECK_THAT(d2.out, ContainsSubstring("more than 15% austenite is left"));
     CHECK(run({"retained", "4140", "--austenitize", "600C"}).code == qw::cli::failed);
 }
+
+TEST_CASE("tempering a grade, and the temper for a hardness") {
+    Ran r = run({"temper", "4140", "--at", "550C", "--for", "2h"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140 from 56.3 HRC as quenched"));
+    CHECK_THAT(r.out, ContainsSubstring("2.0 h at 550 C: parameter 16711"));
+    CHECK_THAT(r.out, ContainsSubstring("tempered to "));
+    CHECK_THAT(r.out, ContainsSubstring("at 575 C"));
+    Ran twice = run({"temper", "4140", "--at", "550C", "--times", "2"});
+    CHECK_THAT(twice.out, ContainsSubstring("2 tempers of 2.0 h at 550 C"));
+    Ran want = run({"temper", "4140", "--hardness", "32", "--from", "54"});
+    CHECK(want.code == qw::cli::ok);
+    CHECK_THAT(want.out, ContainsSubstring("temper 2.0 h at "));
+    Ran harder = run({"temper", "4140", "--hardness", "58"});
+    CHECK(harder.code == qw::cli::findings);
+    CHECK_THAT(harder.out, ContainsSubstring("no harder as quenched"));
+    Ran tool = run({"temper", "H13", "--at", "560C"});
+    CHECK_THAT(tool.out, ContainsSubstring("go by its maker's tempering curve"));
+    CHECK(run({"temper", "4140"}).code == qw::cli::usage);
+    CHECK(run({"temper", "4140", "--at", "500C", "--hardness", "40"}).code == qw::cli::usage);
+    CHECK(run({"temper", "4140", "--at", "500C", "--times", "9"}).code == qw::cli::usage);
+}
