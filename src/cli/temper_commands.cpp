@@ -71,6 +71,17 @@ int temper_command(Args& args, Streams& io) {
             return findings;
         }
     }
+    if (at) {
+        std::vector<tempering::Step> steps(static_cast<std::size_t>(times), {*at, seconds});
+        std::vector<std::string> found = tempering::cautions(s.composition, steps);
+        if (!found.empty()) {
+            io.out << "\n";
+            for (const std::string& f : found) {
+                io.out << f << "\n";
+            }
+            return findings;
+        }
+    }
     if (tool) {
         io.out << "\na tool steel hardens again as it tempers; the low alloy model does not hold "
                   "for it, so go by its maker's tempering curve\n";

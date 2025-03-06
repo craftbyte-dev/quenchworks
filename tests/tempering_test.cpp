@@ -89,3 +89,36 @@ TEST_CASE("the temper that brings a part to a hardness") {
     CHECK_FALSE(t::parameter_for(k, q, q + 10).has_value());
     CHECK_FALSE(t::parameter_for(k, q, 150).has_value());
 }
+
+TEST_CASE("Watanabe's J factor") {
+    Composition k = Composition::parse("0.40C 0.80Mn 0.30Si 0.020P");
+    CHECK_THAT(t::j_factor(k), WithinAbs(1.10 * 0.020 * 1e4, 1e-9));
+    CHECK(t::j_factor(Composition::parse("0.40C 0.80Mn")) == 0);
+}
+
+TEST_CASE("cautions about a run of tempers") {
+    Composition k = qw::grade("4140").nominal();
+    CHECK(t::cautions(k, {{550, 7200}}).empty());
+    auto brittle = t::cautions(k, {{315, 7200}});
+    REQUIRE(brittle.size() == 1);
+    CHECK(brittle[0] ==
+          "the temper at 315 C lies where tempered martensite turns brittle, 250 to "
+          "400 C");
+    auto low = t::cautions(k, {{120, 7200}});
+    REQUIRE(low.size() == 1);
+    CHECK(low[0] ==
+          "the temper at 120 C is too cool to temper martensite; it only relieves stress");
+    auto hot = t::cautions(k, {{550, 7200}, {760, 3600}});
+    REQUIRE(hot.size() == 1);
+    CHECK(hot[0].rfind("temper 2 at 760 C is over Ac1", 0) == 0);
+    auto close = t::cautions(k, {{715, 3600}});
+    REQUIRE(close.size() == 1);
+    CHECK(close[0].find("within 30 degrees of Ac1") != std::string::npos);
+    // a low carbon steel is not troubled by the brittle window
+    CHECK(t::cautions(qw::grade("8620").nominal(), {{300, 3600}}).empty());
+    // a dirty heat is warned about the temper embrittlement range
+    Composition dirty = Composition::parse("0.40C 1.0Mn 0.35Si 1.8Ni 0.8Cr 0.25Mo 0.025P");
+    auto te = t::cautions(dirty, {{500, 7200}});
+    REQUIRE(te.size() == 1);
+    CHECK(te[0].find("the J factor is 338") != std::string::npos);
+}

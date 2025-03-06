@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "quenchworks/composition.hpp"
@@ -54,5 +55,24 @@ std::optional<double> parameter_for(const Composition& k, double as_quenched, do
 
 /// The Vickers hardness of the steel annealed, which tempering never goes below.
 double annealed(const Composition& k);
+
+/// Watanabe's J factor, (Mn + Si)(P + Sn) x 10000 with the elements in percent: a low alloy steel
+/// held or cooled slowly between 375 and 575 C loses toughness the more its J factor passes 150.
+/// The program has no tin in an analysis, so it reads phosphorus alone.
+double j_factor(const Composition& k);
+
+/// What wants care in a run of tempers of a steel: a temper too cold to do anything, one hot
+/// enough to make austenite again, one in the window where tempered martensite turns brittle, and
+/// one in the temper embrittlement range for a steel whose J factor says it is prone. Each is a
+/// plain sentence; nothing is said of a temper that wants no care.
+std::vector<std::string> cautions(const Composition& k, const std::vector<Step>& steps);
+
+/// The window, degrees Celsius, where tempered martensite embrittlement sets in.
+inline constexpr double brittle_low = 250;
+inline constexpr double brittle_high = 400;
+
+/// The range, degrees Celsius, of temper embrittlement.
+inline constexpr double temper_brittle_low = 375;
+inline constexpr double temper_brittle_high = 575;
 
 }  // namespace qw::tempering

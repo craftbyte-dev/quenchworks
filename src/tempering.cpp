@@ -5,9 +5,11 @@
 #include <cmath>
 #include <optional>
 
+#include "quenchworks/critical.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/jominy.hpp"
+#include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw::tempering {
@@ -146,6 +148,45 @@ std::optional<double> parameter_for(const Composition& k, double as_quenched, do
         (tempered(k, as_quenched, mid) > hv ? lo : hi) = mid;
     }
     return (lo + hi) / 2;
+}
+
+double j_factor(const Composition& k) {
+    return (k[E::Mn] + k[E::Si]) * k[E::P] * 1e4;
+}
+
+std::vector<std::string> cautions(const Composition& k, const std::vector<Step>& steps) {
+    std::vector<std::string> out;
+    Critical c = critical(k);
+    double j = j_factor(k);
+    for (std::size_t i = 0; i < steps.size(); ++i) {
+        double at = steps[i].celsius;
+        std::string which = steps.size() > 1 ? "temper " + std::to_string(i + 1) : "the temper";
+        std::string where = units::show(at, units::Kind::temperature);
+        if (at >= c.ac1) {
+            out.push_back(which + " at " + where + " is over Ac1, " +
+                          units::show(c.ac1, units::Kind::temperature) +
+                          ", and turns the steel back to austenite");
+            continue;
+        }
+        if (at >= c.ac1 - 30) {
+            out.push_back(which + " at " + where + " is within 30 degrees of Ac1; a furnace " +
+                          "that overshoots will make fresh martensite on cooling");
+        }
+        if (at < 150) {
+            out.push_back(which + " at " + where +
+                          " is too cool to temper martensite; it only relieves stress");
+        }
+        if (at >= brittle_low && at <= brittle_high && k.carbon() >= 0.25) {
+            out.push_back(which + " at " + where +
+                          " lies where tempered martensite turns brittle, 250 to 400 C");
+        }
+        if (at >= temper_brittle_low && at <= temper_brittle_high && j > 150) {
+            out.push_back(which + " at " + where + " lies in the temper embrittlement range and " +
+                          "the J factor is " + text::fixed(j, 0) +
+                          "; quench from the temper rather than cool slowly");
+        }
+    }
+    return out;
 }
 
 }  // namespace qw::tempering
