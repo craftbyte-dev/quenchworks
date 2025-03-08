@@ -88,8 +88,21 @@ int grade_command(Args& args, Streams& io) {
 }
 
 int critical_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     Steel s = load_steel(args);
     Critical c = critical(s.composition);
+    if (as_json) {
+        json::Value v = document("critical");
+        v.put("steel", s.name).put("analysis", analysis(s.composition));
+        v.put("ac1_c", c.ac1)
+            .put(c.hypereutectoid ? "acm_c" : "ac3_c", c.hypereutectoid ? c.acm : c.ac3);
+        v.put("bs_c", c.bs).put("ms_c", c.ms).put("m90_c", c.mf);
+        v.put("eutectoid_carbon_pct", c.eutectoid).put("hypereutectoid", c.hypereutectoid);
+        v.put("austenitize_low_c", c.austenitize_low())
+            .put("austenitize_high_c", c.austenitize_high());
+        io.out << v.str();
+        return ok;
+    }
     io.out << s.name << ": " << s.composition.str() << "\n\n";
     print_critical(c, io.out);
     io.out << "\n"
@@ -103,8 +116,27 @@ int critical_command(Args& args, Streams& io) {
 }
 
 int hardenability_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     Steel s = load_steel(args);
     Hardenability h = ideal_diameter(s.composition, s.grain);
+    if (as_json) {
+        json::Value v = document("hardenability");
+        v.put("steel", s.name).put("analysis", analysis(s.composition)).put("grain", s.grain);
+        v.put("base_m", h.base);
+        json::Value factors = json::Value::object();
+        for (const auto& [e, f] : h.factors) {
+            factors.put(std::string(symbol(e)), f);
+        }
+        v.put("factors", factors).put("boron_factor", h.boron).put("grain_factor", h.grain);
+        v.put("di_m", h.di);
+        json::Value notes = json::Value::array();
+        for (const std::string& n : h.notes) {
+            notes.add(n);
+        }
+        v.put("notes", notes);
+        io.out << v.str();
+        return ok;
+    }
     io.out << s.name << ": " << s.composition.str() << ", ASTM grain " << text::fixed(s.grain, 1)
            << "\n\n";
     text::Table t({"", "factor"});

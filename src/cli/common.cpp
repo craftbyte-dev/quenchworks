@@ -3,8 +3,26 @@
 #include "commands.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
+#include "quenchworks/version.hpp"
 
 namespace qw::cli {
+
+json::Value document(const std::string& kind) {
+    json::Value v = json::Value::object();
+    v.put("generator", std::string("quenchworks ") + version).put("kind", kind);
+    return v;
+}
+
+json::Value analysis(const Composition& k) {
+    json::Value v = json::Value::object();
+    for (std::size_t i = 0; i < element_count; ++i) {
+        auto e = static_cast<Element>(i);
+        if (k[e] > 0 || e == Element::C) {
+            v.put(std::string(symbol(e)), k[e]);
+        }
+    }
+    return v;
+}
 
 Steel load_steel(Args& args) {
     auto analysis = args.option("analysis");

@@ -8,6 +8,7 @@
 #include "args.hpp"
 #include "quenchworks/composition.hpp"
 #include "quenchworks/cooling.hpp"
+#include "quenchworks/json.hpp"
 #include "quenchworks/quench.hpp"
 
 namespace qw::cli {
@@ -36,6 +37,13 @@ struct Steel {
     /// The ASTM grain size it is taken at.
     double grain;
 };
+
+/// A JSON object that says what wrote it, for every document a command prints. Quantities in
+/// documents are SI with temperatures in degrees Celsius, and each key names its unit.
+json::Value document(const std::string& kind);
+
+/// An analysis as a JSON object of element and percent, carbon always and the rest when present.
+json::Value analysis(const Composition& k);
 
 /// The steel from a grade named as the first word, or from --analysis, at --grain, the grade's
 /// own fine grain size unless given, or 7 for an analysis. --analysis with a grade gives that

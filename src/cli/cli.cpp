@@ -23,7 +23,7 @@ constexpr std::array<Command, 12> commands{{
      band_command},
     {"bar", "the hardness through a bar or plate as quenched",
      "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--quench MEDIUM] [--agitation "
-     "HOW] [--bath TEMP] [--h W/m2K] [--from TEMP] [--surface HRC] [--core HRC]",
+     "HOW] [--bath TEMP] [--h W/m2K] [--from TEMP] [--surface HRC] [--core HRC] [--json]",
      "Cools the section as cool does and reads, at eleven depths from its surface to its centre, "
      "the\n"
      "hardness the steel's Jominy curve shows where the bar cooled through 700 C as fast, which "
@@ -45,7 +45,7 @@ constexpr std::array<Command, 12> commands{{
      "The quench is --quench at --agitation, oil at moderate unless given, or a coefficient --h.",
      cool_command},
     {"critical", "the temperatures at which a steel changes",
-     "(GRADE | --analysis TEXT) [--grain N]",
+     "(GRADE | --analysis TEXT) [--grain N] [--json]",
      "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"
      "martensite start, and the range to austenitize it in for hardening.",
      critical_command},
@@ -61,7 +61,7 @@ constexpr std::array<Command, 12> commands{{
      "carburizing, spring, bearing, tool or stainless.",
      grades_command},
     {"hardenability", "Grossmann's ideal critical diameter by ASTM A255",
-     "(GRADE | --analysis TEXT) [--grain N]",
+     "(GRADE | --analysis TEXT) [--grain N] [--json]",
      "Shows the carbon base diameter, the factor each alloying element multiplies it by, the\n"
      "boron and grain size factors, and the ideal critical diameter they make: the largest bar\n"
      "that hardens to half martensite at its centre in a perfect quench.",
@@ -73,7 +73,7 @@ constexpr std::array<Command, 12> commands{{
      "A scale that does not reach the hardness says so.",
      hardness_command},
     {"jominy", "the end quench hardenability curve",
-     "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC]",
+     "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "
      "the\n"
      "quenched end, 2.5 mm unless given, to --to, 50 mm unless given; in US units every 1/8 in to "

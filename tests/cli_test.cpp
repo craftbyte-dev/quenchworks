@@ -260,3 +260,22 @@ TEST_CASE("tempering a grade, and the temper for a hardness") {
     CHECK(run({"temper", "4140", "--at", "500C", "--hardness", "40"}).code == qw::cli::usage);
     CHECK(run({"temper", "4140", "--at", "500C", "--times", "9"}).code == qw::cli::usage);
 }
+
+TEST_CASE("documents for scripts") {
+    Ran c = run({"critical", "52100", "--json"});
+    CHECK(c.code == qw::cli::ok);
+    CHECK_THAT(c.out, StartsWith("{\n  \"generator\": \"quenchworks "));
+    CHECK_THAT(c.out, ContainsSubstring("\"kind\": \"critical\""));
+    CHECK_THAT(c.out, ContainsSubstring("\"acm_c\": "));
+    CHECK_THAT(c.out, ContainsSubstring("\"hypereutectoid\": true"));
+    CHECK_THAT(c.out, ContainsSubstring("\"Cr\": 1.45"));
+    Ran h = run({"hardenability", "D2", "--json"});
+    CHECK_THAT(h.out, ContainsSubstring("\"factors\": {\n    \"Mn\": "));
+    CHECK_THAT(h.out, ContainsSubstring("\"Cr over 1.75% is taken at 1.75%\""));
+    Ran j = run({"jominy", "4140", "--to", "5mm", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"distance_m\": 0.0015,\n      \"hrc\": "));
+    Ran b = run({"bar", "4340", "--size", "40mm", "--json", "--core", "60"});
+    CHECK(b.code == qw::cli::findings);
+    CHECK_THAT(b.out, ContainsSubstring("\"kind\": \"bar\""));
+    CHECK_THAT(b.out, ContainsSubstring("\"rate_700_k_s\": "));
+}

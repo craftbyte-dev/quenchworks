@@ -26,6 +26,7 @@ std::string hrc(double v) {
 }  // namespace
 
 int jominy_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     bool us = units::shown() == units::System::us;
     double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
     double step = args.quantity("step", Kind::length).value_or(us ? 0.0254 / 8 : 0.0025);
@@ -36,6 +37,21 @@ int jominy_command(Args& args, Streams& io) {
     }
     if (!(step >= 0.0005 && step <= to)) {
         throw UsageError("--step is at least 0.5 mm and no longer than the bar");
+    }
+    if (as_json) {
+        json::Value v = document("jominy");
+        v.put("steel", s.name).put("analysis", analysis(s.composition)).put("grain", s.grain);
+        v.put("martensite_hrc", jominy::martensite_hrc(s.composition.carbon()));
+        v.put("half_martensite_hrc", jominy::half_martensite_hrc(s.composition.carbon()));
+        json::Value points = json::Value::array();
+        for (const jominy::Point& p : jominy::curve(s.composition, s.grain, to, step)) {
+            json::Value pt = json::Value::object();
+            pt.put("distance_m", p.distance).put("hrc", p.hrc);
+            points.add(pt);
+        }
+        v.put("points", points);
+        io.out << v.str();
+        return ok;
     }
     io.out << s.name << ": " << s.composition.str() << ", ASTM grain " << text::fixed(s.grain, 1)
            << "\n\n";
@@ -197,6 +213,7 @@ int cool_command(Args& args, Streams& io) {
 }
 
 int bar_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     Section sec = load_section(args);
     auto surface = args.number("surface");
     auto core = args.number("core");
@@ -204,6 +221,24 @@ int bar_command(Args& args, Streams& io) {
     double end = std::max(100.0, sec.quench.bath + 20);
     cooling::Run run = cooling::cool(sec.shape, sec.size, sec.h, sec.start, sec.quench.bath, end);
     Profile p = as_quenched(steel.composition, steel.grain, run);
+    if (as_json) {
+        json::Value v = document("bar");
+        v.put("steel", steel.name).put("shape", std::string(cooling::label(sec.shape)));
+        v.put("size_m", sec.size).put("quench", sec.described).put("h_w_m2k", sec.h);
+        v.put("from_c", sec.start);
+        json::Value points = json::Value::array();
+        for (const ProfilePoint& pt : p.points) {
+            json::Value o = json::Value::object();
+            o.put("depth_m", pt.depth).put("rate_700_k_s", pt.rate).put("jominy_m", pt.jominy);
+            o.put("hrc", pt.hrc);
+            points.add(o);
+        }
+        v.put("points", points);
+        io.out << v.str();
+        bool short_surface = surface && p.surface() < *surface;
+        bool short_core = core && p.centre() < *core;
+        return short_surface || short_core ? findings : ok;
+    }
     io.out << steel.name << ", a " << units::show(sec.size, Kind::length) << " "
            << cooling::label(sec.shape) << (sec.shape == cooling::Shape::round ? " bar" : "")
            << " quenched from " << units::show(sec.start, Kind::temperature) << " in "
