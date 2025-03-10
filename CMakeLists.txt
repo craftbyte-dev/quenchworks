@@ -26,6 +26,7 @@ add_library(quenchworks_core
   src/grades.cpp
   src/hardenability.cpp
   src/hardness.cpp
+  src/ini.cpp
   src/jominy.cpp
   src/json.cpp
   src/martensite.cpp

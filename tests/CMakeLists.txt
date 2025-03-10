@@ -18,6 +18,7 @@ add_executable(quenchworks_tests
   grades_test.cpp
   hardenability_test.cpp
   hardness_test.cpp
+  ini_test.cpp
   jominy_test.cpp
   json_test.cpp
   martensite_test.cpp
