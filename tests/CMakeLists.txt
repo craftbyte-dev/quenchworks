@@ -19,6 +19,7 @@ add_executable(quenchworks_tests
   hardenability_test.cpp
   hardness_test.cpp
   ini_test.cpp
+  job_test.cpp
   jominy_test.cpp
   json_test.cpp
   martensite_test.cpp

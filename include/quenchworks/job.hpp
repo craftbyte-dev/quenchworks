@@ -1,0 +1,80 @@
+#pragma once
+
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "quenchworks/composition.hpp"
+#include "quenchworks/cooling.hpp"
+#include "quenchworks/hardness.hpp"
+#include "quenchworks/quench.hpp"
+
+namespace qw {
+
+/// A hardness a job asks for: from a least to a most, both held as Vickers, with the scale it was
+/// written in to show it back.
+struct Requirement {
+    double least;
+    /// Infinite when only a least is asked for.
+    double most;
+    hardness::Scale scale;
+
+    /// Whether a hardness, HV, meets it.
+    bool met(double hv) const { return hv >= least && hv <= most; }
+
+    /// The requirement as written, as "28 to 34 HRC" or "at least 50 HRC".
+    std::string str() const;
+};
+
+/// Reads a requirement: "28-34 HRC", "28 to 34 HRC", or "50 HRC" for at least that much.
+Requirement parse_requirement(std::string_view text);
+
+/// One temper of a job.
+struct Temper {
+    double celsius;
+    double seconds;
+};
+
+/// A heat treatment job as its file describes it.
+struct Job {
+    std::string name;
+    /// The file it was read from, for messages.
+    std::string source;
+    /// The grade named, or empty when only an analysis is given.
+    std::string grade;
+    Composition composition;
+    double grain;
+    cooling::Shape shape;
+    /// The bar's diameter or the plate's thickness, metres.
+    double size;
+    /// Its length, metres, or 0 when not given.
+    double length;
+    double austenitize;
+    /// The soak at temperature, seconds.
+    double soak;
+    /// Whether the soak was worked out rather than given.
+    bool soak_given;
+    Quench quench;
+    std::vector<Temper> tempers;
+    /// A cold treatment after the quench, degrees Celsius, when there is one.
+    std::optional<double> cold;
+    std::optional<Requirement> surface;
+    std::optional<Requirement> core;
+};
+
+/// The soak a section wants once its surface is at temperature, by the shop rule of an hour for
+/// every 25 mm of section and never under half an hour.
+double soak_for(double size);
+
+/// Reads a job from the text of its file. Sections: [job] name; [steel] grade, analysis, grain;
+/// [part] shape, size, length; [austenitize] temperature, time; [quench] medium, agitation, bath;
+/// [temper] temperature, time, as many as are done; [cold] temperature; [require] surface, core.
+/// [steel], [part], [austenitize] and [quench] are needed. Mistakes are InputErrors naming the
+/// line, and the file once `source` is given.
+Job read_job(std::string_view text, const std::string& source = "");
+
+/// Reads a job file from disk; "-" is not a file here.
+Job load_job(const std::string& path);
+
+}  // namespace qw
