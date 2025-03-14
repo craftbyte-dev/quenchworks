@@ -27,9 +27,12 @@ add_executable(quenchworks_tests
   quench_test.cpp
   tempering_test.cpp
   text_test.cpp
+  treat_test.cpp
   units_test.cpp)
 target_link_libraries(quenchworks_tests PRIVATE quenchworks::cli Catch2::Catch2WithMain)
 target_include_directories(quenchworks_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+target_compile_definitions(quenchworks_tests PRIVATE
+  QUENCHWORKS_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 quenchworks_warnings(quenchworks_tests)
 quenchworks_coverage(quenchworks_tests)
 quenchworks_sanitize(quenchworks_tests)

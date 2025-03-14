@@ -35,6 +35,7 @@ add_library(quenchworks_core
   src/quench.cpp
   src/tempering.cpp
   src/text.cpp
+  src/treat.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)
 configure_file(cmake/templates/version.hpp.in
@@ -53,6 +54,7 @@ add_library(quenchworks_cli
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/hardening_commands.cpp
+  src/cli/job_commands.cpp
   src/cli/reference_commands.cpp
   src/cli/steel_commands.cpp
   src/cli/temper_commands.cpp)

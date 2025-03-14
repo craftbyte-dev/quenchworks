@@ -79,5 +79,7 @@ TEST_CASE("tensile strength and how a reading is written") {
     CHECK(h::str(512.6, Scale::hv) == "513 HV");
     CHECK(h::least(Scale::hv) == 85);
     CHECK(h::most(Scale::hb) == 739);
+    CHECK(h::least(Scale::hb) == 93);
+    CHECK(h::to_vickers({200, Scale::hb}) == 210.5);
     CHECK(h::name(Scale::hra) == "HRA");
 }

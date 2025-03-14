@@ -279,3 +279,23 @@ TEST_CASE("documents for scripts") {
     CHECK_THAT(b.out, ContainsSubstring("\"kind\": \"bar\""));
     CHECK_THAT(b.out, ContainsSubstring("\"rate_700_k_s\": "));
 }
+
+TEST_CASE("check works a job through") {
+    std::string shafts = std::string(QUENCHWORKS_EXAMPLES) + "/pinion-shafts.ini";
+    Ran r = run({"check", shafts});
+    INFO(r.out << r.err);
+    CHECK_THAT(r.out, StartsWith("pinion shafts, order 4471\n4140 0.41C 0.88Mn"));
+    CHECK_THAT(r.out, ContainsSubstring("a 45.0 mm round bar"));
+    CHECK_THAT(r.out, ContainsSubstring("austenitize 845 C for 2.0 h; quench oil, good, at 60 C; "
+                                        "temper 2.0 h at 540 C"));
+    CHECK_THAT(r.out, ContainsSubstring("depth mm  quenched HRC  tempered HRC"));
+    CHECK_THAT(r.out, ContainsSubstring("% austenite retained"));
+    Ran j = run({"check", shafts, "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"check\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"final_hv\": "));
+    CHECK(j.code == r.code);
+    Ran missing = run({"check", "no-such-job.ini"});
+    CHECK(missing.code == qw::cli::failed);
+    CHECK_THAT(missing.err, ContainsSubstring("cannot read no-such-job.ini"));
+    CHECK(run({"check"}).code == qw::cli::usage);
+}
