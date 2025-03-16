@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
 #include <string_view>
 #include <vector>
 
@@ -61,6 +62,11 @@ class Run {
 /// coefficient or temperatures that make no quench.
 Run cool(Shape shape, double size, double h, double start, double bath, double end = 100,
          int nodes = 41);
+
+/// The same with a coefficient that changes with the temperature of the surface, as a liquid's
+/// does while it boils on the part.
+Run cool(Shape shape, double size, const std::function<double(double)>& h, double start,
+         double bath, double end = 100, int nodes = 41);
 
 /// The cooling of a Jominy bar: how fast each point along it passed 700 C.
 struct EndQuench {

@@ -165,6 +165,7 @@ Section load_section(Args& args) {
     if (h) {
         s.quench = make_quench("water", "none");
         s.h = *h;
+        s.constant = true;
         s.described = "h " + units::show(*h, Kind::coefficient);
     } else {
         s.quench = make_quench(medium.value_or("oil"), how.value_or("moderate"));
@@ -183,11 +184,20 @@ Section load_section(Args& args) {
     return s;
 }
 
+cooling::Run cool_section(const Section& s, double end) {
+    if (s.constant) {
+        return cooling::cool(s.shape, s.size, s.h, s.start, s.quench.bath, end);
+    }
+    Quench q = s.quench;
+    return cooling::cool(
+        s.shape, s.size, [q](double surface) { return q.h_at(surface); }, s.start, q.bath, end);
+}
+
 int cool_command(Args& args, Streams& io) {
     Section s = load_section(args);
     args.finish(0, 0);
     double end = std::max(100.0, s.quench.bath + 20);
-    cooling::Run run = cooling::cool(s.shape, s.size, s.h, s.start, s.quench.bath, end);
+    cooling::Run run = cool_section(s, end);
     io.out << "a " << units::show(s.size, Kind::length) << " " << cooling::label(s.shape)
            << (s.shape == cooling::Shape::round ? " bar" : "") << " from "
            << units::show(s.start, Kind::temperature) << " in " << s.described << "\n\n";
@@ -219,7 +229,7 @@ int bar_command(Args& args, Streams& io) {
     auto core = args.number("core");
     Steel steel = load_steel(args);
     double end = std::max(100.0, sec.quench.bath + 20);
-    cooling::Run run = cooling::cool(sec.shape, sec.size, sec.h, sec.start, sec.quench.bath, end);
+    cooling::Run run = cool_section(sec, end);
     Profile p = as_quenched(steel.composition, steel.grain, run);
     if (as_json) {
         json::Value v = document("bar");

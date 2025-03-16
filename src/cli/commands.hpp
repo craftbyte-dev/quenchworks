@@ -62,12 +62,18 @@ struct Section {
     double start;
     /// The quench in words.
     std::string described;
+    /// Whether the coefficient was given outright and holds through the quench, rather than
+    /// following the medium's boiling curve.
+    bool constant = false;
 };
 
 /// The section from --shape, round unless given, and --size, quenched from --from, 850 C unless
 /// given, in --quench at --agitation, oil at moderate unless given, with its bath at --bath; or
 /// with a coefficient --h given outright.
 Section load_section(Args& args);
+
+/// Cools a section in its quench until its centre is down to `end`.
+cooling::Run cool_section(const Section& s, double end);
 
 int band_command(Args& args, Streams& io);
 int bar_command(Args& args, Streams& io);

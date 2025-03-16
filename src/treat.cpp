@@ -63,8 +63,9 @@ Treated treat(const Job& job) {
     if (job.austenitize <= end + 50) {
         throw ProcessError("the part is austenitized no hotter than its quench ends");
     }
-    t.run =
-        cooling::cool(job.shape, job.size, job.quench.h(), job.austenitize, job.quench.bath, end);
+    t.run = cooling::cool(
+        job.shape, job.size, [q = job.quench](double surface) { return q.h_at(surface); },
+        job.austenitize, job.quench.bath, end);
     t.quenched = as_quenched(job.composition, job.grain, t.run);
     double cold = job.cold.value_or(job.quench.bath);
     t.martensite = martensite::transform(job.composition, job.austenitize, job.quench.bath, cold);

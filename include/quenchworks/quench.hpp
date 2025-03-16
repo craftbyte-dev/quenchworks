@@ -17,6 +17,25 @@ std::string_view label(Agitation a);
 /// The agitation a word names; an InputError naming the choices when none.
 Agitation agitation(std::string_view word);
 
+/// How a liquid that boils on the hot part draws heat as the part's surface cools: slowly under a
+/// blanket of vapour, fastest as it boils on the surface, then by convection alone. The stages end
+/// at surface temperatures, and each coefficient is a share of the medium's Grossmann average, so
+/// the curve keeps the severity its table gives. A medium with no curve draws heat evenly.
+struct Boiling {
+    /// Where the vapour blanket collapses with no agitation, degrees Celsius; each step of
+    /// agitation breaks it sooner, at a surface 40 degrees hotter.
+    double leidenfrost;
+    /// Where boiling is fiercest, and where it stops, degrees Celsius.
+    double peak_at;
+    double boiling;
+    /// The coefficient under the vapour, at the peak, and in convection, as shares of the average.
+    double vapour;
+    double peak;
+    double convection;
+
+    bool none() const { return peak == 0; }
+};
+
 /// A quenching medium and how severely it draws heat at each agitation.
 struct Quenchant {
     std::string_view name;
@@ -27,6 +46,7 @@ struct Quenchant {
     double bath;
     /// The hottest the bath may run before it boils, flashes or breaks down, degrees Celsius.
     double hottest;
+    Boiling stages;
 };
 
 /// Every quenchant the program knows, slowest first.
@@ -58,8 +78,12 @@ struct Quench {
     /// agitation.
     double severity() const;
 
-    /// The heat transfer coefficient, W/m2K.
+    /// The heat transfer coefficient, W/m2K, on average over the quench.
     double h() const { return coefficient(severity()); }
+
+    /// The coefficient while the part's surface is at a temperature, W/m2K, along the medium's
+    /// boiling curve.
+    double h_at(double surface) const;
 
     /// The quench in words, as "oil, moderate, at 60 C".
     std::string str() const;

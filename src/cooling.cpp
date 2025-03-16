@@ -95,11 +95,16 @@ double Run::temperature(std::size_t node, double seconds) const {
 }
 
 Run cool(Shape shape, double size, double h, double start, double bath, double end, int nodes) {
-    if (!(size > 0 && size < 2)) {
-        throw InputError("a section is more than nothing and less than 2 m through");
-    }
     if (!(h > 0)) {
         throw InputError("a quench draws some heat from the surface");
+    }
+    return cool(shape, size, [h](double) { return h; }, start, bath, end, nodes);
+}
+
+Run cool(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
+         double bath, double end, int nodes) {
+    if (!(size > 0 && size < 2)) {
+        throw InputError("a section is more than nothing and less than 2 m through");
     }
     if (!(start > end && end > bath)) {
         throw InputError("a quench starts hotter than it ends, and ends hotter than its bath");
@@ -159,6 +164,10 @@ Run cool(Shape shape, double size, double h, double start, double bath, double e
                 c[i] = -g;
                 b[i] += g;
             }
+        }
+        double h = coefficient(t[n - 1]);
+        if (!(h > 0)) {
+            throw InputError("a quench draws some heat from the surface");
         }
         b[n - 1] += h * skin;
         d[n - 1] += h * skin * bath;

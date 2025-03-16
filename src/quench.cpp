@@ -1,5 +1,7 @@
 #include "quenchworks/quench.hpp"
 
+#include <algorithm>
+
 #include "quenchworks/error.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -11,21 +13,58 @@ constexpr std::array<std::string_view, 6> agitations{"none", "mild",   "moderate
                                                      "good", "strong", "violent"};
 
 // Grossmann's severities, the middle of each range his table gives, with the polymer and salt
-// rows from quench oil and polymer makers' cooling curves
+// rows from quench oil and polymer makers' cooling curves. The boiling stages follow the shape of
+// the ISO 9950 probe curves of each kind of medium.
 constexpr std::array<Quenchant, 9> media{{
-    {"air", "still or fan blown air", {0.02, 0.025, 0.03, 0.04, 0.05, 0.08}, 25, 60},
+    {"air", "still or fan blown air", {0.02, 0.025, 0.03, 0.04, 0.05, 0.08}, 25, 60, {}},
     {"salt",
      "nitrate salt for martempering and austempering",
      {0.15, 0.2, 0.25, 0.3, 0.4, 0.5},
      205,
-     450},
-    {"hot oil", "martempering oil", {0.20, 0.25, 0.30, 0.35, 0.50, 0.70}, 150, 220},
-    {"oil", "conventional quench oil", {0.27, 0.32, 0.37, 0.45, 0.65, 0.95}, 60, 90},
-    {"fast oil", "accelerated quench oil", {0.40, 0.45, 0.50, 0.60, 0.80, 1.10}, 60, 90},
-    {"polymer", "polyalkylene glycol, 15% in water", {0.55, 0.65, 0.75, 0.90, 1.10, 1.50}, 35, 50},
-    {"water", "fresh water", {0.95, 1.05, 1.25, 1.45, 1.80, 4.0}, 25, 40},
-    {"brine", "10% salt in water", {2.0, 2.1, 2.3, 2.6, 3.0, 5.0}, 25, 40},
-    {"caustic", "5% sodium hydroxide in water", {2.2, 2.4, 2.6, 2.9, 3.3, 5.5}, 25, 40},
+     450,
+     {}},
+    {"hot oil",
+     "martempering oil",
+     {0.20, 0.25, 0.30, 0.35, 0.50, 0.70},
+     150,
+     220,
+     {760, 580, 330, 0.5, 2.0, 0.5}},
+    {"oil",
+     "conventional quench oil",
+     {0.27, 0.32, 0.37, 0.45, 0.65, 0.95},
+     60,
+     90,
+     {780, 600, 330, 0.5, 2.2, 0.45}},
+    {"fast oil",
+     "accelerated quench oil",
+     {0.40, 0.45, 0.50, 0.60, 0.80, 1.10},
+     60,
+     90,
+     {800, 640, 330, 0.5, 2.2, 0.45}},
+    {"polymer",
+     "polyalkylene glycol, 15% in water",
+     {0.55, 0.65, 0.75, 0.90, 1.10, 1.50},
+     35,
+     50,
+     {760, 500, 150, 0.5, 2.2, 0.5}},
+    {"water",
+     "fresh water",
+     {0.95, 1.05, 1.25, 1.45, 1.80, 4.0},
+     25,
+     40,
+     {800, 500, 120, 0.5, 2.5, 0.5}},
+    {"brine",
+     "10% salt in water",
+     {2.0, 2.1, 2.3, 2.6, 3.0, 5.0},
+     25,
+     40,
+     {950, 500, 120, 0.7, 1.8, 0.5}},
+    {"caustic",
+     "5% sodium hydroxide in water",
+     {2.2, 2.4, 2.6, 2.9, 3.3, 5.5},
+     25,
+     40,
+     {950, 500, 120, 0.7, 1.8, 0.5}},
 }};
 
 }  // namespace
@@ -84,6 +123,28 @@ double Quench::severity() const {
                          std::string(label(agitation)) + " agitation");
     }
     return s;
+}
+
+double Quench::h_at(double surface) const {
+    double mean = h();
+    const Boiling& b = medium->stages;
+    if (b.none()) {
+        return mean;
+    }
+    double end_of_vapour = b.leidenfrost + 40 * static_cast<double>(agitation);
+    double peak_at = std::min(b.peak_at, end_of_vapour - 20);
+    if (surface >= end_of_vapour) {
+        return b.vapour * mean;
+    }
+    if (surface >= peak_at) {
+        double f = (end_of_vapour - surface) / (end_of_vapour - peak_at);
+        return mean * (b.vapour + f * (b.peak - b.vapour));
+    }
+    if (surface >= b.boiling) {
+        double f = (peak_at - surface) / (peak_at - b.boiling);
+        return mean * (b.peak + f * (b.convection - b.peak));
+    }
+    return b.convection * mean;
 }
 
 std::string Quench::str() const {

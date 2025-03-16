@@ -61,9 +61,37 @@ TEST_CASE("names and words that mean nothing") {
 }
 
 TEST_CASE("a medium not used at an agitation is refused") {
-    qw::Quenchant odd{"test", "a medium only stirred", {0, 0.5, 0.6, 0.7, 0.8, 0.9}, 20, 50};
+    qw::Quenchant odd{"test", "a medium only stirred", {0, 0.5, 0.6, 0.7, 0.8, 0.9}, 20, 50, {}};
     qw::Quench q{&odd, qw::Agitation::none, 20};
     CHECK_THROWS_AS(q.severity(), qw::InputError);
     q.agitation = qw::Agitation::mild;
     CHECK(q.severity() == 0.5);
+}
+
+TEST_CASE("a liquid's boiling curve") {
+    qw::Quench oil = qw::make_quench("oil", "none");
+    double mean = oil.h();
+    // under the vapour blanket, at the peak of boiling, and in convection
+    CHECK_THAT(oil.h_at(820), WithinAbs(0.5 * mean, 1e-9));
+    CHECK_THAT(oil.h_at(600), WithinAbs(2.2 * mean, 1e-9));
+    CHECK_THAT(oil.h_at(200), WithinAbs(0.45 * mean, 1e-9));
+    // half way down from the blanket to the peak
+    CHECK_THAT(oil.h_at(690), WithinAbs(mean * (0.5 + 0.5 * 1.7), 1e-9));
+    // agitation breaks the blanket at a hotter surface
+    qw::Quench stirred = qw::make_quench("oil", "good");
+    CHECK(stirred.h_at(800) > stirred.h() * 0.5 + 1e-9);
+    // air and salt draw heat evenly
+    qw::Quench air = qw::make_quench("air", "none");
+    CHECK(air.h_at(800) == air.h());
+    CHECK(air.h_at(100) == air.h());
+    for (const qw::Quenchant& q : qw::quenchants()) {
+        INFO(q.name);
+        if (q.stages.none()) {
+            continue;
+        }
+        CHECK(q.stages.leidenfrost > q.stages.peak_at);
+        CHECK(q.stages.peak_at > q.stages.boiling);
+        CHECK(q.stages.peak > 1);
+        CHECK(q.stages.vapour < 1);
+    }
 }
