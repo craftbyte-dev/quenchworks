@@ -18,7 +18,7 @@ namespace {
 using E = Element;
 
 // the parameters the curves are anchored at
-constexpr double p_start = 9000;
+constexpr double p_start = 8000;
 constexpr double p_mid = 13000;
 constexpr double p_late = 17500;
 constexpr double p_end = 20000;

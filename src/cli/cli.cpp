@@ -31,14 +31,15 @@ constexpr std::array<Command, 13> commands{{
      "Lamont's method. Says how deep half martensite reaches. --surface and --core are the least\n"
      "hardness wanted there; the command exits 3 when either falls short.",
      bar_command},
-    {"check", "work a job file through and say what falls short", "JOB [--json]",
+    {"check", "work a job file through and say what falls short", "JOB [JOB...] [--json]",
      "Reads the job file, cools its part in its quench, and lists the hardness through it as "
      "quenched\n"
      "and after its tempers, Ms and the austenite retained. Then lists what wants attention: an\n"
      "austeniting temperature or soak out of line with the steel and section, a bath over its "
      "limit,\n"
      "tempers in the embrittlement ranges, austenite left untransformed, and a surface or core\n"
-     "hardness outside what the job asks. Exits 3 when anything is found.",
+     "hardness outside what the job asks. Exits 3 when anything is found. Given several jobs,\n"
+     "gives a line for each and then every finding.",
      check_command},
     {"cool", "how a bar or plate cools in its quench",
      "--size LEN [--shape round|plate] [--quench MEDIUM] [--agitation HOW] [--bath TEMP] [--h "

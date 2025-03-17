@@ -37,7 +37,7 @@ struct Step {
 double combined(const std::vector<Step>& steps, double c = constant);
 
 /// The Vickers hardness a fully martensitic structure of a composition tempers to at a parameter.
-/// Carbon sets a base curve that falls from the martensite hardness at a parameter of 9000 to
+/// Carbon sets a base curve that falls from the martensite hardness at a parameter of 8000 to
 /// near annealed at 20000; manganese, silicon, chromium, molybdenum and vanadium each add hardness
 /// that grows with the parameter, which is how they resist softening and, for the last two, bring
 /// secondary hardening. The increments follow the trend of Grange, Hribal and Porter's (1977)
@@ -50,7 +50,7 @@ double martensite_tempered(const Composition& k, double p);
 double tempered(const Composition& k, double as_quenched, double p);
 
 /// The parameter at which a structure tempers down to a hardness; empty when no temper between
-/// 9000 and 20000 brings it there.
+/// 8000 and 20000 brings it there.
 std::optional<double> parameter_for(const Composition& k, double as_quenched, double hv);
 
 /// The Vickers hardness of the steel annealed, which tempering never goes below.

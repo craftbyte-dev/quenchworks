@@ -31,11 +31,44 @@ std::string describe_job(const Job& job) {
     return out;
 }
 
+// one line for each job: its final surface and core, and how many findings
+int check_several(const std::vector<std::string>& paths, Streams& io) {
+    text::Table table({"job", "surface HRC", "core HRC", "findings"});
+    std::vector<std::string> notes;
+    int status = ok;
+    for (const std::string& path : paths) {
+        Job job = load_job(path);
+        Treated t = treat(job);
+        table.row(
+            {job.name, hrc_of(t.surface()), hrc_of(t.centre()), std::to_string(t.findings.size())});
+        for (const std::string& f : t.findings) {
+            notes.push_back(job.name + ": " + f);
+        }
+        if (!t.findings.empty()) {
+            status = findings;
+        }
+    }
+    io.out << table.str();
+    if (!notes.empty()) {
+        io.out << "\n";
+        for (const std::string& n : notes) {
+            io.out << "- " << n << "\n";
+        }
+    }
+    return status;
+}
+
 }  // namespace
 
 int check_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
-    std::vector<std::string> words = args.finish(1, 1);
+    std::vector<std::string> words = args.finish(1, 64);
+    if (words.size() > 1) {
+        if (as_json) {
+            throw UsageError("--json takes one job at a time");
+        }
+        return check_several(words, io);
+    }
     Job job = load_job(words[0]);
     Treated t = treat(job);
     std::string steel = job.grade.empty() ? "an analysis of " + job.composition.str()
