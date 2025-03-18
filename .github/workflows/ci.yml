@@ -1,0 +1,189 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install clang-format==19.1.7
+      - name: check formatting
+        run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc 14 on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Debug
+            werror: "ON"
+          - name: gcc 14 release on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Release
+            werror: "ON"
+          - name: clang 18 on ubuntu
+            os: ubuntu-24.04
+            cxx: clang++-18
+            type: Release
+            werror: "ON"
+          - name: msvc on windows
+            os: windows-2022
+            type: Release
+            werror: "OFF"
+          - name: apple clang on macos
+            os: macos-latest
+            type: Release
+            werror: "ON"
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        shell: bash
+        run: |
+          args=(-DCMAKE_BUILD_TYPE=${{ matrix.type }} -DQUENCHWORKS_WARNINGS_AS_ERRORS=${{ matrix.werror }})
+          if [[ -n "${{ matrix.cxx }}" ]]; then args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }}); fi
+          cmake -S . -B build "${args[@]}"
+      - name: build
+        run: cmake --build build --config ${{ matrix.type }} --parallel 4
+      - name: test
+        run: ctest --test-dir build -C ${{ matrix.type }} --output-on-failure --parallel 4
+
+  sanitizers:
+    name: address and undefined behaviour sanitizers
+    runs-on: ubuntu-24.04
+    env:
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DQUENCHWORKS_WARNINGS_AS_ERRORS=ON -DQUENCHWORKS_SANITIZE=ON
+          -DCMAKE_CXX_FLAGS=-fsanitize=float-cast-overflow
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: every example through the sanitized program
+        run: |
+          for job in examples/*.ini; do
+            build/quenchworks check $job --json > /dev/null || [ $? -eq 3 ]
+          done
+
+  examples:
+    name: examples
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DQUENCHWORKS_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+      - name: run every command over the examples
+        run: |
+          set -e
+          expect() { want=$1; shift; set +e; "$@" > /dev/null; got=$?; set -e; [ $got -eq $want ] || { echo "$* exited $got, not $want"; exit 1; }; }
+          bin=build/quenchworks
+          mkdir -p out
+          $bin --version
+          $bin help
+          $bin grades
+          $bin grades --use tool
+          $bin grade 4140
+          $bin grade 52100 --us
+          $bin critical 52100
+          $bin critical --analysis "0.45C 0.75Mn" --us
+          $bin critical 4340 --json > out/4340-critical.json
+          $bin hardenability 4340
+          $bin hardenability 10B21 --json > out/10b21-hardenability.json
+          $bin hardness 50 HRC
+          $bin hardness 300 HB
+          $bin hardness 88HRB
+          $bin jominy 4140
+          $bin jominy 8620 --us
+          $bin jominy 4340 --json > out/4340-jominy.json
+          $bin band 4140
+          $bin band 4140 --analysis "0.41C 0.90Mn 0.25Si 1.0Cr 0.2Mo"
+          $bin quenchants
+          $bin quenchants --agitation good
+          $bin cool --size 50mm --quench water --agitation moderate
+          $bin cool --size 1in --shape plate --h 1500 --us
+          $bin bar 4340 --size 75mm --quench oil --agitation good
+          $bin bar 1045 --size 25mm --quench brine --json > out/1045-bar.json
+          $bin retained 52100 --austenitize 845C --cold -80C
+          $bin temper 4140 --at 550C
+          $bin temper 4140 --at 560C --times 2 --for 90min
+          $bin temper 4140 --hardness 32 --from 52
+          for job in examples/*.ini; do
+            expect $([ "$job" = examples/trailer-axle.ini ] && echo 3 || echo 0) $bin check $job
+            $bin check $job --json > out/$(basename $job .ini)-check.json || [ $? -eq 3 ]
+          done
+          expect 3 $bin check examples/*.ini
+          expect 1 $bin check examples/no-such-job.ini
+          expect 2 $bin bar 4140
+          expect 2 $bin critical
+          expect 3 $bin jominy 1018 --hardness 60
+          expect 3 $bin temper 4340 --at 315C
+          expect 3 $bin retained D2 --austenitize 1010C
+          expect 3 $bin band 4140 --analysis "0.44C 0.90Mn 0.25Si 1.15Cr 0.2Mo"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: documents
+          path: out/*.json
+
+  package:
+    name: install and use the package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build and install
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DQUENCHWORKS_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+          cmake --install build --prefix "$RUNNER_TEMP/quenchworks"
+      - name: build a project against it
+        run: |
+          cmake -S tests/package -B build/package -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/quenchworks"
+          cmake --build build/package
+          build/package/consumer
+          "$RUNNER_TEMP/quenchworks/bin/quenchworks" --version
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gcovr==8.3
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DQUENCHWORKS_ENABLE_COVERAGE=ON
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: report
+        run: >
+          gcovr --gcov-executable gcov-14 --root . --filter src/ --filter include/
+          --exclude src/cli/main.cpp --exclude-throw-branches --fail-under-line 90
+          --print-summary build

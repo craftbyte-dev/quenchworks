@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(quenchworks
-  VERSION 0.0.1
+  VERSION 0.1.0
   DESCRIPTION "Heat treatment planning for steels"
   LANGUAGES CXX)
 
@@ -71,6 +71,16 @@ quenchworks_coverage(quenchworks)
 quenchworks_sanitize(quenchworks)
 
 install(TARGETS quenchworks RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS quenchworks_core EXPORT quenchworksTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/quenchworks DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES ${PROJECT_BINARY_DIR}/generated/quenchworks/version.hpp
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/quenchworks)
+install(EXPORT quenchworksTargets NAMESPACE quenchworks::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/quenchworks)
+install(FILES cmake/quenchworksConfig.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/quenchworks)
 
 if(QUENCHWORKS_BUILD_TESTS)
   enable_testing()

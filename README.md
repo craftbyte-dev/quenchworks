@@ -1,6 +1,99 @@
 # quenchworks
 
-Heat treatment planning for steels: what a composition will harden to, how a part cools in its
-quench, what a temper leaves, and how deep a carburized case runs.
+Heat treatment planning for steels, from the command line or as a C++20 library. Give it a grade
+or a mill certificate and a part, and it works out what the steel will harden to, how the part
+cools in its quench, what a temper leaves, and what in the plan falls short of the drawing.
 
-Work in progress.
+```
+$ quenchworks check examples/pinion-shafts.ini
+pinion shafts, order 4471
+4140 0.41C 0.88Mn 0.24Si 0.98Cr 0.21Mo 0.012P 0.018S, a 45.0 mm round bar
+austenitize 845 C for 2.0 h; quench oil, good, at 60 C; temper 2.0 h at 540 C
+
+depth mm  quenched HRC  tempered HRC
+     0.0          47.1          31.3
+     ...
+```
+
+## What it works out
+
+- **Critical temperatures** by Andrews: Ac1, Ac3 or Acm, Bs, Ms, and the range to harden from.
+- **Hardenability** as Grossmann's ideal critical diameter by ASTM A255, with boron and grain size,
+  and the hardenability band a grade's chemistry allows.
+- **Jominy curves** by Just's regression.
+- **Cooling** of a round bar or a plate by finite volumes, each liquid quench following its vapour,
+  boiling and convection stages around Grossmann's severity, and the hardness through the section
+  by Lamont's method.
+- **Martensite** and retained austenite by Koistinen and Marburger, with the carbon a steel over its
+  eutectoid actually dissolves.
+- **Tempering** by Hollomon and Jaffe's parameter, the hardness a temper leaves, the temper for a
+  hardness, and warnings for the embrittlement ranges.
+- **Hardness conversions** between HRC, HV, HB, HRA and HRB by ASTM E140.
+
+## Commands
+
+| command | what it does |
+| --- | --- |
+| `grades`, `grade` | the steels it knows, and one in full |
+| `critical` | critical temperatures and the hardening range |
+| `hardenability` | the ideal critical diameter, factor by factor |
+| `jominy`, `band` | the end quench curve, and a grade's band with a heat placed in it |
+| `quenchants`, `cool` | quench severities, and how a section cools |
+| `bar` | the hardness through a quenched bar or plate |
+| `retained` | martensite and retained austenite after a quench and a cold treatment |
+| `temper` | the hardness a temper leaves, or the temper for a hardness |
+| `hardness` | a reading on every scale |
+| `check` | a whole job file worked through, exiting 3 when anything falls short |
+
+Every command takes `--help`, and most take `--json` and `--us` for Fahrenheit and inches.
+
+## Job files
+
+A job is an ini file:
+
+```ini
+[steel]
+grade = 4140
+analysis = 0.41C 0.88Mn 0.24Si 0.98Cr 0.21Mo   ; the heat's certificate, if it is known
+
+[part]
+shape = round          ; or plate
+size = 45 mm           ; diameter or thickness
+
+[austenitize]
+temperature = 845 C
+time = 2 h             ; an hour each 25 mm unless given
+
+[quench]
+medium = oil           ; quenchworks quenchants lists them
+agitation = good
+
+[temper]               ; as many as are done
+temperature = 540 C
+time = 2 h
+
+[require]
+surface = 28-36 HRC
+core = 24 HRC          ; at least
+```
+
+## Building
+
+CMake 3.25 and a C++20 compiler. The tests use Catch2 3.8, fetched at configure time.
+
+```
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build
+```
+
+`cmake --install build` installs the program, the library and its headers; another project then
+links it with `find_package(quenchworks)` and `quenchworks::quenchworks_core`.
+
+## How far to trust it
+
+The methods are the published regressions and charts a heat treater would use by hand, and they
+carry the same limits: A255 and Just's regression are fitted to low alloy steels, the tempering
+model to the trends of Grange, Hribal and Porter, and Lamont's method to round bars. Tool steels
+are listed so their critical temperatures and chemistry can be read, but go by the maker's data
+for their hardening and tempering.
