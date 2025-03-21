@@ -1,0 +1,63 @@
+#pragma once
+
+#include <vector>
+
+#include "quenchworks/composition.hpp"
+
+namespace qw::carburize {
+
+/// The diffusivity of carbon in austenite, m2/s, at a temperature and carbon content, by Tibbetts
+/// (1980): 0.47 exp(-1.6 C) exp(-(37000 - 6600 C) / RT) cm2/s, with R in calories.
+double diffusivity(double celsius, double carbon);
+
+/// The most carbon austenite holds at a temperature before cementite forms, percent, along the
+/// iron carbon diagram's Acm line from the eutectoid at 727 C to 2.11% at 1148 C.
+double saturation(double celsius);
+
+/// One stage of a carburizing cycle: the temperature, how long, and the carbon potential of the
+/// atmosphere, percent. A potential of 0 or under holds no gas over the part, so carbon only
+/// spreads inward, as in a vacuum diffuse.
+struct Stage {
+    double celsius;
+    double seconds;
+    double potential;
+};
+
+/// The carbon through a case, from the surface inward.
+struct Profile {
+    /// Depths below the surface, metres.
+    std::vector<double> depths;
+    /// The carbon at each, percent.
+    std::vector<double> carbon;
+
+    double surface() const { return carbon.front(); }
+
+    /// The carbon at a depth, interpolated.
+    double at(double depth) const;
+
+    /// How deep the carbon is at least a level, metres; 0 when not even the surface is.
+    double depth_to(double level) const;
+};
+
+/// How the atmosphere hands carbon to the surface.
+struct Transfer {
+    /// The mass transfer coefficient, m/s; the flux in is beta times the potential less the
+    /// surface carbon. Infinite holds the surface at the potential.
+    double beta;
+};
+
+/// The usual coefficient of an endothermic gas atmosphere, about 1.5e-7 m/s at 925 C.
+inline constexpr double endothermic_beta = 1.5e-7;
+
+/// Carburizes a part of a steel through each stage in turn, by an implicit finite volume method
+/// over `depth` of the part below its surface in `nodes` points, the far end sealed, starting
+/// from the steel's own carbon. The surface's potential is multiplied by Gunnarson's alloy factor,
+/// which is how much more or less carbon the alloy holds at the same activity.
+Profile run(const Composition& k, const std::vector<Stage>& stages, Transfer transfer,
+            double depth = 0.004, int nodes = 161);
+
+/// Gunnarson's (1963) alloy factor: log10 of it is 0.055 Si - 0.013 Mn - 0.040 Cr + 0.014 Ni -
+/// 0.013 Mo, the elements in percent.
+double alloy_factor(const Composition& k);
+
+}  // namespace qw::carburize

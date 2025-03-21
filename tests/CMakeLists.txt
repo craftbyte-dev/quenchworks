@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(quenchworks_tests
   band_test.cpp
+  carburize_test.cpp
   cli_test.cpp
   composition_test.cpp
   cooling_test.cpp

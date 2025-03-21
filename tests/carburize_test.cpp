@@ -1,0 +1,110 @@
+#include "quenchworks/carburize.hpp"
+
+#include <cmath>
+#include <limits>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+
+#include "quenchworks/error.hpp"
+#include "quenchworks/grades.hpp"
+
+using Catch::Matchers::WithinAbs;
+using Catch::Matchers::WithinRel;
+using qw::Composition;
+namespace cz = qw::carburize;
+
+namespace {
+
+constexpr double held = std::numeric_limits<double>::infinity();
+
+}  // namespace
+
+TEST_CASE("Tibbetts's diffusivity of carbon in austenite") {
+    // at 925 C and 0.4% carbon it is about 1.6e-11 m2/s
+    double d = cz::diffusivity(925, 0.4);
+    double expected = 0.47e-4 * std::exp(-0.64) * std::exp(-(37000 - 2640) / (1.9872 * 1198.15));
+    CHECK_THAT(d, WithinRel(expected, 1e-4));
+    CHECK(d > 1e-11);
+    CHECK(d < 3e-11);
+    // hotter and richer both diffuse faster
+    CHECK(cz::diffusivity(950, 0.4) > d);
+    CHECK(cz::diffusivity(925, 0.8) > d);
+}
+
+TEST_CASE("the carbon austenite holds and the alloy factor") {
+    CHECK(cz::saturation(700) == 0.77);
+    CHECK_THAT(cz::saturation(1148), WithinAbs(2.11, 1e-12));
+    CHECK_THAT(cz::saturation(925), WithinAbs(0.77 + 198.0 / 421 * 1.34, 1e-12));
+    CHECK(cz::alloy_factor(Composition::parse("0.20C")) == 1);
+    // chromium lowers the carbon held at an activity, silicon raises it
+    CHECK(cz::alloy_factor(Composition::parse("0.20C 1.0Cr")) < 1);
+    CHECK(cz::alloy_factor(Composition::parse("0.20C 1.0Si")) > 1);
+    CHECK_THAT(cz::alloy_factor(Composition::parse("0.20C 0.8Mn 0.5Cr 0.5Ni 0.2Mo")),
+               WithinAbs(std::pow(10.0, -0.0104 - 0.02 + 0.007 - 0.0026), 1e-12));
+}
+
+TEST_CASE("a surface held at its potential follows the error function") {
+    // with the diffusivity near constant at low carbon, the profile is erfc's
+    Composition k = Composition::parse("0.20C");
+    cz::Profile p = cz::run(k, {{925, 4 * 3600, 0.30}}, {held}, 0.004, 401);
+    double dc = cz::diffusivity(925, 0.25);
+    double depth = 0.0005;
+    double erfc = 0.20 + 0.10 * std::erfc(depth / (2 * std::sqrt(dc * 4 * 3600)));
+    CHECK_THAT(p.surface(), WithinAbs(0.30, 1e-12));
+    CHECK_THAT(p.at(depth), WithinAbs(erfc, 0.003));
+    CHECK_THAT(p.carbon.back(), WithinAbs(0.20, 1e-4));
+}
+
+TEST_CASE("a gas hands carbon over at its own pace") {
+    Composition k = qw::grade("8620").nominal();
+    cz::Profile held_p = cz::run(k, {{925, 6 * 3600, 1.0}}, {held});
+    cz::Profile gas = cz::run(k, {{925, 6 * 3600, 1.0}}, {cz::endothermic_beta});
+    // the surface comes close to the potential times the alloy factor but stays under it
+    double cap = 1.0 * cz::alloy_factor(k);
+    CHECK(gas.surface() < cap);
+    CHECK(gas.surface() > 0.85 * cap);
+    CHECK_THAT(held_p.surface(), WithinAbs(cap, 1e-12));
+    CHECK(gas.depth_to(0.4) < held_p.depth_to(0.4));
+    // carbon never rises with depth
+    for (std::size_t i = 1; i < gas.carbon.size(); ++i) {
+        CHECK(gas.carbon[i] <= gas.carbon[i - 1] + 1e-12);
+    }
+}
+
+TEST_CASE("a diffuse stage with no gas spreads the carbon without adding to it") {
+    Composition k = Composition::parse("0.18C 0.8Mn");
+    cz::Profile boosted = cz::run(k, {{930, 2 * 3600, 1.2}}, {held});
+    cz::Profile diffused = cz::run(k, {{930, 2 * 3600, 1.2}, {930, 2 * 3600, 0}}, {held});
+    CHECK(diffused.surface() < boosted.surface());
+    CHECK(diffused.depth_to(0.4) > boosted.depth_to(0.4));
+    // the carbon in the case is the same before and after, the far end sealed
+    auto total = [](const cz::Profile& p) {
+        double sum = 0;
+        for (std::size_t i = 1; i < p.depths.size(); ++i) {
+            sum += (p.carbon[i] + p.carbon[i - 1]) / 2 * (p.depths[i] - p.depths[i - 1]);
+        }
+        return sum;
+    };
+    CHECK_THAT(total(diffused), WithinRel(total(boosted), 0.01));
+}
+
+TEST_CASE("reading a profile") {
+    cz::Profile p{{0, 0.001, 0.002}, {0.9, 0.5, 0.2}};
+    CHECK_THAT(p.at(0.0005), WithinAbs(0.7, 1e-12));
+    CHECK(p.at(-1) == 0.9);
+    CHECK(p.at(1) == 0.2);
+    CHECK_THAT(p.depth_to(0.4), WithinAbs(0.001 + 1.0 / 3 * 0.001, 1e-12));
+    CHECK(p.depth_to(0.95) == 0);
+    CHECK(p.depth_to(0.1) == 0.002);
+}
+
+TEST_CASE("a cycle that cannot be run") {
+    Composition k = qw::grade("8620").nominal();
+    CHECK_THROWS_AS(cz::run(k, {}, {held}), qw::InputError);
+    CHECK_THROWS_AS(cz::run(k, {{700, 3600, 0.8}}, {held}), qw::InputError);
+    CHECK_THROWS_AS(cz::run(k, {{925, 0, 0.8}}, {held}), qw::InputError);
+    CHECK_THROWS_AS(cz::run(k, {{925, 3600, 1.6}}, {held}), qw::ProcessError);
+    CHECK_THROWS_AS(cz::run(k, {{925, 3600, 0.8}}, {0}), qw::InputError);
+    CHECK_THROWS_AS(cz::run(k, {{925, 3600, 0.8}}, {held}, 0), qw::InputError);
+}

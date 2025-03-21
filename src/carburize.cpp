@@ -1,0 +1,163 @@
+#include "quenchworks/carburize.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+#include "quenchworks/error.hpp"
+#include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
+
+namespace qw::carburize {
+namespace {
+
+using E = Element;
+
+constexpr double calories_r = 1.98720425864083;
+
+void thomas(std::vector<double>& a, std::vector<double>& b, std::vector<double>& c,
+            std::vector<double>& d) {
+    std::size_t n = d.size();
+    for (std::size_t i = 1; i < n; ++i) {
+        double m = a[i] / b[i - 1];
+        b[i] -= m * c[i - 1];
+        d[i] -= m * d[i - 1];
+    }
+    d[n - 1] /= b[n - 1];
+    for (std::size_t i = n - 1; i-- > 0;) {
+        d[i] = (d[i] - c[i] * d[i + 1]) / b[i];
+    }
+}
+
+}  // namespace
+
+double diffusivity(double celsius, double carbon) {
+    double c = std::clamp(carbon, 0.0, 2.0);
+    double t = units::kelvin(celsius);
+    double cm2 = 0.47 * std::exp(-1.6 * c) * std::exp(-(37000 - 6600 * c) / (calories_r * t));
+    return cm2 * 1e-4;
+}
+
+double saturation(double celsius) {
+    if (celsius <= 727) {
+        return 0.77;
+    }
+    return 0.77 + (std::min(celsius, 1148.0) - 727) / (1148 - 727) * (2.11 - 0.77);
+}
+
+double alloy_factor(const Composition& k) {
+    return std::pow(10.0, 0.055 * k[E::Si] - 0.013 * k[E::Mn] - 0.040 * k[E::Cr] +
+                              0.014 * k[E::Ni] - 0.013 * k[E::Mo]);
+}
+
+double Profile::at(double depth) const {
+    if (depth <= depths.front()) {
+        return carbon.front();
+    }
+    for (std::size_t i = 1; i < depths.size(); ++i) {
+        if (depth <= depths[i]) {
+            double f = (depth - depths[i - 1]) / (depths[i] - depths[i - 1]);
+            return carbon[i - 1] + f * (carbon[i] - carbon[i - 1]);
+        }
+    }
+    return carbon.back();
+}
+
+double Profile::depth_to(double level) const {
+    if (carbon.front() < level) {
+        return 0;
+    }
+    for (std::size_t i = 1; i < depths.size(); ++i) {
+        if (carbon[i] < level) {
+            double f = (carbon[i - 1] - level) / (carbon[i - 1] - carbon[i]);
+            return depths[i - 1] + f * (depths[i] - depths[i - 1]);
+        }
+    }
+    return depths.back();
+}
+
+Profile run(const Composition& k, const std::vector<Stage>& stages, Transfer transfer, double depth,
+            int nodes) {
+    if (stages.empty()) {
+        throw InputError("a carburizing cycle has at least one stage");
+    }
+    if (!(depth > 0) || nodes < 5) {
+        throw InputError("a case is worked over some depth in five nodes or more");
+    }
+    if (!(transfer.beta > 0)) {
+        throw InputError("the atmosphere hands some carbon to the surface");
+    }
+    for (const Stage& s : stages) {
+        if (!(s.celsius > 800 && s.celsius < 1100)) {
+            throw InputError("carburizing runs between 800 and 1100 C, not " +
+                             text::fixed(s.celsius, 0) + " C");
+        }
+        if (!(s.seconds > 0)) {
+            throw InputError("each stage of a cycle lasts some time");
+        }
+        if (s.potential > saturation(s.celsius)) {
+            throw ProcessError("a potential of " + text::fixed(s.potential, 2) + "% is over the " +
+                               text::fixed(saturation(s.celsius), 2) + "% austenite holds at " +
+                               text::fixed(s.celsius, 0) + " C; it would soot and make carbide");
+        }
+    }
+    auto n = static_cast<std::size_t>(nodes);
+    double dx = depth / static_cast<double>(n - 1);
+    double factor = alloy_factor(k);
+    Profile p;
+    for (std::size_t i = 0; i < n; ++i) {
+        p.depths.push_back(dx * static_cast<double>(i));
+    }
+    std::vector<double> c(n, k.carbon());
+    std::vector<double> a(n);
+    std::vector<double> b(n);
+    std::vector<double> up(n);
+    std::vector<double> d(n);
+    std::vector<double> width(n, dx);
+    width.front() = width.back() = dx / 2;
+    bool held = std::isinf(transfer.beta);
+    for (const Stage& s : stages) {
+        double target = s.potential * factor;
+        bool gas = s.potential > 0;
+        // a step a few times the time carbon takes to cross a node, never more than 30 s
+        double dt = std::min(30.0, 4 * dx * dx / diffusivity(s.celsius, 1.0));
+        double left = s.seconds;
+        while (left > 1e-9) {
+            double step = std::min(dt, left);
+            left -= step;
+            if (gas && held) {
+                c[0] = target;
+            }
+            for (std::size_t i = 0; i < n; ++i) {
+                a[i] = up[i] = 0;
+                b[i] = width[i] / step;
+                d[i] = width[i] / step * c[i];
+                if (i > 0) {
+                    double g = diffusivity(s.celsius, (c[i] + c[i - 1]) / 2) / dx;
+                    a[i] = -g;
+                    b[i] += g;
+                }
+                if (i + 1 < n) {
+                    double g = diffusivity(s.celsius, (c[i] + c[i + 1]) / 2) / dx;
+                    up[i] = -g;
+                    b[i] += g;
+                }
+            }
+            if (gas && held) {
+                // the surface held at the potential
+                a[0] = up[0] = 0;
+                b[0] = 1;
+                d[0] = target;
+            } else if (gas) {
+                b[0] += transfer.beta;
+                d[0] += transfer.beta * target;
+            }
+            thomas(a, b, up, d);
+            c = d;
+        }
+    }
+    p.carbon = c;
+    return p;
+}
+
+}  // namespace qw::carburize
