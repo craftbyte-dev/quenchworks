@@ -108,3 +108,42 @@ TEST_CASE("a cycle that cannot be run") {
     CHECK_THROWS_AS(cz::run(k, {{925, 3600, 0.8}}, {0}), qw::InputError);
     CHECK_THROWS_AS(cz::run(k, {{925, 3600, 0.8}}, {held}, 0), qw::InputError);
 }
+
+TEST_CASE("a carburized case hardens where its carbon is") {
+    Composition k = qw::grade("8620").nominal();
+    cz::Profile p =
+        cz::run(k, {{925, 4 * 3600, 1.05}, {925, 2 * 3600, 0.8}}, {cz::endothermic_beta});
+    cz::CaseHardness h = cz::harden(k, 7, p, 0.006, 60);
+    REQUIRE(h.hv.size() == p.carbon.size());
+    // the case is hard and the core is not
+    CHECK(h.hv.front() > 650);
+    CHECK(h.hv.back() < 450);
+    double ecd = h.effective();
+    CHECK(ecd > 0.0004);
+    CHECK(ecd < p.depth_to(0.30));
+    CHECK(h.effective(400) > ecd);
+    CHECK(h.effective(2000) == 0);
+    // more carbon at the surface keeps more austenite
+    CHECK(h.retained.front() > h.retained.back());
+}
+
+TEST_CASE("too much carbon at the surface leaves austenite that softens it") {
+    Composition k = qw::grade("8620").nominal();
+    cz::Profile rich =
+        cz::run(k, {{925, 4 * 3600, 1.25}}, {std::numeric_limits<double>::infinity()});
+    cz::CaseHardness h = cz::harden(k, 7, rich, 0.003, 60);
+    // the hardest point is under the surface, where there is less austenite
+    double hardest = 0;
+    std::size_t at = 0;
+    for (std::size_t i = 0; i < h.hv.size(); ++i) {
+        if (h.hv[i] > hardest) {
+            hardest = h.hv[i];
+            at = i;
+        }
+    }
+    CHECK(at > 0);
+    CHECK(h.retained.front() > 0.25);
+    // a slower quench at the surface hardens less
+    cz::CaseHardness slow = cz::harden(k, 7, rich, 0.030, 60);
+    CHECK(slow.hv.back() < h.hv.back());
+}

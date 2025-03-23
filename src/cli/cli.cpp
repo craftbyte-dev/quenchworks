@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 13> commands{{
+constexpr std::array<Command, 14> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -31,6 +31,21 @@ constexpr std::array<Command, 13> commands{{
      "Lamont's method. Says how deep half martensite reaches. --surface and --core are the least\n"
      "hardness wanted there; the command exits 3 when either falls short.",
      bar_command},
+    {"carburize", "the carbon through a carburized case, and its hardness",
+     "(GRADE | --analysis TEXT) (--stage TEMP,TIME,POTENTIAL ... | --at TEMP --for TIME "
+     "--potential C) [--held] [--beta M/S] [--depth LEN] [--size LEN [--shape round|plate] "
+     "[--quench MEDIUM] [--agitation HOW] [--bath TEMP]]",
+     "Carburizes the steel through each --stage in turn, by Tibbetts's diffusivity, the gas "
+     "handing\n"
+     "carbon to the surface at --beta, 1.5e-7 m/s unless given, or with --held the surface held at "
+     "the\n"
+     "potential. A stage with a potential of 0 diffuses without gas. Lists the carbon every\n"
+     "fifteenth of --depth, 3 mm unless given, the surface carbon, where it falls to 0.40% and "
+     "the\n"
+     "total case. Given a part --size and its quench, adds the hardness as quenched and the "
+     "austenite\n"
+     "left, and the effective case depth to 550 HV.",
+     carburize_command},
     {"check", "work a job file through and say what falls short", "JOB [JOB...] [--json]",
      "Reads the job file, cools its part in its quench, and lists the hardness through it as "
      "quenched\n"

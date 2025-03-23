@@ -4,7 +4,11 @@
 #include <cmath>
 #include <limits>
 
+#include "quenchworks/critical.hpp"
 #include "quenchworks/error.hpp"
+#include "quenchworks/hardness.hpp"
+#include "quenchworks/jominy.hpp"
+#include "quenchworks/martensite.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -158,6 +162,37 @@ Profile run(const Composition& k, const std::vector<Stage>& stages, Transfer tra
     }
     p.carbon = c;
     return p;
+}
+
+double CaseHardness::effective(double threshold) const {
+    if (hv.front() < threshold) {
+        return 0;
+    }
+    for (std::size_t i = 1; i < depths.size(); ++i) {
+        if (hv[i] < threshold) {
+            double f = (hv[i - 1] - threshold) / (hv[i - 1] - hv[i]);
+            return depths[i - 1] + f * (depths[i] - depths[i - 1]);
+        }
+    }
+    return depths.back();
+}
+
+CaseHardness harden(const Composition& k, double grain, const Profile& carbon, double jominy,
+                    double quench_to) {
+    CaseHardness out;
+    for (std::size_t i = 0; i < carbon.depths.size(); ++i) {
+        Composition local = k;
+        local.set(E::C, std::min(carbon.carbon[i], most(E::C)));
+        double hrc = jominy::hardness_at(local, grain, jominy);
+        double hv = hrc >= 20 ? hardness::to_vickers({std::min(hrc, 68.0), hardness::Scale::hrc})
+                              : hardness::to_vickers({20, hardness::Scale::hrc}) * hrc / 20;
+        double ms = critical(local).ms;
+        double kept = 1 - martensite::fraction(ms, quench_to);
+        out.depths.push_back(carbon.depths[i]);
+        out.retained.push_back(kept);
+        out.hv.push_back(std::max(hv * (1 - kept) + austenite_hv * kept, 0.0));
+    }
+    return out;
 }
 
 }  // namespace qw::carburize

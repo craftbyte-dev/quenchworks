@@ -77,6 +77,7 @@ cooling::Run cool_section(const Section& s, double end);
 
 int band_command(Args& args, Streams& io);
 int bar_command(Args& args, Streams& io);
+int carburize_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);
 int cool_command(Args& args, Streams& io);
 int critical_command(Args& args, Streams& io);

@@ -299,3 +299,27 @@ TEST_CASE("check works a job through") {
     CHECK_THAT(missing.err, ContainsSubstring("cannot read no-such-job.ini"));
     CHECK(run({"check"}).code == qw::cli::usage);
 }
+
+TEST_CASE("the carbon and hardness through a carburized case") {
+    Ran r = run({"carburize", "8620", "--stage", "925C,4h,1.05", "--stage", "925C,2h,0.8"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("8620 carburized 4.0 h at 925 C at 1.05% C, then 2.0 h at 925 C "
+                                 "at 0.80% C"));
+    CHECK_THAT(r.out, ContainsSubstring("depth mm   C %"));
+    CHECK_THAT(r.out, ContainsSubstring("0.40% C at "));
+    Ran hard = run({"carburize", "8620", "--at", "925C", "--for", "6h", "--potential", "0.9",
+                    "--size", "40mm", "--quench", "oil", "--agitation", "good"});
+    CHECK(hard.code == qw::cli::ok);
+    CHECK_THAT(hard.out, ContainsSubstring("austenite %"));
+    CHECK_THAT(hard.out, ContainsSubstring("effective case depth to 550 HV "));
+    Ran vac =
+        run({"carburize", "9310", "--stage", "950C,1h,1.2", "--stage", "950C,3h,0", "--held"});
+    CHECK_THAT(vac.out, ContainsSubstring("3.0 h at 950 C with no gas"));
+    CHECK(run({"carburize", "8620"}).code == qw::cli::usage);
+    CHECK(run({"carburize", "8620", "--at", "925C"}).code == qw::cli::usage);
+    CHECK(run({"carburize", "8620", "--stage", "925C,4h"}).code == qw::cli::usage);
+    CHECK(run({"carburize", "8620", "--stage", "925C,4h,lots"}).code == qw::cli::usage);
+    CHECK(run({"carburize", "8620", "--stage", "925C,4h,1.0", "--at", "925C"}).code ==
+          qw::cli::usage);
+    CHECK(run({"carburize", "8620", "--stage", "925C,4h,1.8"}).code == qw::cli::failed);
+}

@@ -52,6 +52,7 @@ quenchworks_sanitize(quenchworks_core)
 
 add_library(quenchworks_cli
   src/cli/args.cpp
+  src/cli/case_commands.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
   src/cli/hardening_commands.cpp

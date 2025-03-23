@@ -60,4 +60,27 @@ Profile run(const Composition& k, const std::vector<Stage>& stages, Transfer tra
 /// 0.013 Mo, the elements in percent.
 double alloy_factor(const Composition& k);
 
+/// The hardness through a carburized case as quenched.
+struct CaseHardness {
+    std::vector<double> depths;
+    /// HV at each depth.
+    std::vector<double> hv;
+    /// The share of austenite retained at each depth.
+    std::vector<double> retained;
+
+    /// The effective case depth, metres: how deep the case is at least `hv`, 550 HV by ISO 2639
+    /// unless given; 0 when not even the surface is.
+    double effective(double threshold = 550) const;
+};
+
+/// The hardness through a case as quenched. By Lamont's method every depth of a thin case cools
+/// as the part's surface does, at the rate a Jominy bar has at `jominy` metres; each depth then
+/// shows the Jominy hardness of its own carbon there, less what its retained austenite takes away:
+/// the austenite left on quenching to `quench_to`, by Koistinen and Marburger, counted at 250 HV.
+CaseHardness harden(const Composition& k, double grain, const Profile& carbon, double jominy,
+                    double quench_to);
+
+/// The hardness retained austenite is counted at, HV.
+inline constexpr double austenite_hv = 250;
+
 }  // namespace qw::carburize

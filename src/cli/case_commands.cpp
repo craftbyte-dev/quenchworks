@@ -1,0 +1,133 @@
+#include <limits>
+#include <string>
+
+#include "commands.hpp"
+#include "quenchworks/carburize.hpp"
+#include "quenchworks/cli.hpp"
+#include "quenchworks/error.hpp"
+#include "quenchworks/profile.hpp"
+#include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
+
+namespace qw::cli {
+namespace {
+
+using units::Kind;
+
+// a stage written TEMP,TIME,POTENTIAL, as 925C,4h,1.1
+carburize::Stage stage_of(const std::string& text) {
+    std::vector<std::string> parts = text::split(text, ',');
+    if (parts.size() != 3) {
+        throw UsageError("a --stage is written TEMP,TIME,POTENTIAL, as 925C,4h,1.1, not " + text);
+    }
+    auto potential = text::number(parts[2]);
+    if (!potential) {
+        throw UsageError("a stage's potential is a carbon percent, not " + parts[2]);
+    }
+    try {
+        return {units::parse(parts[0], Kind::temperature), units::parse(parts[1], Kind::time),
+                *potential};
+    } catch (const InputError& e) {
+        throw UsageError("--stage " + text + ": " + e.detail());
+    }
+}
+
+}  // namespace
+
+int carburize_command(Args& args, Streams& io) {
+    std::vector<carburize::Stage> stages;
+    while (auto s = args.option("stage")) {
+        stages.push_back(stage_of(*s));
+    }
+    auto at = args.quantity("at", Kind::temperature);
+    auto time = args.quantity("for", Kind::time);
+    auto potential = args.number("potential");
+    if (at || time || potential) {
+        if (!stages.empty()) {
+            throw UsageError("give --stage, or --at, --for and --potential, not both");
+        }
+        if (!at || !time || !potential) {
+            throw UsageError("a single stage needs --at, --for and --potential together");
+        }
+        stages.push_back({*at, *time, *potential});
+    }
+    if (stages.empty()) {
+        throw UsageError(
+            "give the cycle as --stage TEMP,TIME,POTENTIAL, or --at, --for and "
+            "--potential");
+    }
+    bool held = args.flag("held");
+    double beta = args.number("beta").value_or(carburize::endothermic_beta);
+    double depth = args.quantity("depth", Kind::length).value_or(0.003);
+    std::optional<Section> section;
+    if (auto size = args.option("size")) {
+        args = Args([&] {
+            std::vector<std::string> w{"--size", *size};
+            for (const char* key : {"shape", "quench", "agitation", "bath", "h"}) {
+                if (auto v = args.option(key)) {
+                    w.push_back(std::string("--") + key);
+                    w.push_back(*v);
+                }
+            }
+            for (const auto& rest : args.finish(0, 1)) {
+                w.push_back(rest);
+            }
+            return w;
+        }());
+        section = load_section(args);
+        section->start = stages.back().celsius;
+    }
+    Steel steel = load_steel(args);
+    if (!(depth >= 0.0005 && depth <= 0.01)) {
+        throw UsageError("--depth runs from 0.5 mm to 10 mm");
+    }
+    carburize::Transfer transfer{held ? std::numeric_limits<double>::infinity() : beta};
+    carburize::Profile p = carburize::run(steel.composition, stages, transfer, 2 * depth + 0.002);
+    std::optional<carburize::CaseHardness> hard;
+    if (section) {
+        cooling::Run run = cool_section(*section, std::max(100.0, section->quench.bath + 20));
+        double j = cooling::equivalent_distance(run.rate_at(run.surface(), 700));
+        hard = carburize::harden(steel.composition, steel.grain, p, j, section->quench.bath);
+    }
+    io.out << steel.name << " carburized";
+    for (std::size_t i = 0; i < stages.size(); ++i) {
+        io.out << (i ? ", then " : " ") << units::duration(stages[i].seconds) << " at "
+               << units::show(stages[i].celsius, Kind::temperature)
+               << (stages[i].potential > 0 ? " at " + text::fixed(stages[i].potential, 2) + "% C"
+                                           : " with no gas");
+    }
+    io.out << "\n\n";
+    std::vector<std::string> head{"depth " + std::string(units::unit_of(Kind::length)), "C %"};
+    if (hard) {
+        head.push_back("HV");
+        head.push_back("austenite %");
+    }
+    text::Table t(head);
+    double step = depth / 15;
+    for (int i = 0; i <= 15; ++i) {
+        double d = step * i;
+        std::vector<std::string> row{units::figure(d, Kind::length), text::fixed(p.at(d), 2)};
+        if (hard) {
+            std::size_t at_node = 0;
+            while (at_node + 1 < hard->depths.size() && hard->depths[at_node] < d - 1e-12) {
+                ++at_node;
+            }
+            row.push_back(text::fixed(hard->hv[at_node], 0));
+            row.push_back(text::fixed(100 * hard->retained[at_node], 0));
+        }
+        t.row(row);
+    }
+    io.out << t.str() << "\n";
+    double core = steel.composition.carbon();
+    io.out << "surface " << text::fixed(p.surface(), 2) << "% C; 0.40% C at "
+           << units::show(p.depth_to(0.4), Kind::length) << "; total case, to "
+           << text::fixed(core + 0.04, 2) << "% C, "
+           << units::show(p.depth_to(core + 0.04), Kind::length) << "\n";
+    if (hard) {
+        io.out << "effective case depth to 550 HV " << units::show(hard->effective(), Kind::length)
+               << ", quenched in " << section->described << "\n";
+    }
+    return ok;
+}
+
+}  // namespace qw::cli
