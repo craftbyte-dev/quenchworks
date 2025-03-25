@@ -21,6 +21,15 @@ double dissolved_carbon(const Composition& k, double austenitize);
 /// the carbon it dissolves there. Its Ms is the one the quench meets.
 Composition austenite(const Composition& k, double austenitize);
 
+/// The temperature a part ends at once out of its quench, degrees Celsius: the shop's.
+inline constexpr double room = 25;
+
+/// Where a quench in a bath at `bath` leaves the part: the bath, or the room it cools to after
+/// when the bath is warmer. A hot oil or salt bath only holds the part for a while.
+inline double settles_at(double bath) {
+    return bath < room ? bath : room;
+}
+
 /// What a quench and a cold treatment leave.
 struct Outcome {
     /// Ms of the austenite as it is, degrees Celsius.

@@ -67,8 +67,9 @@ Treated treat(const Job& job) {
         job.shape, job.size, [q = job.quench](double surface) { return q.h_at(surface); },
         job.austenitize, job.quench.bath, end);
     t.quenched = as_quenched(job.composition, job.grain, t.run);
-    double cold = job.cold.value_or(job.quench.bath);
-    t.martensite = martensite::transform(job.composition, job.austenitize, job.quench.bath, cold);
+    double settled = martensite::settles_at(job.quench.bath);
+    double cold = job.cold.value_or(settled);
+    t.martensite = martensite::transform(job.composition, job.austenitize, settled, cold);
 
     std::vector<tempering::Step> steps;
     for (const Temper& tp : job.tempers) {

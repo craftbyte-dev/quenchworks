@@ -1,3 +1,4 @@
+#include <cmath>
 #include <limits>
 #include <string>
 
@@ -5,6 +6,7 @@
 #include "quenchworks/carburize.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
+#include "quenchworks/martensite.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -87,7 +89,8 @@ int carburize_command(Args& args, Streams& io) {
     if (section) {
         cooling::Run run = cool_section(*section, std::max(100.0, section->quench.bath + 20));
         double j = cooling::equivalent_distance(run.rate_at(run.surface(), 700));
-        hard = carburize::harden(steel.composition, steel.grain, p, j, section->quench.bath);
+        hard = carburize::harden(steel.composition, steel.grain, p, j,
+                                 martensite::settles_at(section->quench.bath));
     }
     io.out << steel.name << " carburized";
     for (std::size_t i = 0; i < stages.size(); ++i) {
@@ -127,6 +130,40 @@ int carburize_command(Args& args, Streams& io) {
         io.out << "effective case depth to 550 HV " << units::show(hard->effective(), Kind::length)
                << ", quenched in " << section->described << "\n";
     }
+    return ok;
+}
+
+int harris_command(Args& args, Streams& io) {
+    auto at = args.quantity("at", Kind::temperature);
+    auto time = args.quantity("for", Kind::time);
+    auto depth = args.quantity("case", Kind::length);
+    args.finish(0, 0);
+    if (time.has_value() == depth.has_value()) {
+        throw UsageError("give the time --for, or the --case depth wanted");
+    }
+    double t = at.value_or(925);
+    if (!(t >= 850 && t <= 1050)) {
+        throw UsageError("Harris's rule is for carburizing between 850 and 1050 C");
+    }
+    if (time) {
+        io.out << units::duration(*time) << " at " << units::show(t, Kind::temperature)
+               << " gives a total case of "
+               << units::show(carburize::harris_depth(t, *time), Kind::length) << "\n";
+    } else {
+        io.out << "a total case of " << units::show(*depth, Kind::length) << " takes "
+               << units::duration(carburize::harris_time(t, *depth)) << " at "
+               << units::show(t, Kind::temperature) << "\n";
+    }
+    text::Table table({"at", "the same case takes"});
+    double d = time ? carburize::harris_depth(t, *time) : *depth;
+    for (double other : {900.0, 925.0, 950.0, 980.0, 1010.0}) {
+        if (std::abs(other - t) < 1) {
+            continue;
+        }
+        table.row({units::show(other, Kind::temperature),
+                   units::duration(carburize::harris_time(other, d))});
+    }
+    io.out << "\n" << table.str();
     return ok;
 }
 

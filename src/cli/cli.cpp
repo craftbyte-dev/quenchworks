@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 14> commands{{
+constexpr std::array<Command, 15> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -97,6 +97,14 @@ constexpr std::array<Command, 14> commands{{
      "HV.\n"
      "A scale that does not reach the hardness says so.",
      hardness_command},
+    {"harris", "Harris's rule for the time a carburized case takes",
+     "(--for TIME | --case LEN) [--at TEMP]",
+     "Gives the total case depth Harris's rule puts on in --for at --at, 925 C unless given, or "
+     "the\n"
+     "time it takes to put on a --case that deep, and the time the same case takes at the other "
+     "usual\n"
+     "carburizing temperatures. The rule holds for a surface kept near saturation.",
+     harris_command},
     {"jominy", "the end quench hardenability curve",
      "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "

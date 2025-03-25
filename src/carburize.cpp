@@ -164,6 +164,22 @@ Profile run(const Composition& k, const std::vector<Stage>& stages, Transfer tra
     return p;
 }
 
+double harris_depth(double celsius, double seconds) {
+    if (!(seconds >= 0)) {
+        throw InputError("a carburizing time cannot be less than nothing");
+    }
+    return 802.6 * std::sqrt(seconds / 3600) / std::pow(10.0, 3720 / units::kelvin(celsius)) / 1000;
+}
+
+double harris_time(double celsius, double depth) {
+    if (!(depth > 0)) {
+        throw InputError("a case is some depth");
+    }
+    double per_root_hour = harris_depth(celsius, 3600);
+    double root = depth / per_root_hour;
+    return root * root * 3600;
+}
+
 double CaseHardness::effective(double threshold) const {
     if (hv.front() < threshold) {
         return 0;

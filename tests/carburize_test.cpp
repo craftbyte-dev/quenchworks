@@ -147,3 +147,20 @@ TEST_CASE("too much carbon at the surface leaves austenite that softens it") {
     cz::CaseHardness slow = cz::harden(k, 7, rich, 0.030, 60);
     CHECK(slow.hv.back() < h.hv.back());
 }
+
+TEST_CASE("Harris's case depth") {
+    // 4 h at 927 C (1700 F): the familiar 0.050 in, 1.27 mm
+    CHECK_THAT(cz::harris_depth(927, 4 * 3600), WithinAbs(0.00127, 0.00002));
+    // it grows as the root of the time
+    CHECK_THAT(cz::harris_depth(927, 16 * 3600),
+               WithinRel(2 * cz::harris_depth(927, 4 * 3600), 1e-12));
+    CHECK(cz::harris_depth(955, 3600) > cz::harris_depth(900, 3600));
+    CHECK(cz::harris_depth(925, 0) == 0);
+    CHECK_THAT(cz::harris_time(925, cz::harris_depth(925, 5 * 3600)), WithinRel(5 * 3600, 1e-12));
+    // the inch form at 1700 F for 4 h gives the same depth
+    double rankine = 1700 + 459.67;
+    double inches = 31.6 * 2 / std::pow(10.0, 6700 / rankine);
+    CHECK_THAT(cz::harris_depth((1700 - 32) / 1.8, 4 * 3600), WithinRel(inches * 0.0254, 0.005));
+    CHECK_THROWS_AS(cz::harris_depth(925, -1), qw::InputError);
+    CHECK_THROWS_AS(cz::harris_time(925, 0), qw::InputError);
+}

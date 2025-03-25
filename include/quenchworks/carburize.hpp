@@ -60,6 +60,14 @@ Profile run(const Composition& k, const std::vector<Stage>& stages, Transfer tra
 /// 0.013 Mo, the elements in percent.
 double alloy_factor(const Composition& k);
 
+/// Harris's (1943) total case depth, metres, after carburizing for a time at a temperature with
+/// the surface near saturation: 802.6 sqrt(t) / 10^(3720 / T) mm with t in hours and T in kelvin,
+/// the metric form of his 31.6 sqrt(t) / 10^(6700 / T) inches with T in Rankine.
+double harris_depth(double celsius, double seconds);
+
+/// The time Harris's rule takes to reach a total case depth at a temperature, seconds.
+double harris_time(double celsius, double depth);
+
 /// The hardness through a carburized case as quenched.
 struct CaseHardness {
     std::vector<double> depths;

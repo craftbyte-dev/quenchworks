@@ -61,3 +61,9 @@ TEST_CASE("a cold treatment turns more of the austenite") {
     CHECK(d2.retained() == 1);
     CHECK_THROWS_AS(m::transform(k, 650, 25, 25), qw::ProcessError);
 }
+
+TEST_CASE("a part settles at the room's temperature after a warm bath") {
+    CHECK(m::settles_at(60) == m::room);
+    CHECK(m::settles_at(205) == m::room);
+    CHECK(m::settles_at(5) == 5);
+}

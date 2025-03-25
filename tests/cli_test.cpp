@@ -323,3 +323,15 @@ TEST_CASE("the carbon and hardness through a carburized case") {
           qw::cli::usage);
     CHECK(run({"carburize", "8620", "--stage", "925C,4h,1.8"}).code == qw::cli::failed);
 }
+
+TEST_CASE("Harris's rule from the command line") {
+    Ran r = run({"harris", "--for", "4h", "--at", "927C"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4.0 h at 927 C gives a total case of 1.3 mm"));
+    CHECK_THAT(r.out, ContainsSubstring("the same case takes"));
+    Ran depth = run({"harris", "--case", "1.5mm"});
+    CHECK_THAT(depth.out, StartsWith("a total case of 1.5 mm takes "));
+    CHECK(run({"harris"}).code == qw::cli::usage);
+    CHECK(run({"harris", "--for", "4h", "--case", "1mm"}).code == qw::cli::usage);
+    CHECK(run({"harris", "--for", "4h", "--at", "800C"}).code == qw::cli::usage);
+}
