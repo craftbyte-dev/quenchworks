@@ -335,3 +335,15 @@ TEST_CASE("Harris's rule from the command line") {
     CHECK(run({"harris", "--for", "4h", "--case", "1mm"}).code == qw::cli::usage);
     CHECK(run({"harris", "--for", "4h", "--at", "800C"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a boost and diffuse cycle from the command line") {
+    Ran r = run({"cycle", "8620", "--case", "1mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("8620 to 0.80% C at the surface and 0.40% C at 1.0 mm, at 925 C"));
+    CHECK_THAT(r.out, ContainsSubstring("boost"));
+    CHECK_THAT(r.out, ContainsSubstring("diffuse"));
+    CHECK_THAT(r.out, ContainsSubstring("it ends at 0.8"));
+    CHECK(run({"cycle", "8620"}).code == qw::cli::usage);
+    CHECK(run({"cycle", "8620", "--case", "9mm"}).code == qw::cli::usage);
+    CHECK(run({"cycle", "8620", "--case", "1mm", "--boost", "0.7"}).code == qw::cli::failed);
+}

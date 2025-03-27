@@ -164,3 +164,32 @@ TEST_CASE("Harris's case depth") {
     CHECK_THROWS_AS(cz::harris_depth(925, -1), qw::InputError);
     CHECK_THROWS_AS(cz::harris_time(925, 0), qw::InputError);
 }
+
+TEST_CASE("a boost and diffuse cycle planned for a surface and a case") {
+    Composition k = qw::grade("8620").nominal();
+    cz::Cycle c = cz::plan(k, 925, 1.10, 0.80, 0.0010);
+    CHECK(c.boost > 0);
+    CHECK(c.diffuse > 0);
+    CHECK_THAT(c.profile.surface(), WithinAbs(0.80, 0.01));
+    CHECK_THAT(c.profile.depth_to(0.40), WithinAbs(0.0010, 0.00003));
+    CHECK_THAT(c.diffuse_potential, WithinAbs(0.80 / cz::alloy_factor(k), 1e-12));
+    auto stages = c.stages(925, 1.10);
+    REQUIRE(stages.size() == 2);
+    CHECK(stages[0].potential == 1.10);
+    CHECK(stages[1].seconds == c.diffuse);
+    // a deeper case takes longer and boosts longer
+    cz::Cycle deep = cz::plan(k, 925, 1.10, 0.80, 0.0015);
+    CHECK(deep.boost + deep.diffuse > c.boost + c.diffuse);
+    CHECK(deep.boost > c.boost);
+    // a hotter cycle takes less time
+    cz::Cycle hot = cz::plan(k, 950, 1.15, 0.80, 0.0010);
+    CHECK(hot.boost + hot.diffuse < c.boost + c.diffuse);
+}
+
+TEST_CASE("cycles that cannot be planned") {
+    Composition k = qw::grade("8620").nominal();
+    CHECK_THROWS_AS(cz::plan(k, 925, 0.80, 0.80, 0.001), qw::ProcessError);
+    CHECK_THROWS_AS(cz::plan(k, 925, 1.10, 0.15, 0.001), qw::ProcessError);
+    CHECK_THROWS_AS(cz::plan(k, 925, 1.10, 0.80, 0.001, 0.10), qw::ProcessError);
+    CHECK_THROWS_AS(cz::plan(k, 900, 1.10, 0.80, 0.008), qw::ProcessError);
+}

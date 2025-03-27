@@ -68,6 +68,28 @@ double harris_depth(double celsius, double seconds);
 /// The time Harris's rule takes to reach a total case depth at a temperature, seconds.
 double harris_time(double celsius, double depth);
 
+/// A boost and diffuse cycle that gives a surface carbon and a case depth.
+struct Cycle {
+    /// The time at the boost potential, then at the diffuse potential, seconds.
+    double boost;
+    double diffuse;
+    /// The diffuse potential, which is the surface carbon wanted taken back through the alloy
+    /// factor.
+    double diffuse_potential;
+    Profile profile;
+
+    std::vector<Stage> stages(double celsius, double boost_potential) const;
+};
+
+/// Plans a boost and diffuse cycle at one temperature: a boost at `boost_potential` and a diffuse
+/// at the potential that holds the surface at `surface`, timed so the surface ends at `surface`
+/// and the carbon falls to `level` at `depth`. The boost time is found for each total time by
+/// bisection, and the total time by bisection over a bracket around Harris's rule. Throws
+/// ProcessError when no such cycle exists: a boost no richer than the surface wanted, or a case
+/// deeper than a day at temperature gives.
+Cycle plan(const Composition& k, double celsius, double boost_potential, double surface,
+           double depth, double level = 0.40, Transfer transfer = {endothermic_beta});
+
 /// The hardness through a carburized case as quenched.
 struct CaseHardness {
     std::vector<double> depths;

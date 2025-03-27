@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 15> commands{{
+constexpr std::array<Command, 16> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -74,6 +74,15 @@ constexpr std::array<Command, 15> commands{{
      "Works out Ac1 and Ac3 by Andrews, or Acm for a steel over its eutectoid, where bainite and\n"
      "martensite start, and the range to austenitize it in for hardening.",
      critical_command},
+    {"cycle", "a boost and diffuse cycle for a case depth",
+     "(GRADE | --analysis TEXT) --case LEN [--surface C] [--level C] [--boost C] [--at TEMP]",
+     "Plans a boost and diffuse cycle at --at, 925 C unless given, that ends with --surface "
+     "carbon,\n"
+     "0.80% unless given, and the carbon falling to --level, 0.40% unless given, at the --case "
+     "depth.\n"
+     "The boost runs at --boost, or 0.15% under what the austenite holds, and the diffuse at the\n"
+     "potential that holds the surface where it is wanted. Gives each stage's time and potential.",
+     cycle_command},
     {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE",
      "Prints the least and most of each element the grade's standard allows and the analysis "
      "taken\n"

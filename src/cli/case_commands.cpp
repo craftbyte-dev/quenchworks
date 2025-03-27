@@ -167,4 +167,36 @@ int harris_command(Args& args, Streams& io) {
     return ok;
 }
 
+int cycle_command(Args& args, Streams& io) {
+    auto depth = args.quantity("case", Kind::length);
+    double surface = args.number("surface").value_or(0.80);
+    double level = args.number("level").value_or(0.40);
+    double at = args.quantity("at", Kind::temperature).value_or(925);
+    auto boost = args.number("boost");
+    Steel steel = load_steel(args);
+    if (!depth) {
+        throw UsageError("give the --case depth wanted");
+    }
+    if (!(*depth >= 0.0002 && *depth <= 0.005)) {
+        throw UsageError("--case runs from 0.2 mm to 5 mm");
+    }
+    // boost a little under what the austenite holds, so it neither soots nor makes carbide
+    double b = boost.value_or(std::min(1.25, carburize::saturation(at) - 0.15));
+    carburize::Cycle c = carburize::plan(steel.composition, at, b, surface, *depth, level);
+    io.out << steel.name << " to " << text::fixed(surface, 2) << "% C at the surface and "
+           << text::fixed(level, 2) << "% C at " << units::show(*depth, Kind::length) << ", at "
+           << units::show(at, Kind::temperature) << "\n\n";
+    text::Table t({"stage", "potential C %", "time"});
+    t.row({"boost", text::fixed(b, 2), units::duration(c.boost)});
+    t.row({"diffuse", text::fixed(c.diffuse_potential, 2), units::duration(c.diffuse)});
+    t.row({"in all", "", units::duration(c.boost + c.diffuse)});
+    io.out << t.str() << "\n";
+    io.out << "it ends at " << text::fixed(c.profile.surface(), 2) << "% C at the surface, "
+           << text::fixed(level, 2) << "% C at "
+           << units::show(c.profile.depth_to(level), Kind::length)
+           << "; Harris's rule gives a total case of "
+           << units::show(carburize::harris_depth(at, c.boost + c.diffuse), Kind::length) << "\n";
+    return ok;
+}
+
 }  // namespace qw::cli

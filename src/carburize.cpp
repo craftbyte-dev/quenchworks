@@ -180,6 +180,71 @@ double harris_time(double celsius, double depth) {
     return root * root * 3600;
 }
 
+std::vector<Stage> Cycle::stages(double celsius, double boost_potential) const {
+    std::vector<Stage> out{{celsius, boost, boost_potential}};
+    if (diffuse > 0) {
+        out.push_back({celsius, diffuse, diffuse_potential});
+    }
+    return out;
+}
+
+Cycle plan(const Composition& k, double celsius, double boost_potential, double surface,
+           double depth, double level, Transfer transfer) {
+    double factor = alloy_factor(k);
+    if (!(surface > k.carbon() && surface > level)) {
+        throw ProcessError("the surface wanted is no richer than the core or the case's edge");
+    }
+    if (boost_potential * factor <= surface + 0.02) {
+        throw ProcessError("a boost at " + text::fixed(boost_potential, 2) +
+                           "% is no richer than the " + text::fixed(surface, 2) +
+                           "% surface wanted");
+    }
+    if (!(level > k.carbon())) {
+        throw ProcessError("the case is measured to a carbon over the core's own");
+    }
+    Cycle c{};
+    c.diffuse_potential = surface / factor;
+    double room = std::max(0.003, 3 * depth);
+    // the surface a cycle of a total time ends at, with so much of it boosting
+    auto finish = [&](double total, double boosting) {
+        std::vector<Stage> st{{celsius, std::max(boosting, 1.0), boost_potential}};
+        if (total - boosting > 1) {
+            st.push_back({celsius, total - boosting, c.diffuse_potential});
+        }
+        return run(k, st, transfer, room, 81);
+    };
+    // for a total time, the boost that brings the surface to what is wanted
+    auto fit = [&](double total) {
+        double lo = 0;
+        double hi = total;
+        if (finish(total, hi).surface() < surface) {
+            return hi;
+        }
+        for (int i = 0; i < 18; ++i) {
+            double mid = (lo + hi) / 2;
+            (finish(total, mid).surface() > surface ? hi : lo) = mid;
+        }
+        return (lo + hi) / 2;
+    };
+    double guess = harris_time(celsius, depth);
+    double lo = guess / 8;
+    double hi = std::min(guess * 4, 86400.0);
+    if (finish(hi, fit(hi)).depth_to(level) < depth) {
+        throw ProcessError("a case of " + text::fixed(depth * 1000, 2) + " mm to " +
+                           text::fixed(level, 2) + "% C takes more than a day at " +
+                           text::fixed(celsius, 0) + " C");
+    }
+    for (int i = 0; i < 18; ++i) {
+        double mid = (lo + hi) / 2;
+        (finish(mid, fit(mid)).depth_to(level) < depth ? lo : hi) = mid;
+    }
+    double total = (lo + hi) / 2;
+    c.boost = fit(total);
+    c.diffuse = std::max(total - c.boost, 0.0);
+    c.profile = finish(total, c.boost);
+    return c;
+}
+
 double CaseHardness::effective(double threshold) const {
     if (hv.front() < threshold) {
         return 0;
