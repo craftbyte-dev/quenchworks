@@ -19,6 +19,7 @@ include(cmake/Sanitizers.cmake)
 include(GNUInstallDirs)
 
 add_library(quenchworks_core
+  src/atmosphere.cpp
   src/band.cpp
   src/carburize.cpp
   src/composition.cpp

@@ -3,9 +3,11 @@
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/atmosphere.hpp"
 #include "quenchworks/carburize.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
+#include "quenchworks/grades.hpp"
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/text.hpp"
@@ -196,6 +198,49 @@ int cycle_command(Args& args, Streams& io) {
            << units::show(c.profile.depth_to(level), Kind::length)
            << "; Harris's rule gives a total case of "
            << units::show(carburize::harris_depth(at, c.boost + c.diffuse), Kind::length) << "\n";
+    return ok;
+}
+
+int potential_command(Args& args, Streams& io) {
+    double at = args.quantity("at", Kind::temperature).value_or(925);
+    auto dew = args.quantity("dew-point", Kind::temperature);
+    auto co2 = args.number("co2");
+    auto probe = args.number("probe");
+    auto wanted = args.number("carbon");
+    atmosphere::Carrier gas;
+    gas.co = args.number("co").value_or(20) / 100;
+    gas.h2 = args.number("h2").value_or(40) / 100;
+    std::vector<std::string> words = args.finish(0, 1);
+    int given = (dew ? 1 : 0) + (co2 ? 1 : 0) + (probe ? 1 : 0) + (wanted ? 1 : 0);
+    if (given != 1) {
+        throw UsageError("give one of --dew-point, --co2, --probe or --carbon");
+    }
+    if (wanted) {
+        double d = atmosphere::dew_point_for(at, *wanted, gas);
+        io.out << "a potential of " << text::fixed(*wanted, 2) << "% C at "
+               << units::show(at, Kind::temperature) << " wants a dew point of "
+               << units::show(d, Kind::temperature) << " in " << text::fixed(100 * gas.co, 0)
+               << "% CO and " << text::fixed(100 * gas.h2, 0) << "% H2\n";
+        return ok;
+    }
+    double a = dew   ? atmosphere::activity_from_dew_point(at, *dew, gas)
+               : co2 ? atmosphere::activity_from_co2(at, gas.co, *co2 / 100)
+                     : atmosphere::activity_from_probe(at, *probe, gas);
+    double c = atmosphere::carbon_at(at, a);
+    io.out << "carbon activity " << text::fixed(a, 3) << " at "
+           << units::show(at, Kind::temperature) << ": a potential of " << text::fixed(c, 2)
+           << "% C\n";
+    if (a >= 1) {
+        io.out << "the gas is past saturation and will lay soot on the work\n";
+        return findings;
+    }
+    if (!words.empty()) {
+        const Grade& g = grade(words[0]);
+        double f = carburize::alloy_factor(g.nominal());
+        io.out << g.name << " takes " << text::fixed(c * f, 2)
+               << "% C at its surface from it, its alloy factor being " << text::fixed(f, 3)
+               << "\n";
+    }
     return ok;
 }
 

@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 16> commands{{
+constexpr std::array<Command, 17> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -126,6 +126,19 @@ constexpr std::array<Command, 16> commands{{
      "quenched\n"
      "end is softer.",
      jominy_command},
+    {"potential", "the carbon potential of a carburizing atmosphere",
+     "[GRADE] [--at TEMP] (--dew-point TEMP | --co2 PCT | --probe MV | --carbon C) [--co PCT] "
+     "[--h2 PCT]",
+     "Works out the activity of carbon in a carrier gas, 20% CO and 40% H2 unless --co and --h2 "
+     "say\n"
+     "otherwise, at --at, 925 C unless given, from its dew point, its CO2 in percent, or an "
+     "oxygen\n"
+     "probe's millivolts, and the carbon potential that stands for. Given a GRADE, adds the "
+     "surface\n"
+     "carbon the grade takes from it. With --carbon, gives the dew point for that potential. Exits "
+     "3\n"
+     "when the gas is past saturation.",
+     potential_command},
     {"quenchants", "the quenching media and how severely each quenches",
      "[--agitation NONE|MILD|MODERATE|GOOD|STRONG|VIOLENT]",
      "Lists Grossmann's severity H, per inch, of each medium at each agitation. With --agitation,\n"

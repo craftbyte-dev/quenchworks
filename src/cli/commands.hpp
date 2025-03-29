@@ -88,6 +88,7 @@ int hardenability_command(Args& args, Streams& io);
 int hardness_command(Args& args, Streams& io);
 int harris_command(Args& args, Streams& io);
 int jominy_command(Args& args, Streams& io);
+int potential_command(Args& args, Streams& io);
 int quenchants_command(Args& args, Streams& io);
 int retained_command(Args& args, Streams& io);
 int temper_command(Args& args, Streams& io);

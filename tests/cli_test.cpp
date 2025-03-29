@@ -347,3 +347,22 @@ TEST_CASE("a boost and diffuse cycle from the command line") {
     CHECK(run({"cycle", "8620", "--case", "9mm"}).code == qw::cli::usage);
     CHECK(run({"cycle", "8620", "--case", "1mm", "--boost", "0.7"}).code == qw::cli::failed);
 }
+
+TEST_CASE("an atmosphere's carbon potential") {
+    Ran r = run({"potential", "--dew-point", "0C"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("carbon activity 0."));
+    CHECK_THAT(r.out, ContainsSubstring("at 925 C: a potential of 0.8"));
+    Ran alloy = run({"potential", "8620", "--probe", "1140"});
+    CHECK_THAT(alloy.out, ContainsSubstring("8620 takes "));
+    Ran co2 = run({"potential", "--co2", "0.2", "--at", "930C"});
+    CHECK(co2.code == qw::cli::ok);
+    Ran soot = run({"potential", "--dew-point", "-20C"});
+    CHECK(soot.code == qw::cli::findings);
+    CHECK_THAT(soot.out, ContainsSubstring("past saturation"));
+    Ran dew = run({"potential", "--carbon", "0.9"});
+    CHECK_THAT(dew.out, StartsWith("a potential of 0.90% C at 925 C wants a dew point of "));
+    CHECK(run({"potential"}).code == qw::cli::usage);
+    CHECK(run({"potential", "--dew-point", "0C", "--probe", "1100"}).code == qw::cli::usage);
+    CHECK(run({"potential", "--carbon", "1.6"}).code == qw::cli::failed);
+}
