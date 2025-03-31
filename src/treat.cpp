@@ -47,6 +47,53 @@ void check_austenitize(const Job& job, const Critical& c, std::vector<std::strin
     }
 }
 
+void carburize_case(const Job& job, Treated& t, const std::vector<tempering::Step>& steps,
+                    std::vector<std::string>& out) {
+    std::vector<carburize::Stage> stages;
+    for (const CaseStage& c : job.carburize) {
+        stages.push_back({c.celsius, c.seconds, c.potential});
+    }
+    double deepest = job.case_depth ? job.case_depth->most : 0.0015;
+    double room = std::min(std::max(0.003, 3 * deepest), job.size / 2);
+    t.carbon = carburize::run(job.composition, stages, {carburize::endothermic_beta}, room);
+    double j = t.quenched.points.front().jominy;
+    double settled = martensite::settles_at(job.quench.bath);
+    t.case_quenched = carburize::harden(job.composition, job.grain, *t.carbon, j,
+                                        std::min(settled, job.cold.value_or(settled)));
+    t.case_tempered.clear();
+    for (std::size_t i = 0; i < t.case_quenched->hv.size(); ++i) {
+        double hv = t.case_quenched->hv[i];
+        if (!steps.empty()) {
+            Composition local = job.composition;
+            local.set(Element::C, std::min(t.carbon->carbon[i], most(Element::C)));
+            hv = tempering::tempered(local, hv, t.parameter);
+        }
+        t.case_tempered.push_back(hv);
+    }
+    carburize::CaseHardness after = *t.case_quenched;
+    after.hv = t.case_tempered;
+    t.effective_case = after.effective();
+    double surface_carbon = t.carbon->surface();
+    if (surface_carbon > 0.95) {
+        out.push_back("the case ends at " + text::fixed(surface_carbon, 2) +
+                      "% carbon at the surface; over 0.95% leaves carbide and austenite there");
+    }
+    if (t.case_quenched->retained.front() > 0.30) {
+        out.push_back(text::fixed(100 * t.case_quenched->retained.front(), 0) +
+                      "% of the case's surface is austenite after the quench; lower the potential "
+                      "or chill the part");
+    }
+    if (job.case_depth && !job.case_depth->met(t.effective_case)) {
+        out.push_back("the effective case comes to " + units::show(t.effective_case, Kind::length) +
+                      ", outside the " + job.case_depth->str() + " asked");
+    }
+    if (job.austenitize > job.carburize.back().celsius + 10) {
+        out.push_back(
+            "the part is hardened from hotter than it was carburized; the case will "
+            "coarsen and hold more austenite");
+    }
+}
+
 }  // namespace
 
 Treated treat(const Job& job) {
@@ -84,6 +131,9 @@ Treated treat(const Job& job) {
                                            : tempering::tempered(job.composition, hv, t.parameter));
     }
 
+    if (!job.carburize.empty()) {
+        carburize_case(job, t, steps, out);
+    }
     for (const std::string& c : tempering::cautions(job.composition, steps)) {
         out.push_back(c);
     }

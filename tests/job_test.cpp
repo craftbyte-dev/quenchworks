@@ -132,3 +132,38 @@ TEST_CASE("mistakes in a job file name the file and the line") {
     CHECK_THAT(message(base + "[cold]\nhow = deep\n"), ContainsSubstring("[cold] has no key how"));
     CHECK_THROWS_AS(qw::load_job("no/such/job.ini"), qw::InputError);
 }
+
+TEST_CASE("carburizing stages and a case depth wanted") {
+    qw::Job j = qw::read_job(
+        "[steel]\ngrade = 8620\n[part]\nshape = plate\nsize = 8 mm\n[carburize]\ntemperature = "
+        "925 C\ntime = 5 h\npotential = 1.1\n[carburize]\ntemperature = 925 C\ntime = 2 h\n"
+        "potential = 0\n[austenitize]\ntemperature = 845 C\n[quench]\nmedium = oil\n[require]\n"
+        "case = 0.8 to 1.2 mm\n");
+    REQUIRE(j.carburize.size() == 2);
+    CHECK(j.carburize[0].potential == 1.1);
+    CHECK(j.carburize[1].seconds == 7200);
+    CHECK(j.carburize[1].potential == 0);
+    REQUIRE(j.case_depth.has_value());
+    CHECK_THAT(j.case_depth->least, WithinAbs(0.0008, 1e-15));
+    CHECK(j.case_depth->str() == "0.8 to 1.2 mm");
+    CHECK(j.case_depth->met(0.001));
+    CHECK_FALSE(j.case_depth->met(0.0013));
+}
+
+TEST_CASE("depths as they are written") {
+    CHECK_THAT(qw::parse_depth("0.03-0.05 in").most, WithinAbs(0.00127, 1e-12));
+    CHECK_THAT(qw::parse_depth("0.5mm-1mm").least, WithinAbs(0.0005, 1e-15));
+    CHECK_THROWS_AS(qw::parse_depth("1.0 mm"), qw::InputError);
+    CHECK_THROWS_AS(qw::parse_depth("1.2-0.8 mm"), qw::InputError);
+    std::string base = shafts;
+    CHECK_THAT(message(base + "[carburize]\ntemperature = 925 C\ntime = 4 h\n"),
+               ContainsSubstring("[carburize] needs potential"));
+    CHECK_THAT(message(base + "[carburize]\ntemperature = 925 C\ntime = 4 h\npotential = rich\n"),
+               ContainsSubstring("potential is a carbon percent"));
+    std::string with_case = base;
+    with_case.replace(with_case.find("core = 25 HRC"), 13, "case = 1-2 mm");
+    CHECK_THAT(message(with_case), ContainsSubstring("asks a case depth but has no [carburize]"));
+    std::string bad_case = base + "[carburize]\ntemperature = 925 C\ntime = 4 h\npotential = 1\n";
+    bad_case.replace(bad_case.find("core = 25 HRC"), 13, "case = 2 mm");
+    CHECK_THAT(message(bad_case), ContainsSubstring("case: a case depth wanted is a range"));
+}

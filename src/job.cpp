@@ -17,8 +17,8 @@ namespace {
 
 using units::Kind;
 
-const std::vector<std::string> sections{"job",    "steel",  "part", "austenitize",
-                                        "quench", "temper", "cold", "require"};
+const std::vector<std::string> sections{"job",    "steel", "part",      "austenitize", "quench",
+                                        "temper", "cold",  "carburize", "require"};
 
 // a value of a key, read as a quantity, with the line it came from on any mistake
 double quantity(const ini::Section& s, const std::string& key, Kind kind) {
@@ -47,6 +47,36 @@ std::string Requirement::str() const {
         return "at least " + shown(least) + " " + name;
     }
     return shown(least) + " to " + shown(most) + " " + name;
+}
+
+std::string DepthRequirement::str() const {
+    return units::figure(least, Kind::length) + " to " + units::figure(most, Kind::length) + " " +
+           units::unit_of(Kind::length);
+}
+
+DepthRequirement parse_depth(std::string_view input) {
+    std::string t(text::trim(input));
+    std::size_t to = t.find(" to ");
+    if (to != std::string::npos) {
+        t.replace(to, 4, "-");
+    }
+    std::size_t dash = t.find('-', 1);
+    if (dash == std::string::npos) {
+        throw InputError("a case depth wanted is a range, as 0.8-1.2 mm, not " + t);
+    }
+    std::string high = t.substr(dash + 1);
+    std::string low = t.substr(0, dash);
+    // the unit written once after the second number serves both
+    std::size_t letters = high.find_first_of("abcdefghijklmnopqrstuvwxyz");
+    if (letters != std::string::npos &&
+        low.find_first_of("abcdefghijklmnopqrstuvwxyz") == std::string::npos) {
+        low += high.substr(letters);
+    }
+    DepthRequirement d{units::parse(low, Kind::length), units::parse(high, Kind::length)};
+    if (!(d.least > 0 && d.most > d.least)) {
+        throw InputError("a case depth runs from the shallower to the deeper, not " + t);
+    }
+    return d;
 }
 
 Requirement parse_requirement(std::string_view input) {
@@ -100,7 +130,7 @@ Job read_job(std::string_view text, const std::string& source) {
                                      (near ? "; did you mean [" + *near + "]?" : ""),
                                  s.line());
             }
-            bool once = n != "temper";
+            bool once = n != "temper" && n != "carburize";
             if (once && ((n == "steel" && steel) || (n == "part" && part) ||
                          (n == "austenitize" && austenitize) || (n == "quench" && quench))) {
                 throw InputError("[" + n + "] is given twice", s.line());
@@ -187,12 +217,31 @@ Job read_job(std::string_view text, const std::string& source) {
                     throw InputError("a temper lasts some time", s.line("time"));
                 }
                 job.tempers.push_back(t);
+            } else if (n == "carburize") {
+                s.only({"temperature", "time", "potential"});
+                need(s, "temperature");
+                need(s, "time");
+                need(s, "potential");
+                auto c = text::number(s.get("potential"));
+                if (!c || *c < 0 || *c > 2) {
+                    throw InputError("potential is a carbon percent from 0 to 2",
+                                     s.line("potential"));
+                }
+                job.carburize.push_back({quantity(s, "temperature", Kind::temperature),
+                                         quantity(s, "time", Kind::time), *c});
             } else if (n == "cold") {
                 s.only({"temperature"});
                 need(s, "temperature");
                 job.cold = quantity(s, "temperature", Kind::temperature);
             } else if (n == "require") {
-                s.only({"surface", "core"});
+                s.only({"surface", "core", "case"});
+                if (s.has("case")) {
+                    try {
+                        job.case_depth = parse_depth(s.get("case"));
+                    } catch (const InputError& e) {
+                        throw InputError("case: " + e.detail(), s.line("case"));
+                    }
+                }
                 for (const char* key : {"surface", "core"}) {
                     if (!s.has(key)) {
                         continue;
@@ -212,6 +261,9 @@ Job read_job(std::string_view text, const std::string& source) {
             if (!given) {
                 throw InputError(std::string("a job needs a [") + name + "] section");
             }
+        }
+        if (job.case_depth && job.carburize.empty()) {
+            throw InputError("the job asks a case depth but has no [carburize] stage");
         }
         if (!job.soak_given) {
             job.soak = soak_for(job.size);

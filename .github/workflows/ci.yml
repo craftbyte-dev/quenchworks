@@ -135,6 +135,11 @@ jobs:
             expect $([ "$job" = examples/trailer-axle.ini ] && echo 3 || echo 0) $bin check $job
             $bin check $job --json > out/$(basename $job .ini)-check.json || [ $? -eq 3 ]
           done
+          $bin carburize 8620 --stage 925C,5h,1.1 --stage 925C,2h,0.85 --size 8mm --shape plate --quench "fast oil" --agitation strong
+          $bin harris --for 6h
+          $bin cycle 8620 --case 1mm
+          $bin potential 8620 --dew-point 0C
+          $bin potential --carbon 0.9
           expect 3 $bin check examples/*.ini
           expect 1 $bin check examples/no-such-job.ini
           expect 2 $bin bar 4140

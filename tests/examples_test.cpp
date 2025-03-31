@@ -25,6 +25,7 @@ TEST_CASE("every example job reads and works through as it says") {
     const std::map<std::string, bool> sound{{"bearing-races.ini", true},
                                             {"leaf-spring.ini", true},
                                             {"pinion-shafts.ini", true},
+                                            {"ring-gear.ini", true},
                                             {"trailer-axle.ini", false}};
     std::size_t seen = 0;
     for (const auto& entry : fs::directory_iterator(QUENCHWORKS_EXAMPLES)) {

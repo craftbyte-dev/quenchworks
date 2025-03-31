@@ -36,6 +36,26 @@ struct Temper {
     double seconds;
 };
 
+/// A depth a job asks of a carburized case, from a least to a most, metres.
+struct DepthRequirement {
+    double least;
+    double most;
+
+    bool met(double depth) const { return depth >= least && depth <= most; }
+    std::string str() const;
+};
+
+/// Reads a depth wanted: "0.8-1.2 mm", "0.8 to 1.2 mm" or "0.03-0.05 in".
+DepthRequirement parse_depth(std::string_view text);
+
+/// One stage of carburizing before the quench.
+struct CaseStage {
+    double celsius;
+    double seconds;
+    /// The carbon potential, percent; 0 for a diffuse with no gas.
+    double potential;
+};
+
 /// A heat treatment job as its file describes it.
 struct Job {
     std::string name;
@@ -61,6 +81,11 @@ struct Job {
     std::optional<double> cold;
     std::optional<Requirement> surface;
     std::optional<Requirement> core;
+    /// The carburizing stages, in order, before the part is quenched; none for a through
+    /// hardening job.
+    std::vector<CaseStage> carburize;
+    /// The effective case depth to 550 HV the job asks.
+    std::optional<DepthRequirement> case_depth;
 };
 
 /// The soak a section wants once its surface is at temperature, by the shop rule of an hour for
@@ -69,7 +94,8 @@ double soak_for(double size);
 
 /// Reads a job from the text of its file. Sections: [job] name; [steel] grade, analysis, grain;
 /// [part] shape, size, length; [austenitize] temperature, time; [quench] medium, agitation, bath;
-/// [temper] temperature, time, as many as are done; [cold] temperature; [require] surface, core.
+/// [temper] temperature, time, as many as are done; [cold] temperature; [carburize] temperature,
+/// time, potential, as many stages as are run; [require] surface, core, case.
 /// [steel], [part], [austenitize] and [quench] are needed. Mistakes are InputErrors naming the
 /// line, and the file once `source` is given.
 Job read_job(std::string_view text, const std::string& source = "");

@@ -1,8 +1,10 @@
 #pragma once
 
+#include <optional>
 #include <string>
 #include <vector>
 
+#include "quenchworks/carburize.hpp"
 #include "quenchworks/cooling.hpp"
 #include "quenchworks/critical.hpp"
 #include "quenchworks/job.hpp"
@@ -23,11 +25,19 @@ struct Treated {
     /// The tempers' combined parameter, or 0 when there are none.
     double parameter;
     martensite::Outcome martensite;
+    /// For a carburized job, the carbon through the case, its hardness as quenched and after
+    /// the tempers, HV, and the effective case depth to 550 HV after them.
+    std::optional<carburize::Profile> carbon;
+    std::optional<carburize::CaseHardness> case_quenched;
+    std::vector<double> case_tempered;
+    double effective_case = 0;
     /// What falls short of the job's requirements or wants care, each a plain sentence.
     std::vector<std::string> findings;
 
-    /// The final hardness at the surface and the centre, HV.
-    double surface() const { return tempered.front(); }
+    /// The final hardness at the surface, the case's when there is one, and at the centre, HV.
+    double surface() const {
+        return case_tempered.empty() ? tempered.front() : case_tempered.front();
+    }
     double centre() const { return tempered.back(); }
 };
 

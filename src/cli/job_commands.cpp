@@ -18,9 +18,41 @@ std::string hrc_of(double hv) {
     return v ? text::fixed(*v, 1) : "<20";
 }
 
+void print_case(const Treated& t, std::ostream& out) {
+    text::Table table(
+        {"case " + std::string(units::unit_of(Kind::length)), "C %", "quenched HV", "final HV"});
+    const carburize::CaseHardness& h = *t.case_quenched;
+    double last = -1;
+    for (std::size_t i = 0; i < h.depths.size(); ++i) {
+        // a row every tenth of a millimetre or so, to where the case meets the core
+        if (h.depths[i] - last < 0.0001 - 1e-12 && i + 1 < h.depths.size()) {
+            continue;
+        }
+        if (h.depths[i] > 2.5 * std::max(t.effective_case, 0.0005)) {
+            break;
+        }
+        last = h.depths[i];
+        table.row({units::figure(h.depths[i], Kind::length), text::fixed(t.carbon->carbon[i], 2),
+                   text::fixed(h.hv[i], 0), text::fixed(t.case_tempered[i], 0)});
+    }
+    out << table.str() << "\neffective case to 550 HV "
+        << units::show(t.effective_case, Kind::length) << "; surface carbon "
+        << text::fixed(t.carbon->surface(), 2) << "%\n\n";
+}
+
 std::string describe_job(const Job& job) {
-    std::string out = "austenitize " + units::show(job.austenitize, Kind::temperature) + " for " +
-                      units::duration(job.soak) + "; quench " + job.quench.str();
+    std::string out;
+    for (std::size_t i = 0; i < job.carburize.size(); ++i) {
+        const CaseStage& c = job.carburize[i];
+        out += (i == 0 ? "carburize " : ", ") + units::duration(c.seconds) + " at " +
+               units::show(c.celsius, Kind::temperature) +
+               (c.potential > 0 ? " at " + text::fixed(c.potential, 2) + "% C" : " with no gas");
+    }
+    if (!out.empty()) {
+        out += "; ";
+    }
+    out += "austenitize " + units::show(job.austenitize, Kind::temperature) + " for " +
+           units::duration(job.soak) + "; quench " + job.quench.str();
     if (job.cold) {
         out += "; cold " + units::show(*job.cold, Kind::temperature);
     }
@@ -93,6 +125,18 @@ int check_command(Args& args, Streams& io) {
         for (const std::string& f : t.findings) {
             found.add(f);
         }
+        if (t.carbon) {
+            json::Value layers = json::Value::array();
+            for (std::size_t i = 0; i < t.case_tempered.size(); ++i) {
+                json::Value l = json::Value::object();
+                l.put("depth_m", t.carbon->depths[i])
+                    .put("carbon_pct", t.carbon->carbon[i])
+                    .put("quenched_hv", t.case_quenched->hv[i])
+                    .put("final_hv", t.case_tempered[i]);
+                layers.add(l);
+            }
+            v.put("case", layers).put("effective_case_m", t.effective_case);
+        }
         v.put("findings", found);
         io.out << v.str();
         return t.findings.empty() ? ok : findings;
@@ -110,6 +154,9 @@ int check_command(Args& args, Streams& io) {
                    hrc_of(t.tempered[i])});
     }
     io.out << table.str() << "\n";
+    if (t.carbon) {
+        print_case(t, io.out);
+    }
     double retained = job.cold ? t.martensite.retained_after_cold() : t.martensite.retained();
     io.out << "Ms " << units::show(t.martensite.ms, Kind::temperature) << "; "
            << text::fixed(100 * retained, 0) << "% austenite retained\n";

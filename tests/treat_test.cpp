@@ -93,3 +93,31 @@ TEST_CASE("the hardness against what the job asks") {
                                          "HB\n"));
     CHECK(qw::treat(soft).findings.empty());
 }
+
+TEST_CASE("a carburized job hardens its case and checks its depth") {
+    std::string gear =
+        "[steel]\ngrade = 8620\n[part]\nshape = plate\nsize = 8 mm\n[carburize]\ntemperature = "
+        "925 C\ntime = 5 h\npotential = 1.10\n[carburize]\ntemperature = 925 C\ntime = 2 h\n"
+        "potential = 0.85\n[austenitize]\ntemperature = 845 C\n[quench]\nmedium = fast oil\n"
+        "agitation = strong\n[temper]\ntemperature = 165 C\n";
+    qw::Treated t = qw::treat(qw::read_job(gear + "[require]\ncase = 0.5-1.2 mm\n"));
+    REQUIRE(t.carbon.has_value());
+    REQUIRE(t.case_quenched.has_value());
+    CHECK(t.case_tempered.size() == t.carbon->carbon.size());
+    CHECK(t.effective_case > 0.0005);
+    CHECK(t.surface() == t.case_tempered.front());
+    CHECK(t.surface() > t.centre() + 200);
+    CHECK_FALSE(has(t.findings, "effective case"));
+    // asked deeper than it comes, and hardened hotter than carburized
+    qw::Treated deep = qw::treat(qw::read_job(gear + "[require]\ncase = 1.5-2.0 mm\n"));
+    CHECK(has(deep.findings, "the effective case comes to "));
+    std::string hot = gear;
+    hot.replace(hot.find("845 C"), 5, "960 C");
+    CHECK(
+        has(qw::treat(qw::read_job(hot)).findings, "hardened from hotter than it was carburized"));
+    // a rich potential to the end leaves carbide and austenite at the surface
+    std::string rich = gear;
+    rich.replace(rich.find("potential = 0.85"), 16, "potential = 1.25");
+    qw::Treated r = qw::treat(qw::read_job(rich));
+    CHECK(has(r.findings, "over 0.95% leaves carbide"));
+}
