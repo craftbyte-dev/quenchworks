@@ -25,6 +25,7 @@ add_executable(quenchworks_tests
   job_test.cpp
   jominy_test.cpp
   json_test.cpp
+  kinetics_test.cpp
   martensite_test.cpp
   profile_test.cpp
   quench_test.cpp
