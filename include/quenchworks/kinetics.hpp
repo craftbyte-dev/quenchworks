@@ -51,4 +51,28 @@ struct Row {
 /// The isothermal diagram from Ae3 down to Ms, every `step` degrees: start at 1%, finish at 99%.
 std::vector<Row> diagram(const Composition& k, double grain, double step = 25);
 
+/// What austenite turns into on its way down: the share of each, adding to one.
+struct Phases {
+    double ferrite = 0;
+    double pearlite = 0;
+    double bainite = 0;
+    double martensite = 0;
+    double austenite = 0;
+};
+
+/// The phases a steel ends with after following a cooling path, `celsius` at each of `seconds`,
+/// from austenite. By the additivity rule each reaction's progress is the sum of each step's time
+/// over the time it would take held there. Ferrite grows below Ae3 towards the share the lever rule
+/// gives it at the eutectoid, pearlite takes the rest of the austenite below Ae1 and stops the
+/// ferrite once it has started, bainite takes what is left below Bs and stops the pearlite, and
+/// what remains at the end turns to martensite by Koistinen and Marburger.
+Phases transform(const Composition& k, double grain, const std::vector<double>& seconds,
+                 const std::vector<double>& celsius);
+
+/// The phases after cooling at a steady rate, kelvin a second, from `from` to `to`.
+Phases at_rate(const Composition& k, double grain, double rate, double from = 850, double to = 25);
+
+/// A reaction counts as started once it has made this share of what it can.
+inline constexpr double started = 0.01;
+
 }  // namespace qw::kinetics

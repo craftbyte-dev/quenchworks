@@ -1,9 +1,11 @@
 #include "quenchworks/kinetics.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
 
+#include "quenchworks/critical.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/units.hpp"
 
@@ -71,6 +73,21 @@ double factor(Phase p, const Composition& k) {
     return 1;
 }
 
+// the time a reaction's progress takes held at a temperature, F / rate; infinite above its start
+double tau(Phase p, const Composition& k, double grain, double celsius, const Limits& l) {
+    double start = p == Phase::ferrite ? l.ae3 : p == Phase::pearlite ? l.ae1 : l.bs;
+    double under = start - celsius;
+    if (under <= 0) {
+        return std::numeric_limits<double>::infinity();
+    }
+    double a = p == Phase::ferrite ? 0.41 : p == Phase::pearlite ? 0.32 : 0.29;
+    double n = p == Phase::bainite ? 2 : 3;
+    double t = units::kelvin(celsius);
+    double rate =
+        std::pow(2.0, a * grain) * std::pow(under, n) * std::exp(-activation / (calories_r * t));
+    return factor(p, k) / rate;
+}
+
 }  // namespace
 
 std::string_view label(Phase p) {
@@ -128,18 +145,7 @@ double fraction_at(double s) {
 }
 
 double time_to(Phase p, const Composition& k, double grain, double celsius, double fraction) {
-    Limits l = limits(k);
-    double start = p == Phase::ferrite ? l.ae3 : p == Phase::pearlite ? l.ae1 : l.bs;
-    double under = start - celsius;
-    if (under <= 0) {
-        return std::numeric_limits<double>::infinity();
-    }
-    double a = p == Phase::ferrite ? 0.41 : p == Phase::pearlite ? 0.32 : 0.29;
-    double n = p == Phase::bainite ? 2 : 3;
-    double t = units::kelvin(celsius);
-    double rate =
-        std::pow(2.0, a * grain) * std::pow(under, n) * std::exp(-activation / (calories_r * t));
-    return factor(p, k) / rate * progress(fraction);
+    return tau(p, k, grain, celsius, limits(k)) * progress(fraction);
 }
 
 std::vector<Row> diagram(const Composition& k, double grain, double step) {
@@ -160,6 +166,79 @@ std::vector<Row> diagram(const Composition& k, double grain, double step) {
         out.push_back(r);
     }
     return out;
+}
+
+Phases transform(const Composition& k, double grain, const std::vector<double>& seconds,
+                 const std::vector<double>& celsius) {
+    if (seconds.size() != celsius.size() || seconds.size() < 2) {
+        throw InputError("a cooling path has a temperature at each of two moments or more");
+    }
+    Limits l = limits(k);
+    double eutectoid = critical(k).eutectoid;
+    double ferrite_most = k.carbon() < eutectoid
+                              ? std::clamp((eutectoid - k.carbon()) / (eutectoid - 0.02), 0.0, 1.0)
+                              : 0.0;
+    Phases out;
+    double sum[3] = {0, 0, 0};
+    bool pearlite_on = false;
+    bool bainite_on = false;
+    double left_for_pearlite = 1;
+    double left_for_bainite = 1;
+    double lowest = celsius.front();
+    for (std::size_t i = 1; i < seconds.size(); ++i) {
+        double dt = seconds[i] - seconds[i - 1];
+        double t = (celsius[i] + celsius[i - 1]) / 2;
+        lowest = std::min(lowest, celsius[i]);
+        if (dt <= 0 || t <= l.ms) {
+            continue;
+        }
+        if (!pearlite_on && !bainite_on && ferrite_most > 0) {
+            sum[0] += dt / tau(Phase::ferrite, k, grain, t, l);
+            out.ferrite = ferrite_most * fraction_at(sum[0]);
+        }
+        if (!bainite_on) {
+            sum[1] += dt / tau(Phase::pearlite, k, grain, t, l);
+            double x = fraction_at(sum[1]);
+            if (!pearlite_on && x >= started) {
+                pearlite_on = true;
+                left_for_pearlite = 1 - out.ferrite;
+            }
+            if (pearlite_on) {
+                out.pearlite = left_for_pearlite * x;
+            }
+        }
+        sum[2] += dt / tau(Phase::bainite, k, grain, t, l);
+        double xb = fraction_at(sum[2]);
+        if (!bainite_on && xb >= started) {
+            bainite_on = true;
+            left_for_bainite = 1 - out.ferrite - out.pearlite;
+        }
+        if (bainite_on) {
+            out.bainite = left_for_bainite * xb;
+        }
+    }
+    double rest = std::max(1 - out.ferrite - out.pearlite - out.bainite, 0.0);
+    double turned = lowest < l.ms ? 1 - std::exp(-0.011 * (l.ms - lowest)) : 0;
+    out.martensite = rest * turned;
+    out.austenite = rest - out.martensite;
+    return out;
+}
+
+Phases at_rate(const Composition& k, double grain, double rate, double from, double to) {
+    if (!(rate > 0)) {
+        throw InputError("a cooling rate is more than nothing");
+    }
+    if (!(from > to)) {
+        throw InputError("a cooling path runs down from where it starts");
+    }
+    // a point every degree is fine enough for the reactions to be followed
+    std::vector<double> seconds;
+    std::vector<double> celsius;
+    for (double c = from; c >= to - 1e-9; c -= 1) {
+        celsius.push_back(c);
+        seconds.push_back((from - c) / rate);
+    }
+    return transform(k, grain, seconds, celsius);
 }
 
 }  // namespace qw::kinetics

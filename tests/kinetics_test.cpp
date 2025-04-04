@@ -85,3 +85,53 @@ TEST_CASE("the isothermal diagram") {
     }
     CHECK_THROWS_AS(kn::diagram(k, 7, 0), qw::InputError);
 }
+
+namespace {
+
+double total(const kn::Phases& p) {
+    return p.ferrite + p.pearlite + p.bainite + p.martensite + p.austenite;
+}
+
+}  // namespace
+
+TEST_CASE("a quench makes martensite and a slow cool ferrite and pearlite") {
+    Composition k = qw::grade("1045").nominal();
+    kn::Phases fast = kn::at_rate(k, 7, 500);
+    kn::Phases slow = kn::at_rate(k, 7, 0.05);
+    CHECK_THAT(total(fast), WithinAbs(1, 1e-12));
+    CHECK_THAT(total(slow), WithinAbs(1, 1e-12));
+    CHECK(fast.martensite > 0.9);
+    CHECK(fast.ferrite + fast.pearlite < 0.02);
+    CHECK(slow.martensite < 0.01);
+    CHECK(slow.ferrite > 0.3);
+    CHECK(slow.pearlite > 0.3);
+    // the ferrite never passes what the lever rule allows at the eutectoid
+    CHECK(slow.ferrite < (0.7175 - 0.465) / (0.7175 - 0.02) + 1e-9);
+}
+
+TEST_CASE("alloy makes martensite at rates that make pearlite in plain steel") {
+    double rate = 20;
+    kn::Phases plain = kn::at_rate(qw::grade("1045").nominal(), 7, rate);
+    kn::Phases alloy = kn::at_rate(qw::grade("4340").nominal(), 7, rate);
+    CHECK(alloy.martensite > plain.martensite + 0.3);
+    CHECK(alloy.ferrite + alloy.pearlite < plain.ferrite + plain.pearlite);
+    // somewhere between, the rates bring bainite
+    bool any_bainite = false;
+    for (double r = 0.2; r < 50; r *= 1.6) {
+        any_bainite = any_bainite || kn::at_rate(qw::grade("4340").nominal(), 7, r).bainite > 0.2;
+    }
+    CHECK(any_bainite);
+}
+
+TEST_CASE(
+    "a steel over its eutectoid makes no ferrite, and a path that stops above Ms none of "
+    "the martensite") {
+    kn::Phases bearing = kn::at_rate(qw::grade("52100").nominal(), 8, 0.1);
+    CHECK(bearing.ferrite == 0);
+    kn::Phases warm = kn::at_rate(qw::grade("4340").nominal(), 7, 50, 850, 400);
+    CHECK(warm.martensite == 0);
+    CHECK(warm.austenite > 0.5);
+    CHECK_THROWS_AS(kn::at_rate(qw::grade("4340").nominal(), 7, 0), qw::InputError);
+    CHECK_THROWS_AS(kn::at_rate(qw::grade("4340").nominal(), 7, 1, 25, 850), qw::InputError);
+    CHECK_THROWS_AS(kn::transform(qw::grade("4340").nominal(), 7, {0}, {850}), qw::InputError);
+}
