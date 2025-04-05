@@ -366,3 +366,17 @@ TEST_CASE("an atmosphere's carbon potential") {
     CHECK(run({"potential", "--dew-point", "0C", "--probe", "1100"}).code == qw::cli::usage);
     CHECK(run({"potential", "--carbon", "1.6"}).code == qw::cli::failed);
 }
+
+TEST_CASE("the TTT and CCT tables") {
+    Ran ttt = run({"ttt", "4140"});
+    CHECK(ttt.code == qw::cli::ok);
+    CHECK_THAT(ttt.out, StartsWith("4140, ASTM grain 7.0: Ae3 "));
+    CHECK_THAT(ttt.out, ContainsSubstring("pearlite starts"));
+    CHECK_THAT(ttt.out, ContainsSubstring("starts at 1% and ends at 99%"));
+    Ran cct = run({"cct", "1045"});
+    CHECK(cct.code == qw::cli::ok);
+    CHECK_THAT(cct.out, ContainsSubstring("martensite %"));
+    CHECK_THAT(cct.out, ContainsSubstring("Maynier, Jungmann and Dollet"));
+    CHECK(run({"ttt", "4140", "--step", "1"}).code == qw::cli::usage);
+    CHECK(run({"cct"}).code == qw::cli::usage);
+}

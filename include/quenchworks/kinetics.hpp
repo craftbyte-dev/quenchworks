@@ -72,6 +72,25 @@ Phases transform(const Composition& k, double grain, const std::vector<double>& 
 /// The phases after cooling at a steady rate, kelvin a second, from `from` to `to`.
 Phases at_rate(const Composition& k, double grain, double rate, double from = 850, double to = 25);
 
+/// The Vickers hardness of each phase cooled at a rate, kelvin a second at 700 C, by Maynier,
+/// Jungmann and Dollet (1978), whose formulas take the rate in degrees an hour:
+///   martensite      127 + 949 C + 27 Si + 11 Mn + 8 Ni + 16 Cr + 21 log Vr
+///   bainite         -323 + 185 C + 330 Si + 153 Mn + 65 Ni + 144 Cr + 191 Mo
+///                   + (89 + 53 C - 55 Si - 22 Mn - 10 Ni - 20 Cr - 33 Mo) log Vr
+///   ferrite pearlite 42 + 223 C + 53 Si + 30 Mn + 12.6 Ni + 7 Cr + 19 Mo
+///                   + (10 - 19 Si + 4 Ni + 8 Cr + 130 V) log Vr
+struct PhaseHardness {
+    double martensite;
+    double bainite;
+    double ferrite_pearlite;
+};
+
+PhaseHardness phase_hardness(const Composition& k, double rate_at_700);
+
+/// The hardness of a mix of phases, HV: each phase's share of its own hardness, retained
+/// austenite counted at 250 HV.
+double hardness(const Composition& k, const Phases& p, double rate_at_700);
+
 /// A reaction counts as started once it has made this share of what it can.
 inline constexpr double started = 0.01;
 

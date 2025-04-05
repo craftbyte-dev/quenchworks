@@ -241,4 +241,31 @@ Phases at_rate(const Composition& k, double grain, double rate, double from, dou
     return transform(k, grain, seconds, celsius);
 }
 
+PhaseHardness phase_hardness(const Composition& k, double rate) {
+    if (!(rate > 0)) {
+        throw InputError("a cooling rate is more than nothing");
+    }
+    double c = k[E::C];
+    double si = k[E::Si];
+    double mn = k[E::Mn];
+    double ni = k[E::Ni];
+    double cr = k[E::Cr];
+    double mo = k[E::Mo];
+    double v = k[E::V];
+    double lv = std::log10(rate * 3600);
+    PhaseHardness h{};
+    h.martensite = 127 + 949 * c + 27 * si + 11 * mn + 8 * ni + 16 * cr + 21 * lv;
+    h.bainite = -323 + 185 * c + 330 * si + 153 * mn + 65 * ni + 144 * cr + 191 * mo +
+                (89 + 53 * c - 55 * si - 22 * mn - 10 * ni - 20 * cr - 33 * mo) * lv;
+    h.ferrite_pearlite = 42 + 223 * c + 53 * si + 30 * mn + 12.6 * ni + 7 * cr + 19 * mo +
+                         (10 - 19 * si + 4 * ni + 8 * cr + 130 * v) * lv;
+    return h;
+}
+
+double hardness(const Composition& k, const Phases& p, double rate) {
+    PhaseHardness h = phase_hardness(k, rate);
+    return p.martensite * h.martensite + p.bainite * h.bainite +
+           (p.ferrite + p.pearlite) * h.ferrite_pearlite + p.austenite * 250;
+}
+
 }  // namespace qw::kinetics

@@ -135,3 +135,33 @@ TEST_CASE(
     CHECK_THROWS_AS(kn::at_rate(qw::grade("4340").nominal(), 7, 1, 25, 850), qw::InputError);
     CHECK_THROWS_AS(kn::transform(qw::grade("4340").nominal(), 7, {0}, {850}), qw::InputError);
 }
+
+TEST_CASE("Maynier's hardness of each phase") {
+    Composition k = Composition::parse("0.40C 0.80Mn 0.25Si 1.0Cr 0.2Mo");
+    kn::PhaseHardness h = kn::phase_hardness(k, 10);
+    double lv = std::log10(36000.0);
+    CHECK_THAT(h.martensite,
+               WithinAbs(127 + 949 * 0.4 + 27 * 0.25 + 11 * 0.8 + 16 + 21 * lv, 1e-9));
+    CHECK(h.martensite > h.bainite);
+    CHECK(h.bainite > h.ferrite_pearlite);
+    // faster cooling hardens every phase
+    kn::PhaseHardness fast = kn::phase_hardness(k, 100);
+    CHECK(fast.martensite > h.martensite);
+    CHECK(fast.ferrite_pearlite > h.ferrite_pearlite);
+    CHECK_THROWS_AS(kn::phase_hardness(k, 0), qw::InputError);
+}
+
+TEST_CASE("the hardness of a mix") {
+    Composition k = qw::grade("4140").nominal();
+    kn::Phases all_m{0, 0, 0, 1, 0};
+    CHECK_THAT(kn::hardness(k, all_m, 50), WithinAbs(kn::phase_hardness(k, 50).martensite, 1e-12));
+    kn::Phases half{0.25, 0.25, 0, 0.4, 0.1};
+    kn::PhaseHardness h = kn::phase_hardness(k, 5);
+    CHECK_THAT(kn::hardness(k, half, 5),
+               WithinAbs(0.5 * h.ferrite_pearlite + 0.4 * h.martensite + 25, 1e-12));
+    // a quench hardens 4140 to near its martensite, a slow cool leaves it soft
+    double quenched = kn::hardness(k, kn::at_rate(k, 7, 100), 100);
+    double annealed = kn::hardness(k, kn::at_rate(k, 7, 0.02), 0.02);
+    CHECK(quenched > 600);
+    CHECK(annealed < 260);
+}

@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 17> commands{{
+constexpr std::array<Command, 19> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -46,6 +46,13 @@ constexpr std::array<Command, 17> commands{{
      "austenite\n"
      "left, and the effective case depth to 550 HV.",
      carburize_command},
+    {"cct", "the phases and hardness at steady cooling rates",
+     "(GRADE | --analysis TEXT) [--grain N] [--from TEMP]",
+     "Cools the steel from --from, 850 C unless given, at rates from 300 down to 0.05 degrees a\n"
+     "second, follows each reaction by the additivity rule, and lists the share of ferrite, "
+     "pearlite,\n"
+     "bainite, martensite and austenite left, and the hardness by Maynier, Jungmann and Dollet.",
+     cct_command},
     {"check", "work a job file through and say what falls short", "JOB [JOB...] [--json]",
      "Reads the job file, cools its part in its quench, and lists the hardness through it as "
      "quenched\n"
@@ -167,6 +174,12 @@ constexpr std::array<Command, 17> commands{{
      "when\n"
      "none does.",
      temper_command},
+    {"ttt", "the isothermal transformation diagram",
+     "(GRADE | --analysis TEXT) [--grain N] [--step DIFF]",
+     "Lists, every --step degrees from Ae3 down to Ms, 25 unless given, the time held there for\n"
+     "ferrite and pearlite to start and pearlite to end, and for bainite to start and end, by the\n"
+     "model of Li, Niebuhr, Meekisho and Atteridge (1998).",
+     ttt_command},
 }};
 
 const Command* find(std::string_view name) {
