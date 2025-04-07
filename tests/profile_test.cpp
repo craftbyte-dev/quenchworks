@@ -1,5 +1,7 @@
 #include "quenchworks/profile.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
@@ -52,4 +54,21 @@ TEST_CASE("depth to a hardness") {
     CHECK(*p.depth_to(30) == 0.010);
     c::Run run = c::cool(c::Shape::round, 0.02, 2000, 850, 25);
     CHECK_THROWS_AS(qw::as_quenched(qw::grade("1045").nominal(), 7, run, 1), qw::InputError);
+}
+
+TEST_CASE("the hardness through a bar by the kinetics") {
+    c::Run run = c::cool(c::Shape::round, 0.025, qw::make_quench("oil", "good").h(), 850, 60);
+    qw::Profile p = qw::by_kinetics(qw::grade("4340").nominal(), 7, run);
+    REQUIRE(p.points.size() == 11);
+    for (const qw::ProfilePoint& pt : p.points) {
+        CHECK(pt.martensite > 0.8);
+        CHECK(pt.hrc > 45);
+    }
+    // a plain carbon steel in a big bar makes little martensite at its centre
+    c::Run big = c::cool(c::Shape::round, 0.080, qw::make_quench("oil", "good").h(), 850, 60);
+    qw::Profile plain = qw::by_kinetics(qw::grade("1045").nominal(), 7, big);
+    CHECK(plain.points.back().martensite < 0.2);
+    CHECK(plain.centre() < plain.surface() + 1e-9);
+    CHECK(std::isnan(qw::as_quenched(qw::grade("1045").nominal(), 7, big).points[0].martensite));
+    CHECK_THROWS_AS(qw::by_kinetics(qw::grade("1045").nominal(), 7, big, 1), qw::InputError);
 }

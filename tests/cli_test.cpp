@@ -219,6 +219,10 @@ TEST_CASE("the hardness through a quenched bar") {
     CHECK_THAT(short_core.out, ContainsSubstring("short of 65.0"));
     Ran lean = run({"bar", "1018", "--size", "100mm", "--quench", "oil"});
     CHECK_THAT(lean.out, ContainsSubstring("not even the surface reaches half martensite"));
+    Ran kin = run({"bar", "4340", "--size", "50mm", "--quench", "oil", "--method", "kinetics"});
+    CHECK(kin.code == qw::cli::ok);
+    CHECK_THAT(kin.out, ContainsSubstring("martensite %"));
+    CHECK(run({"bar", "4340", "--size", "50mm", "--method", "guess"}).code == qw::cli::usage);
     CHECK(run({"bar", "4140"}).code == qw::cli::usage);
 }
 

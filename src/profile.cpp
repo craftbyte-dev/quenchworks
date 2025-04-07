@@ -3,7 +3,9 @@
 #include <algorithm>
 
 #include "quenchworks/error.hpp"
+#include "quenchworks/hardness.hpp"
 #include "quenchworks/jominy.hpp"
+#include "quenchworks/kinetics.hpp"
 
 namespace qw {
 
@@ -38,6 +40,31 @@ Profile as_quenched(const Composition& k, double grain, const cooling::Run& run,
         double j = std::max(cooling::equivalent_distance(rate), furthest);
         furthest = j;
         p.points.push_back({half - run.positions[node], rate, j, jominy::hardness_at(k, grain, j)});
+    }
+    return p;
+}
+
+Profile by_kinetics(const Composition& k, double grain, const cooling::Run& run, int points) {
+    if (points < 2) {
+        throw InputError("a profile needs the surface and the centre at least");
+    }
+    Profile p;
+    double half = run.size / 2;
+    double hv20 = hardness::to_vickers({20, hardness::Scale::hrc});
+    for (int i = 0; i < points; ++i) {
+        double from_surface = static_cast<double>(i) / (points - 1);
+        std::size_t node = run.node_at(1 - from_surface);
+        std::vector<double> temps;
+        temps.reserve(run.times.size());
+        for (const auto& moment : run.temps) {
+            temps.push_back(moment[node]);
+        }
+        double rate = std::max(run.rate_at(node, 700), 1e-3);
+        kinetics::Phases ph = kinetics::transform(k, grain, run.times, temps);
+        double hv = kinetics::hardness(k, ph, rate);
+        auto hrc = hardness::from_vickers(std::min(hv, 940.0), hardness::Scale::hrc);
+        p.points.push_back({half - run.positions[node], rate, cooling::equivalent_distance(rate),
+                            hrc ? *hrc : 20 * hv / hv20, ph.martensite});
     }
     return p;
 }

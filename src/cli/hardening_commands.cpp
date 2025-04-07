@@ -227,12 +227,19 @@ int bar_command(Args& args, Streams& io) {
     Section sec = load_section(args);
     auto surface = args.number("surface");
     auto core = args.number("core");
+    std::string method = text::lower(args.option("method").value_or("lamont"));
+    if (method != "lamont" && method != "kinetics") {
+        throw UsageError("--method is lamont or kinetics, not " + method);
+    }
+    bool kinetic = method == "kinetics";
     Steel steel = load_steel(args);
     double end = std::max(100.0, sec.quench.bath + 20);
     cooling::Run run = cool_section(sec, end);
-    Profile p = as_quenched(steel.composition, steel.grain, run);
+    Profile p = kinetic ? by_kinetics(steel.composition, steel.grain, run)
+                        : as_quenched(steel.composition, steel.grain, run);
     if (as_json) {
         json::Value v = document("bar");
+        v.put("method", kinetic ? "kinetics" : "lamont");
         v.put("steel", steel.name).put("shape", std::string(cooling::label(sec.shape)));
         v.put("size_m", sec.size).put("quench", sec.described).put("h_w_m2k", sec.h);
         v.put("from_c", sec.start);
@@ -253,11 +260,19 @@ int bar_command(Args& args, Streams& io) {
            << cooling::label(sec.shape) << (sec.shape == cooling::Shape::round ? " bar" : "")
            << " quenched from " << units::show(sec.start, Kind::temperature) << " in "
            << sec.described << "\n\n";
-    text::Table t({"depth " + std::string(units::unit_of(Kind::length)),
-                   "Jominy " + std::string(units::unit_of(Kind::length)), "HRC"});
+    std::vector<std::string> head{"depth " + std::string(units::unit_of(Kind::length)),
+                                  "Jominy " + std::string(units::unit_of(Kind::length)), "HRC"};
+    if (kinetic) {
+        head.push_back("martensite %");
+    }
+    text::Table t(head);
     for (const ProfilePoint& pt : p.points) {
-        t.row({units::figure(pt.depth, Kind::length), units::figure(pt.jominy, Kind::length),
-               hrc(pt.hrc)});
+        std::vector<std::string> row{units::figure(pt.depth, Kind::length),
+                                     units::figure(pt.jominy, Kind::length), hrc(pt.hrc)};
+        if (kinetic) {
+            row.push_back(text::fixed(100 * pt.martensite, 0));
+        }
+        t.row(row);
     }
     io.out << t.str() << "\n";
     double half = jominy::half_martensite_hrc(steel.composition.carbon());

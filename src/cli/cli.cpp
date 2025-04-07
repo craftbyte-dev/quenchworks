@@ -23,13 +23,16 @@ constexpr std::array<Command, 19> commands{{
      band_command},
     {"bar", "the hardness through a bar or plate as quenched",
      "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--quench MEDIUM] [--agitation "
-     "HOW] [--bath TEMP] [--h W/m2K] [--from TEMP] [--surface HRC] [--core HRC] [--json]",
+     "HOW] [--bath TEMP] [--h W/m2K] [--from TEMP] [--surface HRC] [--core HRC] [--method "
+     "lamont|kinetics] [--json]",
      "Cools the section as cool does and reads, at eleven depths from its surface to its centre, "
      "the\n"
      "hardness the steel's Jominy curve shows where the bar cooled through 700 C as fast, which "
      "is\n"
      "Lamont's method. Says how deep half martensite reaches. --surface and --core are the least\n"
-     "hardness wanted there; the command exits 3 when either falls short.",
+     "hardness wanted there; the command exits 3 when either falls short. --method kinetics\n"
+     "reads each depth's hardness from its own cooling curve through the transformation model\n"
+     "instead, and adds the share of martensite.",
      bar_command},
     {"carburize", "the carbon through a carburized case, and its hardness",
      "(GRADE | --analysis TEXT) (--stage TEMP,TIME,POTENTIAL ... | --at TEMP --for TIME "
