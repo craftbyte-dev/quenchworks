@@ -19,6 +19,7 @@ add_executable(quenchworks_tests
   critical_test.cpp
   examples_test.cpp
   grades_test.cpp
+  grain_test.cpp
   hardenability_test.cpp
   hardness_test.cpp
   ini_test.cpp

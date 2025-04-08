@@ -85,6 +85,7 @@ int critical_command(Args& args, Streams& io);
 int cycle_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int grades_command(Args& args, Streams& io);
+int grain_command(Args& args, Streams& io);
 int hardenability_command(Args& args, Streams& io);
 int hardness_command(Args& args, Streams& io);
 int harris_command(Args& args, Streams& io);

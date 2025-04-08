@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 19> commands{{
+constexpr std::array<Command, 20> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -104,6 +104,15 @@ constexpr std::array<Command, 19> commands{{
      "through,\n"
      "carburizing, spring, bearing, tool or stainless.",
      grades_command},
+    {"grain", "how the austenite grain grows at temperature",
+     "(GRADE | --analysis TEXT) --at TEMP --for TIME [--grain N] [--fine]",
+     "Grows the steel's grain, from its own ASTM size or --grain, through a hold --for at --at by\n"
+     "Beck's parabolic law, pinned in a fine grained steel up to its coarsening temperature. "
+     "--fine\n"
+     "takes the steel as aluminium killed. Lists the size after half an hour to eight hours at "
+     "the\n"
+     "temperature and 50 degrees either side, and exits 3 when the grain coarsens past ASTM 5.",
+     grain_command},
     {"hardenability", "Grossmann's ideal critical diameter by ASTM A255",
      "(GRADE | --analysis TEXT) [--grain N] [--json]",
      "Shows the carbon base diameter, the factor each alloying element multiplies it by, the\n"

@@ -384,3 +384,16 @@ TEST_CASE("the TTT and CCT tables") {
     CHECK(run({"ttt", "4140", "--step", "1"}).code == qw::cli::usage);
     CHECK(run({"cct"}).code == qw::cli::usage);
 }
+
+TEST_CASE("how the austenite grain grows") {
+    Ran r = run({"grain", "4140", "--at", "870C", "--for", "2h"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140 from ASTM 7.0, 28 um, held 2.0 h at 870 C: ASTM 6.5"));
+    CHECK_THAT(r.out, ContainsSubstring("not fine grained"));
+    Ran fine = run({"grain", "4140", "--at", "980C", "--for", "8h", "--fine"});
+    CHECK_THAT(fine.out, ContainsSubstring("fine grained, pinned up to 1000 C"));
+    Ran coarse = run({"grain", "4140", "--at", "1100C", "--for", "4h"});
+    CHECK(coarse.code == qw::cli::findings);
+    CHECK_THAT(coarse.out, ContainsSubstring("coarsens past ASTM 5"));
+    CHECK(run({"grain", "4140", "--at", "870C"}).code == qw::cli::usage);
+}
