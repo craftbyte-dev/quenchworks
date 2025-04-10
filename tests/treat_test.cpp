@@ -5,6 +5,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "quenchworks/error.hpp"
+#include "quenchworks/grain.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/tempering.hpp"
 
@@ -120,4 +121,24 @@ TEST_CASE("a carburized job hardens its case and checks its depth") {
     rich.replace(rich.find("potential = 0.85"), 16, "potential = 1.25");
     qw::Treated r = qw::treat(qw::read_job(rich));
     CHECK(has(r.findings, "over 0.95% leaves carbide"));
+}
+
+TEST_CASE("the grain grows through the carburize and the austenitize") {
+    std::string base =
+        "[part]\nsize = 30 mm\n[austenitize]\ntemperature = 845 C\ntime = 1 h\n"
+        "[quench]\nmedium = oil\n[temper]\ntemperature = 550 C\n";
+    // a library grade is fine grained: its grain grows only to the pinned limit
+    qw::Treated graded = qw::treat(qw::read_job("[steel]\ngrade = 4140\n" + base));
+    CHECK(graded.grain >= qw::grain::astm(qw::grain::pinned_limit) - 1e-9);
+    CHECK(graded.grain <= 7);
+    // a heat with no aluminium held long and hot coarsens
+    std::string hot =
+        "[steel]\nanalysis = 0.40C 0.85Mn 0.25Si 0.95Cr 0.2Mo\n[part]\nsize = 30 "
+        "mm\n[austenitize]\ntemperature = 1050 C\ntime = 4 h\n[quench]\nmedium = "
+        "oil\n[temper]\ntemperature = 550 C\n";
+    qw::Treated coarse = qw::treat(qw::read_job(hot));
+    CHECK(coarse.grain < 4);
+    CHECK(has(coarse.findings, "the grain grows to ASTM "));
+    // a coarser grain hardens deeper
+    CHECK(coarse.quenched.centre() > graded.quenched.centre());
 }

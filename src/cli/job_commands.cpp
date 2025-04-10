@@ -108,7 +108,7 @@ int check_command(Args& args, Streams& io) {
     if (as_json) {
         json::Value v = document("check");
         v.put("job", job.name).put("steel", job.grade).put("analysis", analysis(job.composition));
-        v.put("size_m", job.size).put("ms_c", t.martensite.ms);
+        v.put("size_m", job.size).put("grain_astm", t.grain).put("ms_c", t.martensite.ms);
         v.put("retained_austenite",
               job.cold ? t.martensite.retained_after_cold() : t.martensite.retained());
         v.put("parameter", t.parameter);
@@ -158,7 +158,8 @@ int check_command(Args& args, Streams& io) {
         print_case(t, io.out);
     }
     double retained = job.cold ? t.martensite.retained_after_cold() : t.martensite.retained();
-    io.out << "Ms " << units::show(t.martensite.ms, Kind::temperature) << "; "
+    io.out << "grain ASTM " << text::fixed(t.grain, 1) << " at the quench; Ms "
+           << units::show(t.martensite.ms, Kind::temperature) << "; "
            << text::fixed(100 * retained, 0) << "% austenite retained\n";
     if (t.findings.empty()) {
         io.out << "nothing found\n";

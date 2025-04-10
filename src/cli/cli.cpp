@@ -105,7 +105,7 @@ constexpr std::array<Command, 20> commands{{
      "carburizing, spring, bearing, tool or stainless.",
      grades_command},
     {"grain", "how the austenite grain grows at temperature",
-     "(GRADE | --analysis TEXT) --at TEMP --for TIME [--grain N] [--fine]",
+     "(GRADE | --analysis TEXT) --at TEMP --for TIME [--grain N] [--fine] [--json]",
      "Grows the steel's grain, from its own ASTM size or --grain, through a hold --for at --at by\n"
      "Beck's parabolic law, pinned in a fine grained steel up to its coarsening temperature. "
      "--fine\n"

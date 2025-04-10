@@ -293,8 +293,10 @@ TEST_CASE("check works a job through") {
     CHECK_THAT(r.out, ContainsSubstring("austenitize 845 C for 2.0 h; quench oil, good, at 60 C; "
                                         "temper 2.0 h at 540 C"));
     CHECK_THAT(r.out, ContainsSubstring("depth mm  quenched HRC  tempered HRC"));
+    CHECK_THAT(r.out, ContainsSubstring("grain ASTM 6.8 at the quench; Ms "));
     CHECK_THAT(r.out, ContainsSubstring("% austenite retained"));
     Ran j = run({"check", shafts, "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"grain_astm\": 6.8"));
     CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"check\""));
     CHECK_THAT(j.out, ContainsSubstring("\"final_hv\": "));
     CHECK(j.code == r.code);
@@ -395,5 +397,13 @@ TEST_CASE("how the austenite grain grows") {
     Ran coarse = run({"grain", "4140", "--at", "1100C", "--for", "4h"});
     CHECK(coarse.code == qw::cli::findings);
     CHECK_THAT(coarse.out, ContainsSubstring("coarsens past ASTM 5"));
+    Ran doc = run({"grain", "4140", "--at", "1100C", "--for", "4h", "--json"});
+    CHECK(doc.code == qw::cli::findings);
+    CHECK_THAT(doc.out, ContainsSubstring("\"kind\": \"grain\""));
+    CHECK_THAT(doc.out, ContainsSubstring("\"fine_grained\": false"));
+    CHECK_THAT(doc.out, ContainsSubstring("\"after\": [\n    {\n      \"hours\": 0.5,"));
+    Ran killed = run({"grain", "4140", "--at", "900C", "--for", "1h", "--fine", "--json"});
+    CHECK(killed.code == qw::cli::ok);
+    CHECK_THAT(killed.out, ContainsSubstring("\"coarsening_c\": 1000.0"));
     CHECK(run({"grain", "4140", "--at", "870C"}).code == qw::cli::usage);
 }

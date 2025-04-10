@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "quenchworks/error.hpp"
+#include "quenchworks/grain.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
@@ -58,7 +59,7 @@ void carburize_case(const Job& job, Treated& t, const std::vector<tempering::Ste
     t.carbon = carburize::run(job.composition, stages, {carburize::endothermic_beta}, room);
     double j = t.quenched.points.front().jominy;
     double settled = martensite::settles_at(job.quench.bath);
-    t.case_quenched = carburize::harden(job.composition, job.grain, *t.carbon, j,
+    t.case_quenched = carburize::harden(job.composition, t.grain, *t.carbon, j,
                                         std::min(settled, job.cold.value_or(settled)));
     t.case_tempered.clear();
     for (std::size_t i = 0; i < t.case_quenched->hv.size(); ++i) {
@@ -110,10 +111,25 @@ Treated treat(const Job& job) {
     if (job.austenitize <= end + 50) {
         throw ProcessError("the part is austenitized no hotter than its quench ends");
     }
+    // a grade from the library is made to a fine grained practice; a certificate says for itself
+    Composition practice = job.composition;
+    if (!job.grade.empty() && !grain::fine_grained(practice)) {
+        practice.set(Element::Al, 0.025);
+    }
+    std::vector<grain::Hold> holds;
+    for (const CaseStage& c : job.carburize) {
+        holds.push_back({c.celsius, c.seconds});
+    }
+    holds.push_back({job.austenitize, job.soak});
+    t.grain = grain::astm(grain::grow(practice, grain::diameter(job.grain), holds));
+    if (t.grain < 5 && t.grain < job.grain - 0.5) {
+        out.push_back("the grain grows to ASTM " + text::fixed(t.grain, 1) +
+                      " before the quench; a coarse grain hardens deeper but is less tough");
+    }
     t.run = cooling::cool(
         job.shape, job.size, [q = job.quench](double surface) { return q.h_at(surface); },
         job.austenitize, job.quench.bath, end);
-    t.quenched = as_quenched(job.composition, job.grain, t.run);
+    t.quenched = as_quenched(job.composition, t.grain, t.run);
     double settled = martensite::settles_at(job.quench.bath);
     double cold = job.cold.value_or(settled);
     t.martensite = martensite::transform(job.composition, job.austenitize, settled, cold);

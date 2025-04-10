@@ -22,6 +22,9 @@ struct Treated {
     /// The hardness at each of its points after the tempers, HV; the same as quenched when there
     /// are none.
     std::vector<double> tempered;
+    /// The ASTM grain size the austenite has grown to by the quench, which is what the
+    /// hardenability is worked at.
+    double grain;
     /// The tempers' combined parameter, or 0 when there are none.
     double parameter;
     martensite::Outcome martensite;
