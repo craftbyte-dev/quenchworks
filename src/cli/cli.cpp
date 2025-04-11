@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 20> commands{{
+constexpr std::array<Command, 21> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -93,6 +93,16 @@ constexpr std::array<Command, 20> commands{{
      "The boost runs at --boost, or 0.15% under what the austenite holds, and the diffuse at the\n"
      "potential that holds the surface where it is wanted. Gives each stage's time and potential.",
      cycle_command},
+    {"decarburize", "how deep a furnace draws carbon out of the skin",
+     "(GRADE | --analysis TEXT) --at TEMP --for TIME [--atmosphere air|C]",
+     "Holds the steel --for at --at in air, or in a gas of the carbon potential --atmosphere "
+     "gives,\n"
+     "and lists the surface carbon, how deep it is all ferrite, where the carbon comes back to 90% "
+     "and\n"
+     "98% of the steel's, and in air the steel lost to scale, with the stock to grind off a side "
+     "for a\n"
+     "fully hard skin. Exits 3 when any of the skin is all ferrite.",
+     decarburize_command},
     {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE",
      "Prints the least and most of each element the grade's standard allows and the analysis "
      "taken\n"

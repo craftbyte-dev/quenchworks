@@ -244,4 +244,47 @@ int potential_command(Args& args, Streams& io) {
     return ok;
 }
 
+// a thin depth to the places it is read to: hundredths of a millimetre or ten thousandths of an
+// inch
+std::string thin(double metres) {
+    bool us = units::shown() == units::System::us;
+    return text::fixed(units::express(metres, us ? "in" : "mm", Kind::length), us ? 4 : 2);
+}
+
+int decarburize_command(Args& args, Streams& io) {
+    auto at = args.quantity("at", Kind::temperature);
+    auto time = args.quantity("for", Kind::time);
+    std::string gas = text::lower(args.option("atmosphere").value_or("air"));
+    Steel s = load_steel(args);
+    if (!at || !time) {
+        throw UsageError("give the temperature --at and the time --for");
+    }
+    double potential = 0;
+    if (gas != "air") {
+        auto c = text::number(gas);
+        if (!c) {
+            throw UsageError("--atmosphere is air or a carbon potential in percent, not " + gas);
+        }
+        potential = *c;
+    }
+    carburize::Decarburization d = carburize::decarburize(s.composition, *at, *time, potential);
+    io.out << s.name << " held " << units::duration(*time) << " at "
+           << units::show(*at, Kind::temperature) << " in "
+           << (potential == 0 ? std::string("air") : text::fixed(potential, 2) + "% C gas")
+           << "\n\n";
+    text::Table t({"", units::unit_of(Kind::length)});
+    t.row({"surface carbon, %", text::fixed(d.carbon.surface(), 2)});
+    t.row({"all ferrite to", thin(d.complete)});
+    t.row({"back to 90% of the carbon at", thin(d.partial)});
+    t.row({"back to 98%, all that is touched, at", thin(d.total)});
+    if (potential == 0) {
+        t.row({"lost to scale", thin(d.scale)});
+    }
+    io.out << t.str();
+    double allowance = d.total + d.scale;
+    io.out << "\nleave " << thin(allowance) << " " << units::unit_of(Kind::length)
+           << " a side to grind off for a full hardness skin\n";
+    return d.complete > 0 ? findings : ok;
+}
+
 }  // namespace qw::cli

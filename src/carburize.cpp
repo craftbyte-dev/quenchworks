@@ -245,6 +245,46 @@ Cycle plan(const Composition& k, double celsius, double boost_potential, double 
     return c;
 }
 
+Decarburization decarburize(const Composition& k, double celsius, double seconds,
+                            double potential) {
+    if (!(potential >= 0) || potential >= k.carbon()) {
+        throw ProcessError("an atmosphere at " + text::fixed(potential, 2) +
+                           "% carbon does not draw carbon from a steel of " +
+                           text::fixed(k.carbon(), 2) + "%");
+    }
+    bool air = potential == 0;
+    // air takes the surface to almost nothing at once
+    double surface = air ? 0.005 : potential;
+    double room = std::max(0.002, 6 * std::sqrt(diffusivity(celsius, k.carbon()) * seconds));
+    Decarburization d{};
+    d.carbon = run(k, {{celsius, seconds, surface / alloy_factor(k)}},
+                   {air ? std::numeric_limits<double>::infinity() : endothermic_beta},
+                   std::min(room, 0.02));
+    double core = k.carbon();
+    // the carbon rises inward, so find where it comes back up to each level
+    auto back_to = [&](double level) {
+        const Profile& p = d.carbon;
+        if (p.carbon.front() >= level) {
+            return 0.0;
+        }
+        for (std::size_t i = 1; i < p.depths.size(); ++i) {
+            if (p.carbon[i] >= level) {
+                double f = (level - p.carbon[i - 1]) / (p.carbon[i] - p.carbon[i - 1]);
+                return p.depths[i - 1] + f * (p.depths[i] - p.depths[i - 1]);
+            }
+        }
+        return p.depths.back();
+    };
+    d.total = back_to(core * 0.98);
+    d.partial = back_to(core * 0.90);
+    d.complete = back_to(0.02);
+    if (air) {
+        double k_mm = 2.2 * std::exp(-166000 / (units::gas_constant * units::kelvin(celsius)));
+        d.scale = std::sqrt(k_mm * seconds) / 1000;
+    }
+    return d;
+}
+
 double CaseHardness::effective(double threshold) const {
     if (hv.front() < threshold) {
         return 0;

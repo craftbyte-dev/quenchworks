@@ -83,6 +83,7 @@ int check_command(Args& args, Streams& io);
 int cool_command(Args& args, Streams& io);
 int critical_command(Args& args, Streams& io);
 int cycle_command(Args& args, Streams& io);
+int decarburize_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int grades_command(Args& args, Streams& io);
 int grain_command(Args& args, Streams& io);

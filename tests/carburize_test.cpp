@@ -193,3 +193,24 @@ TEST_CASE("cycles that cannot be planned") {
     CHECK_THROWS_AS(cz::plan(k, 925, 1.10, 0.80, 0.001, 0.10), qw::ProcessError);
     CHECK_THROWS_AS(cz::plan(k, 900, 1.10, 0.80, 0.008), qw::ProcessError);
 }
+
+TEST_CASE("an air furnace draws the carbon out of the skin") {
+    Composition k = qw::grade("1080").nominal();
+    cz::Decarburization d = cz::decarburize(k, 870, 2 * 3600, 0);
+    CHECK(d.carbon.surface() < 0.05);
+    CHECK(d.total > d.partial);
+    CHECK(d.partial > d.complete);
+    CHECK(d.complete > 0);
+    CHECK(d.scale > 0.00002);
+    CHECK(d.scale < 0.0002);
+    // the affected depth grows as the root of the time
+    cz::Decarburization longer = cz::decarburize(k, 870, 8 * 3600, 0);
+    CHECK_THAT(longer.total / d.total, WithinRel(2.0, 0.15));
+    // a gas a little under the steel's carbon draws less and scales nothing
+    cz::Decarburization gas = cz::decarburize(k, 870, 2 * 3600, 0.6);
+    CHECK(gas.complete == 0);
+    CHECK(gas.scale == 0);
+    CHECK(gas.partial < d.partial);
+    CHECK_THROWS_AS(cz::decarburize(k, 870, 3600, 0.9), qw::ProcessError);
+    CHECK_THROWS_AS(cz::decarburize(k, 870, 3600, -0.1), qw::ProcessError);
+}

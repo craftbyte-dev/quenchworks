@@ -407,3 +407,20 @@ TEST_CASE("how the austenite grain grows") {
     CHECK_THAT(killed.out, ContainsSubstring("\"coarsening_c\": 1000.0"));
     CHECK(run({"grain", "4140", "--at", "870C"}).code == qw::cli::usage);
 }
+
+TEST_CASE("how deep a furnace draws carbon out") {
+    Ran r = run({"decarburize", "1080", "--at", "870C", "--for", "2h"});
+    CHECK(r.code == qw::cli::findings);
+    CHECK_THAT(r.out, StartsWith("1080 held 2.0 h at 870 C in air"));
+    CHECK_THAT(r.out, ContainsSubstring("lost to scale"));
+    CHECK_THAT(r.out, ContainsSubstring("a side to grind off"));
+    Ran gas = run({"decarburize", "1080", "--at", "870C", "--for", "2h", "--atmosphere", "0.7"});
+    CHECK(gas.code == qw::cli::ok);
+    CHECK_THAT(gas.out, ContainsSubstring("in 0.70% C gas"));
+    CHECK(run({"decarburize", "1080", "--at", "870C"}).code == qw::cli::usage);
+    CHECK(
+        run({"decarburize", "1080", "--at", "870C", "--for", "1h", "--atmosphere", "argon"}).code ==
+        qw::cli::usage);
+    CHECK(run({"decarburize", "1080", "--at", "870C", "--for", "1h", "--atmosphere", "0.9"}).code ==
+          qw::cli::failed);
+}

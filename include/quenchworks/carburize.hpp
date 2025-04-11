@@ -90,6 +90,26 @@ struct Cycle {
 Cycle plan(const Composition& k, double celsius, double boost_potential, double surface,
            double depth, double level = 0.40, Transfer transfer = {endothermic_beta});
 
+/// How deep a furnace atmosphere draws carbon out of a steel.
+struct Decarburization {
+    Profile carbon;
+    /// Where the carbon comes back to 98% of the steel's, which is the depth affected, metres.
+    double total;
+    /// Where it comes back to 90%, which a hardness traverse sees, metres.
+    double partial;
+    /// How deep the carbon is under 0.02%, all ferrite, metres; 0 when nowhere is.
+    double complete;
+    /// The steel lost to scale, metres, when the atmosphere is air.
+    double scale;
+};
+
+/// The skin of a steel after `seconds` at `celsius` in an atmosphere of carbon potential
+/// `potential`, percent: air draws the surface to almost nothing and scales the steel, an
+/// endothermic gas at a potential under the steel's carbon draws it to that. Scale grows by the
+/// parabolic law x2 = k t, k = 2.2 exp(-166 kJ / RT) mm2/s, and only in air, given as a potential
+/// of 0.
+Decarburization decarburize(const Composition& k, double celsius, double seconds, double potential);
+
 /// The hardness through a carburized case as quenched.
 struct CaseHardness {
     std::vector<double> depths;
