@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 21> commands{{
+constexpr std::array<Command, 22> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -143,6 +143,19 @@ constexpr std::array<Command, 21> commands{{
      "usual\n"
      "carburizing temperatures. The rule holds for a surface kept near saturation.",
      harris_command},
+    {"heatup", "how long a part takes to come up to temperature",
+     "--size LEN --at TEMP [--shape round|plate] [--from TEMP] [--emissivity E] [--convection "
+     "W/m2K] [--length LEN [--count N]]",
+     "Heats the section in a furnace at --at from --from, 20 C unless given, by radiation from "
+     "the\n"
+     "walls, the steel at --emissivity, 0.8 unless given, and convection, 15 W/m2K unless given. "
+     "Gives\n"
+     "when the surface and the centre come within 10 degrees, the soak the shop rule wants after "
+     "the\n"
+     "surface, and the time in the furnace. With a --length, a plate taken as square, gives the "
+     "mass of\n"
+     "--count parts and the heat the load takes.",
+     heatup_command},
     {"jominy", "the end quench hardenability curve",
      "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "

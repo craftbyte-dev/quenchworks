@@ -52,6 +52,9 @@ class Run {
     /// negative when it did not reach 500 C.
     double t85(std::size_t node) const;
 
+    /// When a node first rose to a temperature, seconds; negative when it never did.
+    double reached(std::size_t node, double celsius) const;
+
     /// A node's temperature at a moment, interpolated between those recorded.
     double temperature(std::size_t node, double seconds) const;
 };
@@ -67,6 +70,13 @@ Run cool(Shape shape, double size, double h, double start, double bath, double e
 /// does while it boils on the part.
 Run cool(Shape shape, double size, const std::function<double(double)>& h, double start,
          double bath, double end = 100, int nodes = 41);
+
+/// Heats a section from a uniform `start` in a furnace at `furnace`, taking in heat through its
+/// surface with a coefficient that may change with the surface's temperature, until its centre is
+/// up to `end`; the same method as cool(), run the other way. The Run's time_to() reads the moment
+/// a node falls to a temperature, so a heating run is read with reached() instead.
+Run heat(Shape shape, double size, const std::function<double(double)>& h, double start,
+         double furnace, double end, int nodes = 41);
 
 /// The cooling of a Jominy bar: how fast each point along it passed 700 C.
 struct EndQuench {

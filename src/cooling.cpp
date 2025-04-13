@@ -27,6 +27,9 @@ void thomas(std::vector<double>& a, std::vector<double>& b, std::vector<double>&
     }
 }
 
+Run solve(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
+          double bath, double end, int nodes);
+
 }  // namespace
 
 std::string_view label(Shape s) {
@@ -55,6 +58,21 @@ double Run::time_to(std::size_t node, double celsius) const {
         double b = temps[m][node];
         if (b <= celsius) {
             double f = (a - celsius) / (a - b);
+            return times[m - 1] + f * (times[m] - times[m - 1]);
+        }
+    }
+    return -1;
+}
+
+double Run::reached(std::size_t node, double celsius) const {
+    if (temps.front()[node] >= celsius) {
+        return 0;
+    }
+    for (std::size_t m = 1; m < times.size(); ++m) {
+        double a = temps[m - 1][node];
+        double b = temps[m][node];
+        if (b >= celsius) {
+            double f = (celsius - a) / (b - a);
             return times[m - 1] + f * (times[m] - times[m - 1]);
         }
     }
@@ -103,11 +121,27 @@ Run cool(Shape shape, double size, double h, double start, double bath, double e
 
 Run cool(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
          double bath, double end, int nodes) {
-    if (!(size > 0 && size < 2)) {
-        throw InputError("a section is more than nothing and less than 2 m through");
-    }
     if (!(start > end && end > bath)) {
         throw InputError("a quench starts hotter than it ends, and ends hotter than its bath");
+    }
+    return solve(shape, size, coefficient, start, bath, end, nodes);
+}
+
+Run heat(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
+         double furnace, double end, int nodes) {
+    if (!(start < end && end < furnace)) {
+        throw InputError("a part heats from colder than it ends, and ends colder than its furnace");
+    }
+    return solve(shape, size, coefficient, start, furnace, end, nodes);
+}
+
+namespace {
+
+Run solve(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
+          double bath, double end, int nodes) {
+    bool heating = bath > start;
+    if (!(size > 0 && size < 2)) {
+        throw InputError("a section is more than nothing and less than 2 m through");
     }
     if (nodes < 5) {
         throw InputError("a section needs at least five nodes");
@@ -147,7 +181,8 @@ Run cool(Shape shape, double size, const std::function<double(double)>& coeffici
     std::vector<double> b(n);
     std::vector<double> c(n);
     std::vector<double> d(n);
-    for (int step = 0; step < 200000 && t[0] > end; ++step) {
+    auto unfinished = [&] { return heating ? t[0] < end : t[0] > end; };
+    for (int step = 0; step < 200000 && unfinished(); ++step) {
         for (std::size_t i = 0; i < n; ++i) {
             double cap = heat_capacity(t[i]) * volume[i] / dt;
             a[i] = 0;
@@ -184,11 +219,13 @@ Run cool(Shape shape, double size, const std::function<double(double)>& coeffici
         // temperature well resolved
         dt = std::clamp(dt * 3 / std::max(biggest, 1e-6), dt / 2, std::min(dt * 1.5, 10.0));
     }
-    if (t[0] > end) {
-        throw ProcessError("the section had not cooled to its end temperature after 200000 steps");
+    if (unfinished()) {
+        throw ProcessError("the section had not come to its end temperature after 200000 steps");
     }
     return run;
 }
+
+}  // namespace
 
 EndQuench end_quench(double jet) {
     constexpr std::size_t n = 201;

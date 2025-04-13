@@ -25,6 +25,7 @@ add_library(quenchworks_core
   src/composition.cpp
   src/cooling.cpp
   src/critical.cpp
+  src/furnace.cpp
   src/grades.cpp
   src/grain.cpp
   src/hardenability.cpp
@@ -58,6 +59,7 @@ add_library(quenchworks_cli
   src/cli/case_commands.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
+  src/cli/furnace_commands.cpp
   src/cli/grain_commands.cpp
   src/cli/hardening_commands.cpp
   src/cli/job_commands.cpp

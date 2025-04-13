@@ -90,6 +90,7 @@ int grain_command(Args& args, Streams& io);
 int hardenability_command(Args& args, Streams& io);
 int hardness_command(Args& args, Streams& io);
 int harris_command(Args& args, Streams& io);
+int heatup_command(Args& args, Streams& io);
 int jominy_command(Args& args, Streams& io);
 int potential_command(Args& args, Streams& io);
 int quenchants_command(Args& args, Streams& io);

@@ -424,3 +424,18 @@ TEST_CASE("how deep a furnace draws carbon out") {
     CHECK(run({"decarburize", "1080", "--at", "870C", "--for", "1h", "--atmosphere", "0.9"}).code ==
           qw::cli::failed);
 }
+
+TEST_CASE("how long a part takes to come up to temperature") {
+    Ran r = run({"heatup", "--size", "50mm", "--at", "845C"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("a 50.0 mm round bar into a furnace at 845 C from 20 C"));
+    CHECK_THAT(r.out, ContainsSubstring("centre within 10 degrees"));
+    CHECK_THAT(r.out, ContainsSubstring("soak once the surface is there  2.0 h"));
+    Ran load = run({"heatup", "--size", "50mm", "--at", "845C", "--length", "1m", "--count", "40"});
+    CHECK_THAT(load.out, ContainsSubstring("40 parts of 15.4 kg, 616.5 kg in all, take "));
+    CHECK(run({"heatup", "--size", "50mm"}).code == qw::cli::usage);
+    CHECK(run({"heatup", "--size", "50mm", "--at", "845C", "--shape", "ring"}).code ==
+          qw::cli::usage);
+    CHECK(run({"heatup", "--size", "50mm", "--at", "845C", "--emissivity", "2"}).code ==
+          qw::cli::failed);
+}

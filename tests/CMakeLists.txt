@@ -18,6 +18,7 @@ add_executable(quenchworks_tests
   cooling_test.cpp
   critical_test.cpp
   examples_test.cpp
+  furnace_test.cpp
   grades_test.cpp
   grain_test.cpp
   hardenability_test.cpp
