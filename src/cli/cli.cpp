@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 22> commands{{
+constexpr std::array<Command, 23> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -198,6 +198,15 @@ constexpr std::array<Command, 22> commands{{
      "when\n"
      "more than 15% austenite is left, and says how cold it would take to bring it to a tenth.",
      retained_command},
+    {"tank", "how far a load warms a quench tank, or the tank it needs",
+     "--load MASS (--litres L | --rise DIFF) [--quench MEDIUM] [--from TEMP] [--bath TEMP]",
+     "Works out the heat a --load gives up quenched from --from, 845 C unless given, into "
+     "--quench,\n"
+     "oil unless given, at --bath, its usual temperature unless given, and how far that warms a "
+     "tank of\n"
+     "--litres, or the litres that hold the rise to --rise. Exits 3 when the bath ends over the\n"
+     "temperature its medium may run at.",
+     tank_command},
     {"temper", "the hardness a temper leaves, or the temper for a hardness",
      "(GRADE | --analysis TEXT) (--at TEMP | --hardness HRC) [--for TIME] [--times N] [--from HRC]",
      "Tempers the steel from --from HRC as quenched, its full martensite hardness unless given. "

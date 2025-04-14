@@ -47,7 +47,18 @@ struct Quenchant {
     /// The hottest the bath may run before it boils, flashes or breaks down, degrees Celsius.
     double hottest;
     Boiling stages;
+    /// The liquid's density, kg/m3, and specific heat, J/kgK, which say how much heat a tank of
+    /// it soaks up for each degree it rises; 0 for air.
+    double density;
+    double specific_heat;
 };
+
+/// How far a load warms a tank of a medium: the heat the steel gives up between `from` and the
+/// bath, over the heat the liquid takes per degree. Throws InputError for air or an empty tank.
+double bath_rise(const Quenchant& q, double load, double from, double bath, double litres);
+
+/// The litres a tank needs so a load warms it no more than `rise` degrees.
+double litres_for(const Quenchant& q, double load, double from, double bath, double rise);
 
 /// Every quenchant the program knows, slowest first.
 std::span<const Quenchant> quenchants();

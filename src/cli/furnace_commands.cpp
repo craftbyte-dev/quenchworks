@@ -4,6 +4,7 @@
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/furnace.hpp"
+#include "quenchworks/quench.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -54,6 +55,45 @@ int heatup_command(Args& args, Streams& io) {
                << units::show(each, Kind::mass) << ", " << units::show(load, Kind::mass)
                << " in all, take " << text::fixed(joules / 3.6e6, 1)
                << " kWh into the steel alone\n";
+    }
+    return ok;
+}
+
+int tank_command(Args& args, Streams& io) {
+    auto load = args.quantity("load", Kind::mass);
+    std::string medium = args.option("quench").value_or("oil");
+    double from = args.quantity("from", Kind::temperature).value_or(845);
+    auto bath = args.quantity("bath", Kind::temperature);
+    auto litres = args.number("litres");
+    auto rise = args.quantity("rise", Kind::difference);
+    args.finish(0, 0);
+    if (!load) {
+        throw UsageError("give the --load quenched at once");
+    }
+    if (litres.has_value() == rise.has_value()) {
+        throw UsageError("give the tank's --litres, or the --rise it may take");
+    }
+    const Quenchant& q = quenchant(medium);
+    double b = bath.value_or(q.bath);
+    io.out << units::show(*load, Kind::mass) << " from " << units::show(from, Kind::temperature)
+           << " into " << q.name << " at " << units::show(b, Kind::temperature) << "\n";
+    double up = 0;
+    if (litres) {
+        up = bath_rise(q, *load, from, b, *litres);
+        io.out << "a tank of " << text::fixed(*litres, 0) << " litres warms by "
+               << units::show(up, Kind::difference) << ", to "
+               << units::show(b + up, Kind::temperature) << "\n";
+    } else {
+        up = *rise;
+        double need = litres_for(q, *load, from, b, *rise);
+        io.out << "to warm no more than " << units::show(*rise, Kind::difference)
+               << " the tank holds " << text::fixed(need, 0) << " litres, "
+               << text::fixed(need / *load, 1) << " litres a kilogram of load\n";
+    }
+    if (b + up > q.hottest) {
+        io.out << "\nthe bath ends over the " << units::show(q.hottest, Kind::temperature)
+               << " it may run at; a bigger tank, a smaller load or a cooler is wanted\n";
+        return findings;
     }
     return ok;
 }

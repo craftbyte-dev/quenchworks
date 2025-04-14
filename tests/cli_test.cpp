@@ -439,3 +439,19 @@ TEST_CASE("how long a part takes to come up to temperature") {
     CHECK(run({"heatup", "--size", "50mm", "--at", "845C", "--emissivity", "2"}).code ==
           qw::cli::failed);
 }
+
+TEST_CASE("how far a load warms its tank, from the command line") {
+    Ran r = run({"tank", "--load", "500kg", "--litres", "6000"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("500.0 kg from 845 C into oil at 60 C\na tank of 6000 litres "
+                                 "warms by 22 K, to 82 C"));
+    Ran need = run({"tank", "--load", "1t", "--rise", "10K", "--quench", "polymer"});
+    CHECK_THAT(need.out, ContainsSubstring("litres a kilogram of load"));
+    Ran hot = run({"tank", "--load", "2t", "--litres", "2000"});
+    CHECK(hot.code == qw::cli::findings);
+    CHECK_THAT(hot.out, ContainsSubstring("a bigger tank, a smaller load or a cooler"));
+    CHECK(run({"tank", "--litres", "2000"}).code == qw::cli::usage);
+    CHECK(run({"tank", "--load", "1t"}).code == qw::cli::usage);
+    CHECK(run({"tank", "--load", "1t", "--litres", "100", "--quench", "air"}).code ==
+          qw::cli::failed);
+}

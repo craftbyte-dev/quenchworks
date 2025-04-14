@@ -5,6 +5,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "quenchworks/error.hpp"
+#include "quenchworks/furnace.hpp"
 
 using Catch::Matchers::ContainsSubstring;
 using Catch::Matchers::WithinAbs;
@@ -61,7 +62,8 @@ TEST_CASE("names and words that mean nothing") {
 }
 
 TEST_CASE("a medium not used at an agitation is refused") {
-    qw::Quenchant odd{"test", "a medium only stirred", {0, 0.5, 0.6, 0.7, 0.8, 0.9}, 20, 50, {}};
+    qw::Quenchant odd{
+        "test", "a medium only stirred", {0, 0.5, 0.6, 0.7, 0.8, 0.9}, 20, 50, {}, 1000, 4000};
     qw::Quench q{&odd, qw::Agitation::none, 20};
     CHECK_THROWS_AS(q.severity(), qw::InputError);
     q.agitation = qw::Agitation::mild;
@@ -93,5 +95,27 @@ TEST_CASE("a liquid's boiling curve") {
         CHECK(q.stages.peak_at > q.stages.boiling);
         CHECK(q.stages.peak > 1);
         CHECK(q.stages.vapour < 1);
+    }
+}
+
+TEST_CASE("how far a load warms its tank") {
+    const qw::Quenchant& oil = qw::quenchant("oil");
+    // 500 kg from 845 C into 4000 litres of oil at 60 C
+    double heat = 500 * qw::furnace::heat_per_kilogram(60, 845);
+    double rise = qw::bath_rise(oil, 500, 845, 60, 4000);
+    CHECK_THAT(rise, WithinAbs(heat / (4 * 870 * 2000), 1e-9));
+    CHECK(rise > 25);
+    CHECK(rise < 40);
+    // water takes more than twice the heat a litre that oil does
+    CHECK(qw::bath_rise(qw::quenchant("water"), 500, 845, 25, 4000) < rise / 2);
+    // the litres for a rise give that rise back
+    double litres = qw::litres_for(oil, 500, 845, 60, 10);
+    CHECK_THAT(qw::bath_rise(oil, 500, 845, 60, litres), WithinAbs(10, 1e-9));
+    CHECK_THROWS_AS(qw::bath_rise(qw::quenchant("air"), 500, 845, 25, 1000), qw::InputError);
+    CHECK_THROWS_AS(qw::bath_rise(oil, 500, 845, 60, 0), qw::InputError);
+    CHECK_THROWS_AS(qw::litres_for(oil, 500, 845, 60, 0), qw::InputError);
+    for (const qw::Quenchant& q : qw::quenchants()) {
+        INFO(q.name);
+        CHECK((q.name == "air") == (q.density == 0));
     }
 }
