@@ -11,7 +11,7 @@ namespace {
 // The ranges are the SAE J403 and J404 chemistries and the AISI tool steel analyses, with the
 // phosphorus and sulfur limits of the alloy grades; silicon is the usual 0.15 to 0.35 where the
 // standard leaves it to the mill.
-constexpr std::array<Grade, 24> library{{
+constexpr std::array<Grade, 25> library{{
     {"1018", "low carbon steel for case hardening and general machining", Use::carburizing,
      "0.15C 0.60Mn", "0.20C 0.90Mn 0.040P 0.050S", 7},
     {"1020", "low carbon steel", Use::carburizing, "0.18C 0.30Mn", "0.23C 0.60Mn 0.040P 0.050S", 7},
@@ -44,6 +44,9 @@ constexpr std::array<Grade, 24> library{{
     {"9310", "high nickel steel for carburized aircraft gears", Use::carburizing,
      "0.08C 0.45Mn 0.15Si 3.00Ni 1.00Cr 0.08Mo",
      "0.13C 0.65Mn 0.35Si 3.50Ni 1.40Cr 0.15Mo 0.025P 0.040S", 7},
+    {"135M", "Nitralloy 135 Modified, aluminium bearing steel for nitriding", Use::nitriding,
+     "0.38C 0.40Mn 0.15Si 1.40Cr 0.30Mo 0.95Al",
+     "0.45C 0.70Mn 0.35Si 1.80Cr 0.45Mo 1.30Al 0.025P 0.025S", 7},
     {"5160", "chromium spring steel for leaf springs", Use::spring, "0.56C 0.75Mn 0.15Si 0.70Cr",
      "0.64C 1.00Mn 0.35Si 0.90Cr 0.035P 0.040S", 7},
     {"6150", "chromium vanadium spring steel", Use::spring, "0.48C 0.70Mn 0.15Si 0.80Cr 0.15V",
@@ -88,8 +91,8 @@ std::string key(std::string_view name) {
 }  // namespace
 
 std::string_view label(Use use) {
-    constexpr std::array<std::string_view, 6> words{
-        "through hardening", "carburizing", "spring", "bearing", "tool", "stainless"};
+    constexpr std::array<std::string_view, 7> words{
+        "through hardening", "carburizing", "nitriding", "spring", "bearing", "tool", "stainless"};
     return words[static_cast<std::size_t>(use)];
 }
 

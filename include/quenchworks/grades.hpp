@@ -10,7 +10,7 @@
 namespace qw {
 
 /// What a grade is bought for, which decides how it is treated.
-enum class Use { through, carburizing, spring, bearing, tool, stainless };
+enum class Use { through, carburizing, nitriding, spring, bearing, tool, stainless };
 
 /// The word for a use, as "carburizing".
 std::string_view label(Use use);
@@ -35,8 +35,8 @@ struct Grade {
     Composition nominal() const;
 };
 
-/// Every grade the program knows, carbon steels first, then alloy, carburizing, spring, bearing,
-/// tool and stainless.
+/// Every grade the program knows, carbon steels first, then alloy, carburizing, nitriding,
+/// spring, bearing, tool and stainless.
 std::span<const Grade> grades();
 
 /// The grade a name means, ignoring case, spaces, and an AISI or SAE in front of it; null when

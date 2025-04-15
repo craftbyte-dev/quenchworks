@@ -29,6 +29,7 @@ add_executable(quenchworks_tests
   json_test.cpp
   kinetics_test.cpp
   martensite_test.cpp
+  nitride_test.cpp
   profile_test.cpp
   quench_test.cpp
   tempering_test.cpp

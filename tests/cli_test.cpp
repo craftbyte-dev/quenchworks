@@ -455,3 +455,21 @@ TEST_CASE("how far a load warms its tank, from the command line") {
     CHECK(run({"tank", "--load", "1t", "--litres", "100", "--quench", "air"}).code ==
           qw::cli::failed);
 }
+
+TEST_CASE("the case nitriding puts on") {
+    Ran r = run({"nitride", "4140", "--for", "24h", "--kn", "3"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140 nitrided 24.0 h at 525 C, KN 3.00 (ammonia "));
+    CHECK_THAT(r.out, ContainsSubstring("at the surface: gamma prime Fe4N"));
+    CHECK_THAT(r.out, ContainsSubstring("diffusion zone 0.4"));
+    Ran split = run({"nitride", "135M", "--for", "40h", "--dissociation", "30", "--at", "510C"});
+    CHECK_THAT(split.out, ContainsSubstring("KN "));
+    CHECK_THAT(split.out, ContainsSubstring("1100"));
+    Ran plain = run({"nitride", "1045", "--for", "24h", "--kn", "3"});
+    CHECK(plain.code == qw::cli::findings);
+    CHECK_THAT(plain.out, ContainsSubstring("too little chromium, aluminium or molybdenum"));
+    CHECK(run({"nitride", "4140", "--kn", "3"}).code == qw::cli::usage);
+    CHECK(run({"nitride", "4140", "--for", "24h"}).code == qw::cli::usage);
+    CHECK(run({"nitride", "4140", "--for", "24h", "--kn", "3", "--at", "700C"}).code ==
+          qw::cli::failed);
+}

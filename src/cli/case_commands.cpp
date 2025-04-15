@@ -8,7 +8,9 @@
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
+#include "quenchworks/hardness.hpp"
 #include "quenchworks/martensite.hpp"
+#include "quenchworks/nitride.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -285,6 +287,50 @@ int decarburize_command(Args& args, Streams& io) {
     io.out << "\nleave " << thin(allowance) << " " << units::unit_of(Kind::length)
            << " a side to grind off for a full hardness skin\n";
     return d.complete > 0 ? findings : ok;
+}
+
+int nitride_command(Args& args, Streams& io) {
+    double at = args.quantity("at", Kind::temperature).value_or(525);
+    auto time = args.quantity("for", Kind::time);
+    auto kn = args.number("kn");
+    auto split = args.number("dissociation");
+    auto core = args.number("core");
+    Steel s = load_steel(args);
+    if (!time) {
+        throw UsageError("give the time --for");
+    }
+    if (kn.has_value() == split.has_value()) {
+        throw UsageError("give the potential --kn or the ammonia's --dissociation in percent");
+    }
+    double potential = kn ? *kn : nitride::potential(*split / 100);
+    double core_hv = hardness::to_vickers({core.value_or(30), hardness::Scale::hrc});
+    nitride::Result r = nitride::run(s.composition, at, *time, potential, core_hv);
+    io.out << s.name << " nitrided " << units::duration(*time) << " at "
+           << units::show(at, Kind::temperature) << ", KN " << text::fixed(potential, 2)
+           << " (ammonia " << text::fixed(100 * nitride::dissociation_for(potential), 0)
+           << "% dissociated)\n\n";
+    io.out << "at the surface: " << nitride::label(r.surface) << "; gamma prime forms over KN "
+           << text::fixed(nitride::gamma_prime_boundary(at), 2) << ", epsilon over "
+           << text::fixed(nitride::epsilon_boundary(at), 2) << "\n";
+    io.out << "compound layer " << text::fixed(r.compound * 1e6, 0) << " um; diffusion zone "
+           << thin(r.diffusion) << " " << units::unit_of(Kind::length) << "\n\n";
+    text::Table t({"depth " + std::string(units::unit_of(Kind::length)), "HV"});
+    for (int i = 0; i <= 8; ++i) {
+        double d = r.diffusion * i / 6;
+        t.row({thin(d), text::fixed(r.hv_at(d), 0)});
+    }
+    io.out << t.str();
+    const Grade* g = find_grade(s.name);
+    if (g && g->use == Use::tool) {
+        io.out << "\na tool steel's case depends on its secondary hardening; go by its maker's "
+                  "data\n";
+    }
+    if (r.surface_hv < 500) {
+        io.out << "\nthe steel holds too little chromium, aluminium or molybdenum to make a hard "
+                  "nitrided case\n";
+        return findings;
+    }
+    return ok;
 }
 
 }  // namespace qw::cli

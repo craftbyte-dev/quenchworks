@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 23> commands{{
+constexpr std::array<Command, 24> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -112,7 +112,7 @@ constexpr std::array<Command, 23> commands{{
     {"grades", "the steels quenchworks knows by name", "[--use KIND]",
      "Lists each grade with its use and its main alloying elements. --use shows one kind: "
      "through,\n"
-     "carburizing, spring, bearing, tool or stainless.",
+     "carburizing, nitriding, spring, bearing, tool or stainless.",
      grades_command},
     {"grain", "how the austenite grain grows at temperature",
      "(GRADE | --analysis TEXT) --at TEMP --for TIME [--grain N] [--fine] [--json]",
@@ -168,6 +168,16 @@ constexpr std::array<Command, 23> commands{{
      "quenched\n"
      "end is softer.",
      jominy_command},
+    {"nitride", "the case gas nitriding puts on",
+     "(GRADE | --analysis TEXT) --for TIME (--kn KN | --dissociation PCT) [--at TEMP] [--core HRC]",
+     "Nitrides the steel, tempered to --core HRC, 30 unless given, --for at --at, 525 C unless "
+     "given,\n"
+     "at the potential --kn or that of ammonia --dissociation percent split. Gives what Lehrer's "
+     "diagram\n"
+     "forms at the surface, the compound layer, the diffusion zone to within 50 HV of the core, "
+     "and the\n"
+     "hardness through it. Exits 3 when the steel has too few nitride formers for a hard case.",
+     nitride_command},
     {"potential", "the carbon potential of a carburizing atmosphere",
      "[GRADE] [--at TEMP] (--dew-point TEMP | --co2 PCT | --probe MV | --carbon C) [--co PCT] "
      "[--h2 PCT]",

@@ -52,8 +52,9 @@ int grades_command(Args& args, Streams& io) {
         ++shown;
     }
     if (shown == 0) {
-        throw UsageError("no grades for the use " + *use +
-                         "; try through, carburizing, spring, bearing, tool or stainless");
+        throw UsageError(
+            "no grades for the use " + *use +
+            "; try through, carburizing, nitriding, spring, bearing, tool or stainless");
     }
     io.out << t.str();
     return ok;

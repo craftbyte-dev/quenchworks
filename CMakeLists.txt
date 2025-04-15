@@ -36,6 +36,7 @@ add_library(quenchworks_core
   src/json.cpp
   src/kinetics.cpp
   src/martensite.cpp
+  src/nitride.cpp
   src/profile.cpp
   src/quench.cpp
   src/tempering.cpp
