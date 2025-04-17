@@ -30,6 +30,7 @@ add_library(quenchworks_core
   src/grain.cpp
   src/hardenability.cpp
   src/hardness.cpp
+  src/induction.cpp
   src/ini.cpp
   src/job.cpp
   src/jominy.cpp

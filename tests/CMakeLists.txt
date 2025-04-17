@@ -23,6 +23,7 @@ add_executable(quenchworks_tests
   grain_test.cpp
   hardenability_test.cpp
   hardness_test.cpp
+  induction_test.cpp
   ini_test.cpp
   job_test.cpp
   jominy_test.cpp

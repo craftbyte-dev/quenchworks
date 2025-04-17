@@ -9,6 +9,7 @@
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/hardness.hpp"
+#include "quenchworks/induction.hpp"
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/nitride.hpp"
 #include "quenchworks/profile.hpp"
@@ -331,6 +332,68 @@ int nitride_command(Args& args, Streams& io) {
         return findings;
     }
     return ok;
+}
+
+// a frequency written with Hz, kHz or MHz, or a bare number of kilohertz
+double frequency_of(const std::string& text) {
+    std::string t = text::lower(text);
+    double scale = 1000;
+    for (auto [suffix, factor] :
+         {std::pair{"mhz", 1e6}, std::pair{"khz", 1e3}, std::pair{"hz", 1.0}}) {
+        std::string sfx(suffix);
+        if (t.size() > sfx.size() && t.compare(t.size() - sfx.size(), sfx.size(), sfx) == 0) {
+            t = t.substr(0, t.size() - sfx.size());
+            scale = factor;
+            break;
+        }
+    }
+    auto v = text::number(t);
+    if (!v || !(*v > 0)) {
+        throw UsageError("a --frequency is a number with Hz, kHz or MHz, not " + text);
+    }
+    return *v * scale;
+}
+
+int induction_command(Args& args, Streams& io) {
+    auto depth = args.quantity("case", Kind::length);
+    auto freq = args.option("frequency");
+    double power = args.number("power").value_or(1.0);
+    auto coil = args.quantity("coil", Kind::length);
+    Steel s = load_steel(args);
+    if (!depth) {
+        throw UsageError("give the --case depth wanted");
+    }
+    if (!(power > 0 && power <= 10)) {
+        throw UsageError("--power is a surface power density from 0 to 10 kW/cm2");
+    }
+    induction::Band band = induction::frequencies(*depth);
+    double f = freq ? frequency_of(*freq) : std::sqrt(band.low * band.high);
+    induction::Heating h = induction::heat(s.composition, power * 1e7, f, *depth);
+    io.out << s.name << " hardened " << units::show(*depth, Kind::length) << " deep at "
+           << text::fixed(f / 1000, 1) << " kHz and " << text::fixed(power, 2) << " kW/cm2\n\n";
+    io.out << "a case this deep suits " << text::fixed(band.low / 1000, 0) << " to "
+           << text::fixed(band.high / 1000, 0) << " kHz; the current flows "
+           << thin(induction::reference_depth(20, f)) << " " << units::unit_of(Kind::length)
+           << " deep cold and " << thin(induction::reference_depth(900, f)) << " "
+           << units::unit_of(Kind::length) << " hot\n";
+    io.out << "heat for " << units::duration(h.seconds) << ": the surface reaches "
+           << units::show(h.surface, Kind::temperature) << " and the steel is over "
+           << units::show(h.austenitize, Kind::temperature) << " to " << thin(h.hardened) << " "
+           << units::unit_of(Kind::length) << "\n";
+    if (coil) {
+        io.out << "a coil " << units::show(*coil, Kind::length) << " long scans at "
+               << text::fixed(*coil / h.seconds * 1000, 1) << " mm/s\n";
+    }
+    int status = ok;
+    if (f < band.low * 0.8 || f > band.high * 1.25) {
+        io.out << "\n" << text::fixed(f / 1000, 1) << " kHz is outside the band for this depth\n";
+        status = findings;
+    }
+    if (h.surface > 1150) {
+        io.out << "\nthe surface overheats past 1150 C; take less power or a lower frequency\n";
+        status = findings;
+    }
+    return status;
 }
 
 }  // namespace qw::cli

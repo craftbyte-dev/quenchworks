@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 24> commands{{
+constexpr std::array<Command, 25> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -156,6 +156,17 @@ constexpr std::array<Command, 24> commands{{
      "mass of\n"
      "--count parts and the heat the load takes.",
      heatup_command},
+    {"induction", "induction hardening: the frequency, the heating time and the depth",
+     "(GRADE | --analysis TEXT) --case LEN [--frequency F] [--power KW/CM2] [--coil LEN]",
+     "Gives the frequencies that suit the --case depth, and heats the surface at --frequency, the\n"
+     "middle of that band unless given, and --power kW/cm2, 1.0 unless given, until the depth "
+     "reaches\n"
+     "Ac3 and 100 degrees: the time, the surface's temperature and the depth over it. With a "
+     "--coil\n"
+     "length, the speed it scans at. Exits 3 when the frequency is outside the band or the "
+     "surface\n"
+     "overheats.",
+     induction_command},
     {"jominy", "the end quench hardenability curve",
      "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "

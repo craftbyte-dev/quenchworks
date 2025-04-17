@@ -473,3 +473,24 @@ TEST_CASE("the case nitriding puts on") {
     CHECK(run({"nitride", "4140", "--for", "24h", "--kn", "3", "--at", "700C"}).code ==
           qw::cli::failed);
 }
+
+TEST_CASE("induction hardening from the command line") {
+    Ran r = run({"induction", "1045", "--case", "2mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("1045 hardened 2.0 mm deep at "));
+    CHECK_THAT(r.out, ContainsSubstring("a case this deep suits "));
+    CHECK_THAT(r.out, ContainsSubstring("heat for "));
+    Ran scan =
+        run({"induction", "4140", "--case", "3mm", "--frequency", "10kHz", "--coil", "25mm"});
+    CHECK_THAT(scan.out, ContainsSubstring("scans at "));
+    Ran off = run({"induction", "1045", "--case", "1mm", "--frequency", "3kHz"});
+    CHECK(off.code == qw::cli::findings);
+    CHECK_THAT(off.out, ContainsSubstring("outside the band"));
+    Ran hot = run({"induction", "1045", "--case", "4mm", "--power", "8"});
+    CHECK(hot.code == qw::cli::findings);
+    CHECK_THAT(hot.out, ContainsSubstring("overheats"));
+    CHECK(run({"induction", "1045"}).code == qw::cli::usage);
+    CHECK(run({"induction", "1045", "--case", "2mm", "--frequency", "fast"}).code ==
+          qw::cli::usage);
+    CHECK(run({"induction", "1045", "--case", "2mm", "--power", "50"}).code == qw::cli::usage);
+}
