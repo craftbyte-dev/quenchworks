@@ -11,6 +11,7 @@
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/quench.hpp"
+#include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -27,6 +28,7 @@ std::string hrc(double v) {
 
 int jominy_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    auto drawing = args.option("svg");
     bool us = units::shown() == units::System::us;
     double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
     double step = args.quantity("step", Kind::length).value_or(us ? 0.0254 / 8 : 0.0025);
@@ -52,6 +54,24 @@ int jominy_command(Args& args, Streams& io) {
         v.put("points", points);
         io.out << v.str();
         return ok;
+    }
+    if (drawing) {
+        svg::Chart c;
+        c.title = "Jominy curve of " + s.name;
+        c.x_label = std::string("distance from the quenched end, ") + units::unit_of(Kind::length);
+        c.y_label = "HRC";
+        svg::Series line{s.name, {}, {}};
+        for (const jominy::Point& p : jominy::curve(s.composition, s.grain, to, step / 4)) {
+            line.x.push_back(
+                units::express(p.distance, units::unit_of(Kind::length), Kind::length));
+            line.y.push_back(p.hrc);
+        }
+        c.series.push_back(line);
+        c.y_min = 10;
+        c.y_max = 70;
+        c.levels.push_back(
+            {jominy::half_martensite_hrc(s.composition.carbon()), "half martensite"});
+        save(*drawing, c.str());
     }
     io.out << s.name << ": " << s.composition.str() << ", ASTM grain " << text::fixed(s.grain, 1)
            << "\n\n";
@@ -90,6 +110,7 @@ int band_command(Args& args, Streams& io) {
     double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
     double step = args.quantity("step", Kind::length).value_or(us ? 0.0254 / 8 : 0.0025);
     auto analysis = args.option("analysis");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(to > jominy::first && to <= 0.1) || !(step >= 0.0005 && step <= to)) {
         throw UsageError("--to runs from 1.5 mm to 100 mm and --step from 0.5 mm to --to");
@@ -118,6 +139,35 @@ int band_command(Args& args, Streams& io) {
         t.row(row);
     }
     io.out << t.str();
+    if (drawing) {
+        svg::Chart c;
+        c.title = std::string(g.name) + " hardenability band";
+        c.x_label = std::string("distance from the quenched end, ") + units::unit_of(Kind::length);
+        c.y_label = "HRC";
+        c.y_min = 10;
+        c.y_max = 70;
+        svg::Series low{"least", {}, {}, "#1f6f8b", true};
+        svg::Series high{"most", {}, {}, "#1f6f8b", true};
+        for (const BandPoint& p : b.points) {
+            double x = units::express(p.distance, units::unit_of(Kind::length), Kind::length);
+            low.x.push_back(x);
+            low.y.push_back(p.low);
+            high.x.push_back(x);
+            high.y.push_back(p.high);
+        }
+        c.series.push_back(high);
+        c.series.push_back(low);
+        if (heat) {
+            svg::Series mine{"heat", {}, {}, "#b0413e", false};
+            for (const BandPoint& p : b.points) {
+                mine.x.push_back(
+                    units::express(p.distance, units::unit_of(Kind::length), Kind::length));
+                mine.y.push_back(jominy::hardness_at(*heat, g.grain, p.distance));
+            }
+            c.series.push_back(mine);
+        }
+        save(*drawing, c.str());
+    }
     if (!heat) {
         return ok;
     }

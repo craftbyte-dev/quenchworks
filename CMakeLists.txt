@@ -40,6 +40,7 @@ add_library(quenchworks_core
   src/nitride.cpp
   src/profile.cpp
   src/quench.cpp
+  src/svg.cpp
   src/tempering.cpp
   src/text.cpp
   src/treat.cpp

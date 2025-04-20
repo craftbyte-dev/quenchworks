@@ -14,7 +14,7 @@ namespace {
 
 constexpr std::array<Command, 25> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
-     "GRADE [--analysis HEAT] [--to LEN] [--step LEN]",
+     "GRADE [--analysis HEAT] [--to LEN] [--step LEN] [--svg FILE]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
      "curve of its leanest chemistry at a fine grain and of its richest at a coarse one. With the\n"
      "--analysis of a heat, adds its own curve and names each element outside the grade, exiting "
@@ -168,7 +168,8 @@ constexpr std::array<Command, 25> commands{{
      "overheats.",
      induction_command},
     {"jominy", "the end quench hardenability curve",
-     "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json]",
+     "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json] "
+     "[--svg FILE]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "
      "the\n"
      "quenched end, 2.5 mm unless given, to --to, 50 mm unless given; in US units every 1/8 in to "

@@ -1,5 +1,7 @@
 #include "quenchworks/cli.hpp"
 
+#include <cstdio>
+#include <fstream>
 #include <sstream>
 
 #include <catch2/catch_test_macros.hpp>
@@ -493,4 +495,28 @@ TEST_CASE("induction hardening from the command line") {
     CHECK(run({"induction", "1045", "--case", "2mm", "--frequency", "fast"}).code ==
           qw::cli::usage);
     CHECK(run({"induction", "1045", "--case", "2mm", "--power", "50"}).code == qw::cli::usage);
+}
+
+TEST_CASE("Jominy curves and bands drawn as SVG") {
+    std::string path = "quenchworks-test-jominy.svg";
+    Ran r = run({"jominy", "4140", "--svg", path});
+    CHECK(r.code == qw::cli::ok);
+    std::ifstream in(path);
+    std::stringstream text;
+    text << in.rdbuf();
+    CHECK_THAT(text.str(), StartsWith("<svg "));
+    CHECK_THAT(text.str(), ContainsSubstring("Jominy curve of 4140"));
+    CHECK_THAT(text.str(), ContainsSubstring("half martensite"));
+    in.close();
+    Ran band =
+        run({"band", "4140", "--analysis", "0.41C 0.90Mn 0.25Si 1.0Cr 0.2Mo", "--svg", path});
+    CHECK(band.code == qw::cli::ok);
+    std::ifstream again(path);
+    std::stringstream drawn;
+    drawn << again.rdbuf();
+    CHECK_THAT(drawn.str(), ContainsSubstring("4140 hardenability band"));
+    CHECK_THAT(drawn.str(), ContainsSubstring(">heat</text>"));
+    again.close();
+    std::remove(path.c_str());
+    CHECK(run({"jominy", "4140", "--svg", "no/such/dir/x.svg"}).code == qw::cli::failed);
 }

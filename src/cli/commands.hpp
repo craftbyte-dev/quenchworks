@@ -42,6 +42,9 @@ struct Steel {
 /// documents are SI with temperatures in degrees Celsius, and each key names its unit.
 json::Value document(const std::string& kind);
 
+/// Writes a file as given, an InputError naming it if it cannot be written.
+void save(const std::string& path, const std::string& text);
+
 /// An analysis as a JSON object of element and percent, carbon always and the rest when present.
 json::Value analysis(const Composition& k);
 

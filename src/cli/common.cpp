@@ -1,3 +1,4 @@
+#include <fstream>
 #include <string>
 
 #include "commands.hpp"
@@ -22,6 +23,17 @@ json::Value analysis(const Composition& k) {
         }
     }
     return v;
+}
+
+void save(const std::string& path, const std::string& text) {
+    std::ofstream out(path, std::ios::binary);
+    if (!out) {
+        throw InputError("cannot write " + path);
+    }
+    out << text;
+    if (!out) {
+        throw InputError("cannot write all of " + path);
+    }
 }
 
 Steel load_steel(Args& args) {
