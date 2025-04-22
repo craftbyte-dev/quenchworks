@@ -5,6 +5,7 @@
 #include "quenchworks/cli.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/kinetics.hpp"
+#include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -28,6 +29,7 @@ std::string share(double f) {
 
 int ttt_command(Args& args, Streams& io) {
     double step = args.quantity("step", Kind::difference).value_or(25);
+    auto drawing = args.option("svg");
     Steel s = load_steel(args);
     if (!(step >= 5 && step <= 100)) {
         throw UsageError("--step runs from 5 to 100 degrees");
@@ -46,6 +48,46 @@ int ttt_command(Args& args, Streams& io) {
                seconds(r.finish[2])});
     }
     io.out << t.str() << "\nstarts at 1% and ends at 99% of what each reaction can make\n";
+    if (drawing) {
+        svg::Chart c;
+        c.title = "isothermal transformation of " + s.name;
+        c.x_label = "seconds held";
+        c.y_label = std::string("temperature, ") + units::unit_of(Kind::temperature);
+        c.log_x = true;
+        c.x_min = 0.1;
+        c.x_max = 1e6;
+        auto rows = kinetics::diagram(s.composition, s.grain, step / 5);
+        struct Curve {
+            const char* name;
+            int phase;
+            bool start;
+            const char* colour;
+        };
+        for (Curve cv : {Curve{"ferrite starts", 0, true, "#3d7a3d"},
+                         Curve{"pearlite starts", 1, true, "#1f6f8b"},
+                         Curve{"pearlite ends", 1, false, "#1f6f8b"},
+                         Curve{"bainite starts", 2, true, "#b0413e"},
+                         Curve{"bainite ends", 2, false, "#b0413e"}}) {
+            svg::Series line{cv.name, {}, {}, cv.colour, !cv.start};
+            for (const kinetics::Row& r : rows) {
+                double when = cv.start ? r.start[cv.phase] : r.finish[cv.phase];
+                if (std::isfinite(when) && when >= 0.1 && when <= 1e6) {
+                    line.x.push_back(when);
+                    line.y.push_back(units::express(r.celsius, units::unit_of(Kind::temperature),
+                                                    Kind::temperature));
+                }
+            }
+            if (!line.x.empty()) {
+                c.series.push_back(line);
+            }
+        }
+        c.levels.push_back(
+            {units::express(l.ms, units::unit_of(Kind::temperature), Kind::temperature), "Ms"});
+        c.y_min = units::express(std::max(l.ms - 50, 0.0), units::unit_of(Kind::temperature),
+                                 Kind::temperature);
+        c.y_max = units::express(l.ae3 + 20, units::unit_of(Kind::temperature), Kind::temperature);
+        save(*drawing, c.str());
+    }
     return ok;
 }
 

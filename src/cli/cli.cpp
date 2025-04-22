@@ -68,7 +68,7 @@ constexpr std::array<Command, 25> commands{{
      check_command},
     {"cool", "how a bar or plate cools in its quench",
      "--size LEN [--shape round|plate] [--quench MEDIUM] [--agitation HOW] [--bath TEMP] [--h "
-     "W/m2K] [--from TEMP]",
+     "W/m2K] [--from TEMP] [--svg FILE]",
      "Cools the section by finite volumes from --from, 850 C unless given, and gives at its "
      "surface,\n"
      "three quarters of the way out, half way and its centre: when it reaches 700 C, how fast it "
@@ -241,7 +241,7 @@ constexpr std::array<Command, 25> commands{{
      "none does.",
      temper_command},
     {"ttt", "the isothermal transformation diagram",
-     "(GRADE | --analysis TEXT) [--grain N] [--step DIFF]",
+     "(GRADE | --analysis TEXT) [--grain N] [--step DIFF] [--svg FILE]",
      "Lists, every --step degrees from Ae3 down to Ms, 25 unless given, the time held there for\n"
      "ferrite and pearlite to start and pearlite to end, and for bainite to start and end, by the\n"
      "model of Li, Niebuhr, Meekisho and Atteridge (1998).",

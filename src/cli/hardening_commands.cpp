@@ -244,6 +244,7 @@ cooling::Run cool_section(const Section& s, double end) {
 }
 
 int cool_command(Args& args, Streams& io) {
+    auto drawing = args.option("svg");
     Section s = load_section(args);
     args.finish(0, 0);
     double end = std::max(100.0, s.quench.bath + 20);
@@ -269,6 +270,28 @@ int cool_command(Args& args, Streams& io) {
                units::figure(cooling::equivalent_distance(rate), Kind::length)});
     }
     io.out << t.str();
+    if (drawing) {
+        svg::Chart c;
+        c.title = "a " + units::show(s.size, Kind::length) + " " +
+                  std::string(cooling::label(s.shape)) + " in " + s.described;
+        c.x_label = "seconds";
+        c.y_label = std::string("temperature, ") + units::unit_of(Kind::temperature);
+        const char* colours[] = {"#b0413e", "#d08c2f", "#1f6f8b"};
+        int i = 0;
+        for (auto [name, fraction] :
+             {std::pair{"surface", 1.0}, std::pair{"half way", 0.5}, std::pair{"centre", 0.0}}) {
+            std::size_t node = run.node_at(fraction);
+            svg::Series line{name, {}, {}, colours[i++]};
+            for (std::size_t m = 0; m < run.times.size(); ++m) {
+                line.x.push_back(run.times[m]);
+                line.y.push_back(units::express(
+                    run.temps[m][node], units::unit_of(Kind::temperature), Kind::temperature));
+            }
+            c.series.push_back(line);
+        }
+        c.x_min = 0;
+        save(*drawing, c.str());
+    }
     return ok;
 }
 

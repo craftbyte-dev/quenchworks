@@ -520,3 +520,26 @@ TEST_CASE("Jominy curves and bands drawn as SVG") {
     std::remove(path.c_str());
     CHECK(run({"jominy", "4140", "--svg", "no/such/dir/x.svg"}).code == qw::cli::failed);
 }
+
+TEST_CASE("cooling curves and the TTT diagram drawn as SVG") {
+    auto drawn = [](const std::vector<std::string>& words, const std::string& path) {
+        Ran r = run(words);
+        CHECK(r.code == qw::cli::ok);
+        std::ifstream in(path);
+        std::stringstream text;
+        text << in.rdbuf();
+        in.close();
+        std::remove(path.c_str());
+        return text.str();
+    };
+    std::string curves =
+        drawn({"cool", "--size", "50mm", "--quench", "water", "--svg", "quenchworks-test-cool.svg"},
+              "quenchworks-test-cool.svg");
+    CHECK_THAT(curves, ContainsSubstring(">centre</text>"));
+    CHECK_THAT(curves, ContainsSubstring("temperature, C"));
+    std::string ttt =
+        drawn({"ttt", "4140", "--svg", "quenchworks-test-ttt.svg"}, "quenchworks-test-ttt.svg");
+    CHECK_THAT(ttt, ContainsSubstring("isothermal transformation of 4140"));
+    CHECK_THAT(ttt, ContainsSubstring(">bainite starts</text>"));
+    CHECK_THAT(ttt, ContainsSubstring(">Ms</text>"));
+}
