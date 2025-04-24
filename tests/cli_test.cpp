@@ -1,5 +1,6 @@
 #include "quenchworks/cli.hpp"
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -38,6 +39,19 @@ TEST_CASE("no words shows the overview and is a usage error") {
         CHECK_THAT(r.err, ContainsSubstring("  " + name + " "));
     }
     CHECK(run({"help"}).code == qw::cli::ok);
+}
+
+TEST_CASE("the overview lists every command once, in its group") {
+    std::vector<std::string> listed = qw::cli::listed_commands();
+    std::vector<std::string> all = qw::cli::all_commands();
+    std::sort(listed.begin(), listed.end());
+    std::sort(all.begin(), all.end());
+    CHECK(listed == all);
+    CHECK(std::adjacent_find(listed.begin(), listed.end()) == listed.end());
+    Ran r = run({"help"});
+    CHECK_THAT(r.out, ContainsSubstring("\nthe steel:\n  grades "));
+    CHECK_THAT(r.out, ContainsSubstring("\nsurfaces:\n  carburize "));
+    CHECK_THAT(r.out, ContainsSubstring("\njobs:\n  check "));
 }
 
 TEST_CASE("the version and each command's help") {

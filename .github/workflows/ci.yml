@@ -140,6 +140,31 @@ jobs:
           $bin cycle 8620 --case 1mm
           $bin potential 8620 --dew-point 0C
           $bin potential --carbon 0.9
+          $bin ttt 4140
+          $bin ttt 4340 --svg out/4340-ttt.svg
+          $bin cct 1045
+          $bin cct 4340 --from 830C
+          $bin ttt 52100 --step 10
+          $bin harris --case 1.2mm --at 950C
+          $bin cycle 9310 --case 0.8mm --surface 0.75
+          $bin bar 4140 --size 50mm --quench oil --agitation good --method kinetics
+          $bin jominy 4140 --svg out/4140-jominy.svg
+          $bin band 8620 --svg out/8620-band.svg
+          $bin cool --size 40mm --quench polymer --svg out/40mm-polymer.svg
+          $bin grain 4140 --at 870C --for 2h
+          $bin grain 8620 --at 925C --for 8h --fine --json > out/8620-grain.json
+          $bin decarburize 1080 --at 870C --for 2h --atmosphere 0.7
+          $bin heatup --size 75mm --at 860C --length 1200mm --count 12
+          $bin tank --load 800kg --litres 9000
+          $bin tank --load 1t --rise 15K --quench polymer
+          $bin nitride 4140 --for 24h --kn 3
+          $bin nitride 135M --for 40h --dissociation 30 --at 510C
+          $bin induction 1045 --case 2mm
+          $bin induction 4140 --case 3mm --frequency 10kHz --coil 25mm
+          expect 3 $bin decarburize 1080 --at 870C --for 2h
+          expect 3 $bin nitride 1045 --for 24h --kn 3
+          expect 3 $bin grain 4140 --at 1100C --for 4h
+          expect 3 $bin tank --load 2t --litres 2000
           expect 3 $bin check examples/*.ini
           expect 1 $bin check examples/no-such-job.ini
           expect 2 $bin bar 4140
@@ -151,7 +176,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: documents
-          path: out/*.json
+          path: |
+            out/*.json
+            out/*.svg
 
   package:
     name: install and use the package

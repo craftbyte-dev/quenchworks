@@ -29,6 +29,10 @@ depth mm  quenched HRC  tempered HRC
 - **Tempering** by Hollomon and Jaffe's parameter, the hardness a temper leaves, the temper for a
   hardness, and warnings for the embrittlement ranges.
 - **Hardness conversions** between HRC, HV, HB, HRA and HRB by ASTM E140.
+- **Carburizing** by Tibbetts's diffusivity, with boost and diffuse planning and atmosphere
+  control, and **nitriding** and **induction hardening**.
+- **Transformation kinetics** by Li, Niebuhr, Meekisho and Atteridge, with Maynier's hardness.
+- **The furnace**: grain growth, decarburization, heat up and quench tank sizing.
 
 ## Commands
 
@@ -43,9 +47,16 @@ depth mm  quenched HRC  tempered HRC
 | `retained` | martensite and retained austenite after a quench and a cold treatment |
 | `temper` | the hardness a temper leaves, or the temper for a hardness |
 | `hardness` | a reading on every scale |
+| `ttt`, `cct` | transformation diagrams, and the phases and hardness at steady rates |
+| `carburize`, `cycle`, `harris` | a carburized case, a boost and diffuse plan, Harris's rule |
+| `potential` | an atmosphere's carbon potential from its dew point, CO2 or probe |
+| `nitride`, `induction` | a nitrided case, and induction hardening |
+| `heatup`, `tank` | furnace heat up, and quench tank sizing |
+| `grain`, `decarburize` | austenite grain growth, and decarburization and scale |
 | `check` | a whole job file worked through, exiting 3 when anything falls short |
 
 Every command takes `--help`, and most take `--json` and `--us` for Fahrenheit and inches.
+The charts are drawn with `--svg FILE`.
 
 ## Job files
 

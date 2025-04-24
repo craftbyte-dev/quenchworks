@@ -257,15 +257,38 @@ const Command* find(std::string_view name) {
     return nullptr;
 }
 
+// the commands as the overview lists them, by what a heat treater is doing
+struct Group {
+    std::string_view title;
+    std::array<std::string_view, 6> names;
+};
+
+constexpr std::array<Group, 6> groups{{
+    {"the steel", {"grades", "grade", "critical", "hardenability", "jominy", "band"}},
+    {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct"}},
+    {"tempering and hardness", {"temper", "hardness", "", "", "", ""}},
+    {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction"}},
+    {"the furnace", {"heatup", "tank", "grain", "decarburize", "", ""}},
+    {"jobs", {"check", "", "", "", "", ""}},
+}};
+
 void overview(std::ostream& out) {
     out << "usage: quenchworks COMMAND [OPTIONS]\n\n"
-        << "Heat treatment planning for steels.\n\ncommands:\n";
+        << "Heat treatment planning for steels.\n";
     std::size_t width = 0;
     for (const Command& c : commands) {
         width = std::max(width, c.name.size());
     }
-    for (const Command& c : commands) {
-        out << "  " << c.name << std::string(width - c.name.size() + 2, ' ') << c.summary << "\n";
+    for (const Group& g : groups) {
+        out << "\n" << g.title << ":\n";
+        for (std::string_view name : g.names) {
+            if (name.empty()) {
+                continue;
+            }
+            const Command* c = find(name);
+            out << "  " << name << std::string(width - name.size() + 2, ' ')
+                << (c ? c->summary : std::string_view("")) << "\n";
+        }
     }
     out << "\nquenchworks help COMMAND shows what a command does. --us shows F and inches.\n";
 }
@@ -279,7 +302,15 @@ void help(const Command& c, std::ostream& out) {
 }  // namespace
 
 std::vector<std::string> listed_commands() {
-    return all_commands();
+    std::vector<std::string> out;
+    for (const Group& g : groups) {
+        for (std::string_view name : g.names) {
+            if (!name.empty()) {
+                out.emplace_back(name);
+            }
+        }
+    }
+    return out;
 }
 
 std::vector<std::string> all_commands() {
