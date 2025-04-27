@@ -557,3 +557,20 @@ TEST_CASE("cooling curves and the TTT diagram drawn as SVG") {
     CHECK_THAT(ttt, ContainsSubstring(">bainite starts</text>"));
     CHECK_THAT(ttt, ContainsSubstring(">Ms</text>"));
 }
+
+TEST_CASE("the cheapest grade for a section") {
+    Ran r =
+        run({"select", "--size", "50mm", "--core", "35", "--quench", "oil", "--agitation", "good"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("a 50.0 mm round bar in oil, good, at 60 C, the centre at least "
+                                 "35.0 HRC as quenched"));
+    CHECK_THAT(r.out, ContainsSubstring("is the cheapest whose every heat makes it"));
+    Ran none = run({"select", "--size", "150mm", "--core", "60"});
+    CHECK(none.code == qw::cli::findings);
+    CHECK_THAT(none.out, ContainsSubstring("no grade brings even its leanest heat's centre"));
+    Ran carb = run({"select", "--size", "25mm", "--core", "30", "--uses", "carb"});
+    CHECK_THAT(carb.out, ContainsSubstring("8620"));
+    CHECK(run({"select", "--size", "50mm"}).code == qw::cli::usage);
+    CHECK(run({"select", "--size", "50mm", "--core", "30", "--uses", "cast"}).code ==
+          qw::cli::usage);
+}

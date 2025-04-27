@@ -26,6 +26,8 @@ struct Grade {
     std::string_view high;
     /// The ASTM grain size a fine grained heat of it is made to.
     double grain;
+    /// What bar of it costs against plain 1018, from mill price lists.
+    double price;
 
     Composition minimum() const;
     Composition maximum() const;

@@ -11,6 +11,7 @@
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/quench.hpp"
+#include "quenchworks/select.hpp"
 #include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -402,6 +403,51 @@ int retained_command(Args& args, Streams& io) {
                << " would bring it to a tenth, or temper it twice to turn it\n";
         return findings;
     }
+    return ok;
+}
+
+int select_command(Args& args, Streams& io) {
+    auto core = args.number("core");
+    std::string uses_word = text::lower(args.option("uses").value_or("through,spring"));
+    Section sec = load_section(args);
+    args.finish(0, 0);
+    if (!core) {
+        throw UsageError("give the --core hardness wanted as quenched, in HRC");
+    }
+    std::vector<Use> uses;
+    for (const std::string& w : text::split(uses_word, ',')) {
+        bool found = false;
+        for (int i = 0; i < 7; ++i) {
+            auto u = static_cast<Use>(i);
+            if (std::string(label(u)).rfind(w, 0) == 0) {
+                uses.push_back(u);
+                found = true;
+            }
+        }
+        if (!found) {
+            throw UsageError("no use " + w +
+                             "; try through, carburizing, nitriding, spring, "
+                             "bearing, tool or stainless");
+        }
+    }
+    cooling::Run run = cool_section(sec, std::max(100.0, sec.quench.bath + 20));
+    std::vector<Candidate> list = candidates(run, *core, uses);
+    io.out << "a " << units::show(sec.size, Kind::length) << " " << cooling::label(sec.shape)
+           << (sec.shape == cooling::Shape::round ? " bar" : "") << " in " << sec.described
+           << ", the centre at least " << text::fixed(*core, 1) << " HRC as quenched\n\n";
+    text::Table t({"grade", "price", "surface HRC", "centre HRC", "leanest centre", "meets"});
+    for (const Candidate& c : list) {
+        t.row({std::string(c.grade->name), text::fixed(c.grade->price, 2), hrc(c.surface),
+               hrc(c.centre), hrc(c.lean_centre), c.meets ? "yes" : ""});
+    }
+    io.out << t.str() << "\n";
+    const Candidate* pick = cheapest(list);
+    if (!pick) {
+        io.out << "no grade brings even its leanest heat's centre to " << text::fixed(*core, 1)
+               << " HRC; quench faster or take a smaller section\n";
+        return findings;
+    }
+    io.out << pick->grade->name << " is the cheapest whose every heat makes it\n";
     return ok;
 }
 

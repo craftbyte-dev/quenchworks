@@ -78,3 +78,14 @@ TEST_CASE("an unknown grade is refused with the nearest one") {
         CHECK_THAT(e.what(), ContainsSubstring("see quenchworks grades"));
     }
 }
+
+TEST_CASE("prices run from plain carbon steel to tool steel") {
+    CHECK(qw::grade("1018").price == 1.0);
+    for (const qw::Grade& g : qw::grades()) {
+        INFO(g.name);
+        CHECK(g.price >= 1.0);
+        CHECK(g.price <= 10);
+    }
+    CHECK(qw::grade("4340").price > qw::grade("4140").price);
+    CHECK(qw::grade("D2").price > qw::grade("O1").price);
+}
