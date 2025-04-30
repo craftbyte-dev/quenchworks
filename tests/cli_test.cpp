@@ -574,3 +574,16 @@ TEST_CASE("the cheapest grade for a section") {
     CHECK(run({"select", "--size", "50mm", "--core", "30", "--uses", "cast"}).code ==
           qw::cli::usage);
 }
+
+TEST_CASE("grades side by side") {
+    Ran r = run({"compare", "4140", "4340", "8620"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("                   4140               4340"));
+    CHECK_THAT(r.out, ContainsSubstring("ideal diameter mm"));
+    CHECK_THAT(r.out, ContainsSubstring("2 h at 550 C HRC"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "use                through hardening  through hardening  carburizing"));
+    CHECK(run({"compare", "4140"}).code == qw::cli::usage);
+    CHECK(run({"compare", "4140", "AISI 4140"}).code == qw::cli::usage);
+    CHECK(run({"compare", "4140", "4104"}).code == qw::cli::failed);
+}

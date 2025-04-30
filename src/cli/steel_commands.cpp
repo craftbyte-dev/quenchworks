@@ -6,6 +6,9 @@
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/hardenability.hpp"
+#include "quenchworks/hardness.hpp"
+#include "quenchworks/jominy.hpp"
+#include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -156,6 +159,71 @@ int hardenability_command(Args& args, Streams& io) {
     for (const std::string& n : h.notes) {
         io.out << "note: " << n << "\n";
     }
+    return ok;
+}
+
+int compare_command(Args& args, Streams& io) {
+    std::vector<std::string> words = args.finish(2, 6);
+    std::vector<const Grade*> chosen;
+    for (const std::string& w : words) {
+        const Grade& g = grade(w);
+        for (const Grade* earlier : chosen) {
+            if (earlier == &g) {
+                throw UsageError(std::string(g.name) + " is named twice");
+            }
+        }
+        chosen.push_back(&g);
+    }
+    std::vector<std::string> head{""};
+    for (const Grade* g : chosen) {
+        head.emplace_back(g->name);
+    }
+    text::Table t(head);
+    auto row = [&](const std::string& name, auto value) {
+        std::vector<std::string> cells{name};
+        for (const Grade* g : chosen) {
+            cells.push_back(value(*g));
+        }
+        t.row(cells);
+    };
+    auto element = [&](Element e) {
+        row(std::string(symbol(e)) + " %",
+            [e](const Grade& g) { return text::fixed(g.nominal()[e], 2); });
+    };
+    row("use", [](const Grade& g) { return std::string(label(g.use)); });
+    for (Element e :
+         {Element::C, Element::Mn, Element::Si, Element::Ni, Element::Cr, Element::Mo}) {
+        element(e);
+    }
+    std::string unit = units::unit_of(Kind::temperature);
+    row("Ac1 " + unit,
+        [](const Grade& g) { return units::figure(critical(g.nominal()).ac1, Kind::temperature); });
+    row("Ac3 or Acm " + unit, [](const Grade& g) {
+        Critical c = critical(g.nominal());
+        return units::figure(c.hypereutectoid ? c.acm : c.ac3, Kind::temperature);
+    });
+    row("Ms " + unit,
+        [](const Grade& g) { return units::figure(critical(g.nominal()).ms, Kind::temperature); });
+    row("harden from " + unit, [](const Grade& g) {
+        return units::figure(critical(g.nominal()).austenitize_low(), Kind::temperature);
+    });
+    row("ideal diameter " + std::string(units::unit_of(Kind::length)), [](const Grade& g) {
+        return units::figure(ideal_diameter(g.nominal(), g.grain).di, Kind::length);
+    });
+    row("Jominy 10 mm HRC", [](const Grade& g) {
+        double v = jominy::hardness_at(g.nominal(), g.grain, 0.010);
+        return v < 20 ? std::string("<20") : text::fixed(v, 1);
+    });
+    row("2 h at 550 C HRC", [](const Grade& g) {
+        Composition k = g.nominal();
+        double full = hardness::to_vickers(
+            {std::min(jominy::martensite_hrc(k.carbon()), 68.0), hardness::Scale::hrc});
+        double hv = tempering::tempered(k, full, tempering::parameter(550, 7200));
+        auto v = hardness::from_vickers(hv, hardness::Scale::hrc);
+        return v ? text::fixed(*v, 1) : std::string("<20");
+    });
+    row("price", [](const Grade& g) { return text::fixed(g.price, 2); });
+    io.out << t.str();
     return ok;
 }
 

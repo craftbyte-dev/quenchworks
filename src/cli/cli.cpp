@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 26> commands{{
+constexpr std::array<Command, 27> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN] [--svg FILE]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -66,6 +66,12 @@ constexpr std::array<Command, 26> commands{{
      "hardness outside what the job asks. Exits 3 when anything is found. Given several jobs,\n"
      "gives a line for each and then every finding.",
      check_command},
+    {"compare", "grades side by side", "GRADE GRADE [GRADE ...]",
+     "Sets two to six grades side by side: their use and main elements, Ac1, Ac3 or Acm, Ms, the\n"
+     "temperature each is hardened from, the ideal critical diameter, the hardness 10 mm along a "
+     "Jominy\n"
+     "bar, the hardness two hours at 550 C leaves on full martensite, and the price against 1018.",
+     compare_command},
     {"cool", "how a bar or plate cools in its quench",
      "--size LEN [--shape round|plate] [--quench MEDIUM] [--agitation HOW] [--bath TEMP] [--h "
      "W/m2K] [--from TEMP] [--svg FILE]",
@@ -271,16 +277,17 @@ const Command* find(std::string_view name) {
 // the commands as the overview lists them, by what a heat treater is doing
 struct Group {
     std::string_view title;
-    std::array<std::string_view, 7> names;
+    std::array<std::string_view, 8> names;
 };
 
 constexpr std::array<Group, 6> groups{{
-    {"the steel", {"grades", "grade", "critical", "hardenability", "jominy", "band", "select"}},
-    {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", ""}},
-    {"tempering and hardness", {"temper", "hardness", "", "", "", "", ""}},
-    {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", ""}},
-    {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", ""}},
-    {"jobs", {"check", "", "", "", "", "", ""}},
+    {"the steel",
+     {"grades", "grade", "compare", "critical", "hardenability", "jominy", "band", "select"}},
+    {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "", ""}},
+    {"tempering and hardness", {"temper", "hardness", "", "", "", "", "", ""}},
+    {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
+    {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", "", ""}},
+    {"jobs", {"check", "", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

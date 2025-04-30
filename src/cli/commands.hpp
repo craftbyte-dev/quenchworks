@@ -83,6 +83,7 @@ int bar_command(Args& args, Streams& io);
 int carburize_command(Args& args, Streams& io);
 int cct_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);
+int compare_command(Args& args, Streams& io);
 int cool_command(Args& args, Streams& io);
 int critical_command(Args& args, Streams& io);
 int cycle_command(Args& args, Streams& io);
