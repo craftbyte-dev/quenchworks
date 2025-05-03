@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 27> commands{{
+constexpr std::array<Command, 28> commands{{
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN] [--svg FILE]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -217,6 +217,14 @@ constexpr std::array<Command, 27> commands{{
      "with k the conductivity of austenite, 25 W/mK, and the temperature each bath is usually held "
      "at.",
      quenchants_command},
+    {"report", "a job written up in Markdown", "JOB [--out FILE]",
+     "Works the job through as check does and writes it up in Markdown: the steel, its analysis "
+     "and\n"
+     "critical temperatures, the steps in order, the hardness through the part as quenched and\n"
+     "finished, the case when it is carburized, and the findings. Writes it to --out, or prints "
+     "it.\n"
+     "Exits 3 when anything is found.",
+     report_command},
     {"retained", "the martensite a quench makes and the austenite it leaves",
      "(GRADE | --analysis TEXT) [--austenitize TEMP] [--quench-to TEMP] [--cold TEMP]",
      "Works out the carbon dissolved at --austenitize, the lowest hardening temperature unless "
@@ -287,7 +295,7 @@ constexpr std::array<Group, 6> groups{{
     {"tempering and hardness", {"temper", "hardness", "", "", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", "", ""}},
-    {"jobs", {"check", "", "", "", "", "", "", ""}},
+    {"jobs", {"check", "report", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

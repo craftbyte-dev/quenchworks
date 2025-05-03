@@ -4,6 +4,7 @@
 #include "quenchworks/cli.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/job.hpp"
+#include "quenchworks/report.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/treat.hpp"
 #include "quenchworks/units.hpp"
@@ -170,6 +171,21 @@ int check_command(Args& args, Streams& io) {
         io.out << "- " << f << "\n";
     }
     return findings;
+}
+
+int report_command(Args& args, Streams& io) {
+    auto path = args.option("out");
+    std::vector<std::string> words = args.finish(1, 1);
+    Job job = load_job(words[0]);
+    Treated t = treat(job);
+    std::string text = report(job, t);
+    if (path) {
+        save(*path, text);
+        io.out << "wrote " << *path << "\n";
+    } else {
+        io.out << text;
+    }
+    return t.findings.empty() ? ok : findings;
 }
 
 }  // namespace qw::cli

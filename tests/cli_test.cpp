@@ -587,3 +587,22 @@ TEST_CASE("grades side by side") {
     CHECK(run({"compare", "4140", "AISI 4140"}).code == qw::cli::usage);
     CHECK(run({"compare", "4140", "4104"}).code == qw::cli::failed);
 }
+
+TEST_CASE("a job written up from the command line") {
+    std::string shafts = std::string(QUENCHWORKS_EXAMPLES) + "/pinion-shafts.ini";
+    Ran r = run({"report", shafts});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("# pinion shafts, order 4471"));
+    std::string path = "quenchworks-test-report.md";
+    Ran saved = run({"report", shafts, "--out", path});
+    CHECK(saved.out == "wrote " + path + "\n");
+    std::ifstream in(path);
+    std::stringstream text;
+    text << in.rdbuf();
+    in.close();
+    std::remove(path.c_str());
+    CHECK(text.str() == r.out);
+    std::string axle = std::string(QUENCHWORKS_EXAMPLES) + "/trailer-axle.ini";
+    CHECK(run({"report", axle}).code == qw::cli::findings);
+    CHECK(run({"report"}).code == qw::cli::usage);
+}
