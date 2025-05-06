@@ -17,6 +17,7 @@ add_executable(quenchworks_tests
   composition_test.cpp
   cooling_test.cpp
   critical_test.cpp
+  distortion_test.cpp
   examples_test.cpp
   furnace_test.cpp
   grades_test.cpp

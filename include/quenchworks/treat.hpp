@@ -7,6 +7,7 @@
 #include "quenchworks/carburize.hpp"
 #include "quenchworks/cooling.hpp"
 #include "quenchworks/critical.hpp"
+#include "quenchworks/distortion.hpp"
 #include "quenchworks/job.hpp"
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/profile.hpp"
@@ -34,6 +35,10 @@ struct Treated {
     std::optional<carburize::CaseHardness> case_quenched;
     std::vector<double> case_tempered;
     double effective_case = 0;
+    /// The risk the quench cracks the part.
+    distortion::Cracking cracking;
+    /// How much the part grows in each dimension through the job, as a share.
+    double growth = 0;
     /// What falls short of the job's requirements or wants care, each a plain sentence.
     std::vector<std::string> findings;
 

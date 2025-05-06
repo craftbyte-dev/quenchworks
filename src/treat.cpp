@@ -4,7 +4,9 @@
 
 #include "quenchworks/error.hpp"
 #include "quenchworks/grain.hpp"
+#include "quenchworks/hardenability.hpp"
 #include "quenchworks/hardness.hpp"
+#include "quenchworks/jominy.hpp"
 #include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -164,6 +166,29 @@ Treated treat(const Job& job) {
                       "% of the austenite is left after the quench; a cold treatment or a "
                       "second temper would turn it");
     }
+    t.cracking = distortion::cracking(job.composition, job.quench.severity(), t.martensite.ms,
+                                      ideal_diameter(job.composition, t.grain).di, job.size);
+    if (t.cracking.risk == distortion::Risk::high) {
+        out.push_back("the quench risks cracking the part: " + t.cracking.reason +
+                      "; a slower quench or a martemper is safer");
+    }
+    // the share of the section that hardened, from where its hardness stands between annealed
+    // and martensite, sets how much of it grows
+    double full = hardness::to_vickers(
+        {std::clamp(jominy::martensite_hrc(job.composition.carbon()), 20.0, 68.0),
+         hardness::Scale::hrc});
+    double soft = tempering::annealed(job.composition);
+    double hardened = 0;
+    for (const ProfilePoint& p : t.quenched.points) {
+        double hv = p.hrc >= 20
+                        ? hardness::to_vickers({std::min(p.hrc, 68.0), hardness::Scale::hrc})
+                        : soft;
+        hardened += std::clamp((hv - soft) / std::max(full - soft, 1.0), 0.0, 1.0);
+    }
+    hardened /= static_cast<double>(t.quenched.points.size());
+    double kept =
+        (job.cold ? t.martensite.retained_after_cold() : t.martensite.retained()) * hardened;
+    t.growth = distortion::growth(job.composition.carbon(), hardened - kept, kept, t.parameter);
     if (job.surface && !job.surface->met(t.surface())) {
         out.push_back("the surface comes to " + hrc_or_hv(t.surface(), job.surface->scale) +
                       ", outside the " + job.surface->str() + " asked");

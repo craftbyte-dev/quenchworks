@@ -113,6 +113,8 @@ int check_command(Args& args, Streams& io) {
         v.put("retained_austenite",
               job.cold ? t.martensite.retained_after_cold() : t.martensite.retained());
         v.put("parameter", t.parameter);
+        v.put("cracking_risk", std::string(distortion::label(t.cracking.risk)));
+        v.put("growth", t.growth);
         json::Value points = json::Value::array();
         for (std::size_t i = 0; i < t.tempered.size(); ++i) {
             json::Value p = json::Value::object();
@@ -162,6 +164,10 @@ int check_command(Args& args, Streams& io) {
     io.out << "grain ASTM " << text::fixed(t.grain, 1) << " at the quench; Ms "
            << units::show(t.martensite.ms, Kind::temperature) << "; "
            << text::fixed(100 * retained, 0) << "% austenite retained\n";
+    io.out << "quench cracking risk " << distortion::label(t.cracking.risk) << "; grows "
+           << text::fixed(100 * t.growth, 3) << "%, "
+           << text::fixed(units::express(t.growth * job.size, "mm", Kind::length) * 1000, 0)
+           << " um on its " << units::show(job.size, Kind::length) << "\n";
     if (t.findings.empty()) {
         io.out << "nothing found\n";
         return ok;

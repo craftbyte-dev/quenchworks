@@ -142,3 +142,19 @@ TEST_CASE("the grain grows through the carburize and the austenitize") {
     // a coarser grain hardens deeper
     CHECK(coarse.quenched.centre() > graded.quenched.centre());
 }
+
+TEST_CASE("a water quench of a rich steel risks cracking it, and parts grow") {
+    std::string brine =
+        "[steel]\ngrade = 4340\n[part]\nsize = 40 mm\n[austenitize]\ntemperature "
+        "= 830 C\n[quench]\nmedium = brine\n[temper]\ntemperature = 540 C\n";
+    qw::Treated t = qw::treat(qw::read_job(brine));
+    CHECK(t.cracking.risk == qw::distortion::Risk::high);
+    CHECK(has(t.findings, "the quench risks cracking the part"));
+    std::string oil =
+        "[steel]\ngrade = 4140\n[part]\nsize = 25 mm\n[austenitize]\ntemperature = "
+        "845 C\n[quench]\nmedium = oil\nagitation = good\n";
+    qw::Treated q = qw::treat(qw::read_job(oil));
+    CHECK(q.growth > 0.0005);
+    qw::Treated tempered = qw::treat(qw::read_job(oil + "[temper]\ntemperature = 600 C\n"));
+    CHECK(tempered.growth < q.growth);
+}
