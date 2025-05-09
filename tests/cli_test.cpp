@@ -272,7 +272,13 @@ TEST_CASE("tempering a grade, and the temper for a hardness") {
     CHECK(harder.code == qw::cli::findings);
     CHECK_THAT(harder.out, ContainsSubstring("no harder as quenched"));
     Ran tool = run({"temper", "H13", "--at", "560C"});
-    CHECK_THAT(tool.out, ContainsSubstring("go by its maker's tempering curve"));
+    CHECK_THAT(tool.out, StartsWith("H13 from 53.0 HRC as quenched"));
+    CHECK_THAT(tool.out, ContainsSubstring("read off the tempering curve H13's makers publish"));
+    Ran d2 = run({"temper", "D2", "--hardness", "58"});
+    CHECK_THAT(d2.out, ContainsSubstring("temper twice for 2.0 h at 510 C for 58.0 HRC"));
+    CHECK(run({"temper", "D2", "--hardness", "64"}).code == qw::cli::findings);
+    Ran grade_d2 = run({"grade", "D2"});
+    CHECK_THAT(grade_d2.out, ContainsSubstring("harden from 980 C to 1025 C and quench in air"));
     Ran brittle = run({"temper", "4340", "--at", "315C"});
     CHECK(brittle.code == qw::cli::findings);
     CHECK_THAT(brittle.out, ContainsSubstring("tempered martensite turns brittle"));

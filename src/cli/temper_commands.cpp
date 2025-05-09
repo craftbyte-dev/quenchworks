@@ -8,6 +8,7 @@
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/toolsteel.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw::cli {
@@ -32,15 +33,25 @@ int temper_command(Args& args, Streams& io) {
     if (at.has_value() == wanted.has_value()) {
         throw UsageError("give the temperature --at, or the --hardness wanted");
     }
-    double q_hrc = from.value_or(jominy::martensite_hrc(s.composition.carbon()));
+    const Grade* named = find_grade(s.name);
+    auto known = named ? toolsteel::find(named->name) : std::nullopt;
+    double q_hrc =
+        from.value_or(known ? known->quenched : jominy::martensite_hrc(s.composition.carbon()));
     double quenched = hardness::to_vickers({q_hrc, hardness::Scale::hrc});
     io.out << s.name << " from " << text::fixed(q_hrc, 1) << " HRC as quenched\n\n";
     const Grade* g = find_grade(s.name);
-    bool tool = g && g->use == Use::tool;
+    std::optional<toolsteel::Data> data;
+    if (g) {
+        data = toolsteel::find(g->name);
+    }
+    bool tool = g && g->use == Use::tool && !data;
     if (at) {
         std::vector<tempering::Step> steps(static_cast<std::size_t>(times), {*at, seconds});
         double p = tempering::combined(steps);
         double hv = tempering::tempered(s.composition, quenched, p);
+        if (data) {
+            hv = hardness::to_vickers({toolsteel::tempered(*data, p), hardness::Scale::hrc});
+        }
         io.out << (times > 1 ? std::to_string(times) + " tempers of " : "")
                << units::duration(seconds) << " at " << units::show(*at, Kind::temperature)
                << ": parameter " << text::fixed(p, 0) << "\n";
@@ -54,6 +65,16 @@ int temper_command(Args& args, Streams& io) {
                    units::duration(tempering::time_for(p, other))});
         }
         io.out << t.str();
+    } else if (data) {
+        auto c = toolsteel::temperature_for(*data, *wanted);
+        if (!c) {
+            io.out << "no temper on " << data->grade << "'s curve brings it to "
+                   << text::fixed(*wanted, 1) << " HRC\n";
+            return findings;
+        }
+        io.out << "temper twice for 2.0 h at " << units::show(*c, Kind::temperature) << " for "
+               << text::fixed(*wanted, 1)
+               << " HRC, the hottest temper on the curve that leaves it that hard\n";
     } else {
         double hv = hardness::to_vickers({*wanted, hardness::Scale::hrc});
         auto p = tempering::parameter_for(s.composition, quenched, hv);
@@ -85,6 +106,9 @@ int temper_command(Args& args, Streams& io) {
     if (tool) {
         io.out << "\na tool steel hardens again as it tempers; the low alloy model does not hold "
                   "for it, so go by its maker's tempering curve\n";
+    }
+    if (data) {
+        io.out << "\nread off the tempering curve " << data->grade << "'s makers publish\n";
     }
     return ok;
 }

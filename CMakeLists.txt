@@ -46,6 +46,7 @@ add_library(quenchworks_core
   src/svg.cpp
   src/tempering.cpp
   src/text.cpp
+  src/toolsteel.cpp
   src/treat.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)

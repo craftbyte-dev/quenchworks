@@ -10,6 +10,7 @@
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/toolsteel.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw::cli {
@@ -83,8 +84,14 @@ int grade_command(Args& args, Streams& io) {
     io.out << t.str() << "\n";
     Critical c = critical(mid);
     print_critical(c, io.out);
-    io.out << "\nharden from " << temp(c.austenitize_low()) << " to " << temp(c.austenitize_high())
-           << "\n";
+    if (auto data = toolsteel::find(g.name)) {
+        io.out << "\nharden from " << temp(data->low) << " to " << temp(data->high)
+               << " and quench in " << data->quench << ", by its makers' data, to "
+               << text::fixed(data->quenched, 0) << " HRC\n";
+    } else {
+        io.out << "\nharden from " << temp(c.austenitize_low()) << " to "
+               << temp(c.austenitize_high()) << "\n";
+    }
     Hardenability h = ideal_diameter(mid, g.grain);
     io.out << "ideal critical diameter " << units::show(h.di, Kind::length) << " at ASTM grain "
            << text::fixed(g.grain, 0) << "\n";
