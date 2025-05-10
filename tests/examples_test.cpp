@@ -22,11 +22,9 @@ std::string example(const std::string& name) {
 
 TEST_CASE("every example job reads and works through as it says") {
     // the axle is there to show a job that falls short; the rest are sound
-    const std::map<std::string, bool> sound{{"bearing-races.ini", true},
-                                            {"leaf-spring.ini", true},
-                                            {"pinion-shafts.ini", true},
-                                            {"ring-gear.ini", true},
-                                            {"trailer-axle.ini", false}};
+    const std::map<std::string, bool> sound{
+        {"bearing-races.ini", true}, {"blanking-die.ini", true}, {"leaf-spring.ini", true},
+        {"pinion-shafts.ini", true}, {"ring-gear.ini", true},    {"trailer-axle.ini", false}};
     std::size_t seen = 0;
     for (const auto& entry : fs::directory_iterator(QUENCHWORKS_EXAMPLES)) {
         if (entry.path().extension() != ".ini") {

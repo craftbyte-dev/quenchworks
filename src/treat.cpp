@@ -1,6 +1,8 @@
 #include "quenchworks/treat.hpp"
 
 #include <algorithm>
+#include <optional>
+#include <string_view>
 
 #include "quenchworks/error.hpp"
 #include "quenchworks/grain.hpp"
@@ -9,6 +11,7 @@
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/toolsteel.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw {
@@ -26,6 +29,20 @@ std::string hrc_or_hv(double hv, hardness::Scale scale) {
         return text::fixed(hv, 0) + " HV";
     }
     return hardness::str(*v, scale);
+}
+
+// a tool steel is austenitized where its makers say, not where its critical temperatures put it
+void check_tool_austenitize(const Job& job, const toolsteel::Data& d,
+                            std::vector<std::string>& out) {
+    if (job.austenitize < d.low - 10) {
+        out.push_back("the austenitize at " + temp(job.austenitize) + " is under the " +
+                      temp(d.low) + " to " + temp(d.high) + " " + std::string(d.grade) +
+                      " is hardened from; too few carbides dissolve");
+    } else if (job.austenitize > d.high + 15) {
+        out.push_back("the austenitize at " + temp(job.austenitize) + " is over the " +
+                      temp(d.low) + " to " + temp(d.high) + " " + std::string(d.grade) +
+                      " is hardened from; it keeps austenite and the grain grows");
+    }
 }
 
 void check_austenitize(const Job& job, const Critical& c, std::vector<std::string>& out) {
@@ -103,7 +120,15 @@ Treated treat(const Job& job) {
     Treated t{};
     t.critical = critical(job.composition);
     std::vector<std::string>& out = t.findings;
-    check_austenitize(job, t.critical, out);
+    std::optional<toolsteel::Data> tool;
+    if (!job.grade.empty()) {
+        tool = toolsteel::find(job.grade);
+    }
+    if (tool) {
+        check_tool_austenitize(job, *tool, out);
+    } else {
+        check_austenitize(job, t.critical, out);
+    }
     if (job.quench.bath > job.quench.medium->hottest) {
         out.push_back("a " + std::string(job.quench.medium->name) + " bath at " +
                       temp(job.quench.bath) + " is over the " + temp(job.quench.medium->hottest) +
@@ -123,6 +148,10 @@ Treated treat(const Job& job) {
         holds.push_back({c.celsius, c.seconds});
     }
     holds.push_back({job.austenitize, job.soak});
+    if (tool && job.austenitize <= tool->high + 15) {
+        // undissolved carbide pins a tool steel's grain through its own hardening range
+        holds.clear();
+    }
     t.grain = grain::astm(grain::grow(practice, grain::diameter(job.grain), holds));
     if (t.grain < 5 && t.grain < job.grain - 0.5) {
         out.push_back("the grain grows to ASTM " + text::fixed(t.grain, 1) +
@@ -132,9 +161,27 @@ Treated treat(const Job& job) {
         job.shape, job.size, [q = job.quench](double surface) { return q.h_at(surface); },
         job.austenitize, job.quench.bath, end);
     t.quenched = as_quenched(job.composition, t.grain, t.run);
+    if (tool) {
+        // an air hardening tool steel hardens through any section a die is made of; the rest
+        // follow their Jominy curve but never pass the hardness their makers give
+        bool air = std::string_view(tool->quench).substr(0, 3) == "air";
+        for (ProfilePoint& p : t.quenched.points) {
+            p.hrc = air && job.size <= 0.1 ? tool->quenched : std::min(p.hrc, tool->quenched);
+        }
+    }
     double settled = martensite::settles_at(job.quench.bath);
     double cold = job.cold.value_or(settled);
-    t.martensite = martensite::transform(job.composition, job.austenitize, settled, cold);
+    if (tool) {
+        // most of a tool steel's carbon and chromium stay in carbide, so the austenite that
+        // turns to martensite holds no more than 0.6% carbon and 5% chromium
+        Composition matrix = job.composition;
+        matrix.set(Element::C, std::min(matrix.carbon(), 0.6));
+        matrix.set(Element::Cr, std::min(matrix[Element::Cr], 5.0));
+        double from = std::max(job.austenitize, critical(matrix).ac3 + 10);
+        t.martensite = martensite::transform(matrix, from, settled, cold);
+    } else {
+        t.martensite = martensite::transform(job.composition, job.austenitize, settled, cold);
+    }
 
     std::vector<tempering::Step> steps;
     for (const Temper& tp : job.tempers) {
@@ -145,6 +192,14 @@ Treated treat(const Job& job) {
         double hv = p.hrc >= 20
                         ? hardness::to_vickers({std::min(p.hrc, 68.0), hardness::Scale::hrc})
                         : hardness::to_vickers({20, hardness::Scale::hrc}) * p.hrc / 20;
+        if (tool && !steps.empty()) {
+            // what the curve gives, less what the point fell short of full hardness by
+            double hrc = toolsteel::tempered(*tool, t.parameter) - (tool->quenched - p.hrc);
+            hv = hrc >= 20 ? hardness::to_vickers({std::min(hrc, 68.0), hardness::Scale::hrc})
+                           : hardness::to_vickers({20, hardness::Scale::hrc}) * hrc / 20;
+            t.tempered.push_back(hv);
+            continue;
+        }
         t.tempered.push_back(steps.empty() ? hv
                                            : tempering::tempered(job.composition, hv, t.parameter));
     }
@@ -161,7 +216,9 @@ Treated treat(const Job& job) {
                       "% carbon is brittle as quenched and should be tempered at once");
     }
     double retained = job.cold ? t.martensite.retained_after_cold() : t.martensite.retained();
-    if (retained > 0.15 && steps.size() < 2) {
+    // a tool steel's carbon is mostly in carbide, so its bulk analysis says nothing of the
+    // austenite it keeps
+    if (!tool && retained > 0.15 && steps.size() < 2) {
         out.push_back(text::fixed(100 * retained, 0) +
                       "% of the austenite is left after the quench; a cold treatment or a "
                       "second temper would turn it");

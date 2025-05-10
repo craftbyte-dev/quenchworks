@@ -158,3 +158,25 @@ TEST_CASE("a water quench of a rich steel risks cracking it, and parts grow") {
     qw::Treated tempered = qw::treat(qw::read_job(oil + "[temper]\ntemperature = 600 C\n"));
     CHECK(tempered.growth < q.growth);
 }
+
+TEST_CASE("a tool steel is hardened and tempered by its makers' data") {
+    std::string die =
+        "[steel]\ngrade = D2\n[part]\nshape = plate\nsize = 40 mm\n[austenitize]\n"
+        "temperature = 1010 C\n[quench]\nmedium = air\n[temper]\ntemperature = "
+        "510 C\n[temper]\ntemperature = 510 C\n";
+    qw::Treated t = qw::treat(qw::read_job(die));
+    CHECK(t.findings.empty());
+    for (const qw::ProfilePoint& p : t.quenched.points) {
+        CHECK(p.hrc == 63);
+    }
+    auto hrc = qw::hardness::from_vickers(t.surface(), qw::hardness::Scale::hrc);
+    REQUIRE(hrc.has_value());
+    CHECK_THAT(*hrc, Catch::Matchers::WithinAbs(58, 0.05));
+    // hardened from too cold or too hot for D2
+    std::string cold = die;
+    cold.replace(cold.find("1010 C"), 6, "930 C");
+    CHECK(has(qw::treat(qw::read_job(cold)).findings, "too few carbides dissolve"));
+    std::string hot = die;
+    hot.replace(hot.find("1010 C"), 6, "1080 C");
+    CHECK(has(qw::treat(qw::read_job(hot)).findings, "it keeps austenite and the grain grows"));
+}
