@@ -1,10 +1,13 @@
 #include <cmath>
+#include <optional>
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/austemper.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/kinetics.hpp"
+#include "quenchworks/quench.hpp"
 #include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
@@ -19,6 +22,14 @@ std::string seconds(double s) {
         return "";
     }
     return units::duration(s);
+}
+
+// a time that may be beyond any furnace's patience
+std::string patience(double s) {
+    if (!std::isfinite(s)) {
+        return "never";
+    }
+    return s > 8.64e6 ? "over 100 days" : units::duration(s);
 }
 
 std::string share(double f) {
@@ -110,6 +121,83 @@ int cct_command(Args& args, Streams& io) {
     io.out << t.str() << "\nphases by Li and others with the additivity rule; hardness by "
            << "Maynier, Jungmann and Dollet\n";
     return ok;
+}
+
+namespace {
+
+std::optional<cooling::Shape> shape_word(const std::string& w) {
+    std::string t = text::lower(w);
+    if (t == "round" || t == "bar") {
+        return cooling::Shape::round;
+    }
+    if (t == "plate") {
+        return cooling::Shape::plate;
+    }
+    return std::nullopt;
+}
+
+}  // namespace
+
+int austemper_command(Args& args, Streams& io) {
+    auto size = args.quantity("size", Kind::length);
+    std::string shape_text = args.option("shape").value_or("round");
+    auto at = args.quantity("at", Kind::temperature);
+    double from = args.quantity("from", Kind::temperature).value_or(850);
+    bool marquench = args.flag("martemper");
+    Steel s = load_steel(args);
+    if (!size) {
+        throw UsageError("give the part's --size");
+    }
+    auto shape = shape_word(shape_text);
+    if (!shape) {
+        throw UsageError("--shape is round or plate, not " + shape_text);
+    }
+    kinetics::Limits l = kinetics::limits(s.composition);
+    double bath = at.value_or(marquench ? l.ms + 30 : l.ms + 100);
+    austemper::Plan p = austemper::plan(s.composition, s.grain, *shape, *size, bath, from,
+                                        quenchant("salt").severity[3]);
+    io.out << s.name << ", a " << units::show(*size, Kind::length) << " " << cooling::label(*shape)
+           << (*shape == cooling::Shape::round ? " bar" : "") << " into "
+           << (marquench ? "a martempering" : "an austempering") << " bath at "
+           << units::show(bath, Kind::temperature) << "; Ms "
+           << units::show(p.ms, Kind::temperature) << ", Bs "
+           << units::show(p.bs, Kind::temperature) << "\n\n";
+    io.out << "the centre comes to the bath in " << units::duration(p.equalized) << ", making "
+           << share(p.on_the_way) << "% ferrite and pearlite on the way\n";
+    io.out << "held there, bainite starts after " << patience(p.bainite_starts)
+           << " and ends after " << patience(p.bainite_ends) << "\n";
+    std::vector<std::string> found;
+    if (bath <= p.ms) {
+        found.push_back("the bath is under Ms; the part makes martensite in it");
+    }
+    if (bath >= p.bs) {
+        found.push_back("the bath is over Bs; no bainite forms there");
+    }
+    if (p.on_the_way > 0.05) {
+        found.push_back(
+            "the section is too heavy for the bath: pearlite forms before it gets there");
+    }
+    if (marquench) {
+        io.out << "take it out once the centre is there and before bainite starts, then cool it in "
+                  "air to martensite\n";
+        if (p.equalized > 0.8 * p.bainite_starts) {
+            found.push_back("bainite starts before the centre has evened out with the bath");
+        }
+    } else {
+        io.out << "hold " << patience(1.2 * p.bainite_ends + p.equalized)
+               << " for lower bainite of " << text::fixed(p.hardness, 1) << " HRC\n";
+        if (!std::isfinite(p.bainite_ends) || p.bainite_ends > 86400) {
+            found.push_back("bainite takes more than a day to finish at the bath");
+        }
+    }
+    if (found.empty()) {
+        return ok;
+    }
+    io.out << "\n";
+    for (const std::string& f : found) {
+        io.out << f << "\n";
+    }
+    return findings;
 }
 
 }  // namespace qw::cli

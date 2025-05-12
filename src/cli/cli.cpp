@@ -12,7 +12,21 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 28> commands{{
+constexpr std::array<Command, 29> commands{{
+    {"austemper", "an austemper or martemper in a salt bath",
+     "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--at TEMP] [--from TEMP] "
+     "[--martemper]",
+     "Quenches the section from --from, 850 C unless given, into salt at --at, 50 degrees over Ms\n"
+     "unless given, follows its centre down and gives when it reaches the bath and the ferrite "
+     "and\n"
+     "pearlite it makes on the way, when bainite starts and ends there, the hold and the hardness "
+     "of\n"
+     "the bainite. With --martemper the bath is 30 degrees over Ms unless given and the part comes "
+     "out\n"
+     "before bainite starts. Exits 3 when the bath is outside Ms to Bs, the section too heavy, or "
+     "the\n"
+     "hold too long.",
+     austemper_command},
     {"band", "a grade's hardenability band, and where a heat sits in it",
      "GRADE [--analysis HEAT] [--to LEN] [--step LEN] [--svg FILE]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
@@ -291,7 +305,7 @@ struct Group {
 constexpr std::array<Group, 6> groups{{
     {"the steel",
      {"grades", "grade", "compare", "critical", "hardenability", "jominy", "band", "select"}},
-    {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "", ""}},
+    {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
     {"tempering and hardness", {"temper", "hardness", "", "", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", "", ""}},

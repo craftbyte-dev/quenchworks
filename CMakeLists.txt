@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(quenchworks_core
   src/atmosphere.cpp
+  src/austemper.cpp
   src/band.cpp
   src/carburize.cpp
   src/composition.cpp

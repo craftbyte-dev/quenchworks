@@ -614,3 +614,22 @@ TEST_CASE("a job written up from the command line") {
     CHECK(run({"report", axle}).code == qw::cli::findings);
     CHECK(run({"report"}).code == qw::cli::usage);
 }
+
+TEST_CASE("austempering and martempering from the command line") {
+    Ran r = run({"austemper", "5160", "--size", "6mm", "--shape", "plate"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("5160, a 6.0 mm plate into an austempering bath at 347 C"));
+    CHECK_THAT(r.out, ContainsSubstring("for lower bainite of "));
+    Ran mar = run({"austemper", "4340", "--size", "25mm", "--martemper"});
+    CHECK_THAT(mar.out, ContainsSubstring("into a martempering bath at "));
+    CHECK_THAT(mar.out, ContainsSubstring("cool it in air to martensite"));
+    Ran heavy = run({"austemper", "1080", "--size", "60mm"});
+    CHECK(heavy.code == qw::cli::findings);
+    CHECK_THAT(heavy.out, ContainsSubstring("the section is too heavy for the bath"));
+    Ran under = run({"austemper", "5160", "--size", "6mm", "--shape", "plate", "--at", "150C"});
+    Ran never = run({"austemper", "52100", "--size", "10mm"});
+    CHECK_THAT(never.out, ContainsSubstring("bainite starts after over 100 days"));
+    CHECK_THAT(under.out, ContainsSubstring("the bath is under Ms"));
+    CHECK(run({"austemper", "1080"}).code == qw::cli::usage);
+    CHECK(run({"austemper", "1080", "--size", "4mm", "--shape", "disc"}).code == qw::cli::usage);
+}
