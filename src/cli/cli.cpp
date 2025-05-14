@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 29> commands{{
+constexpr std::array<Command, 30> commands{{
     {"austemper", "an austemper or martemper in a salt bath",
      "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--at TEMP] [--from TEMP] "
      "[--martemper]",
@@ -231,6 +231,17 @@ constexpr std::array<Command, 29> commands{{
      "with k the conductivity of austenite, 25 W/mK, and the temperature each bath is usually held "
      "at.",
      quenchants_command},
+    {"relieve", "a stress relief: its range, hold, rates and what it relieves",
+     "(GRADE | --analysis TEXT) --thickness LEN [--at TEMP] [--for TIME] [--tempered-at TEMP]",
+     "Gives the range the steel is stress relieved in, the hold the codes ask for the "
+     "--thickness,\n"
+     "the fastest it may be heated and cooled above 425 C, and the share of the residual stress a\n"
+     "hold --for at --at relieves by Larson and Miller's parameter; the middle of the range and "
+     "the\n"
+     "codes' hold unless given. With --tempered-at, says when the relief would soften a quenched "
+     "and\n"
+     "tempered part. Exits 3 on anything out of line.",
+     relieve_command},
     {"report", "a job written up in Markdown", "JOB [--out FILE]",
      "Works the job through as check does and writes it up in Markdown: the steel, its analysis "
      "and\n"
@@ -306,7 +317,7 @@ constexpr std::array<Group, 6> groups{{
     {"the steel",
      {"grades", "grade", "compare", "critical", "hardenability", "jominy", "band", "select"}},
     {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
-    {"tempering and hardness", {"temper", "hardness", "", "", "", "", "", ""}},
+    {"tempering and hardness", {"temper", "relieve", "hardness", "", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", "", ""}},
     {"jobs", {"check", "report", "", "", "", "", "", ""}},

@@ -42,6 +42,7 @@ add_library(quenchworks_core
   src/nitride.cpp
   src/profile.cpp
   src/quench.cpp
+  src/relief.cpp
   src/report.cpp
   src/select.cpp
   src/svg.cpp

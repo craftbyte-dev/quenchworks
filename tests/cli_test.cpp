@@ -633,3 +633,19 @@ TEST_CASE("austempering and martempering from the command line") {
     CHECK(run({"austemper", "1080"}).code == qw::cli::usage);
     CHECK(run({"austemper", "1080", "--size", "4mm", "--shape", "disc"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a stress relief from the command line") {
+    Ran r = run({"relieve", "4140", "--thickness", "50mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140, 50.0 mm thick, relieved 2.0 h at 678 C"));
+    CHECK_THAT(r.out, ContainsSubstring("no faster than 111 C an hour"));
+    CHECK_THAT(r.out, ContainsSubstring("of the residual stress goes"));
+    Ran soft =
+        run({"relieve", "4140", "--thickness", "50mm", "--at", "620C", "--tempered-at", "600C"});
+    CHECK(soft.code == qw::cli::findings);
+    CHECK_THAT(soft.out, ContainsSubstring("the part will soften"));
+    CHECK_THAT(soft.out, ContainsSubstring("outside the range"));
+    Ran brief = run({"relieve", "1018", "--thickness", "75mm", "--for", "1h"});
+    CHECK_THAT(brief.out, ContainsSubstring("shorter than the codes ask"));
+    CHECK(run({"relieve", "4140"}).code == qw::cli::usage);
+}

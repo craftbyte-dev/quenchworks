@@ -35,6 +35,7 @@ add_executable(quenchworks_tests
   nitride_test.cpp
   profile_test.cpp
   quench_test.cpp
+  relief_test.cpp
   report_test.cpp
   select_test.cpp
   svg_test.cpp

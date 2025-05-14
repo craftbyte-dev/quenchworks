@@ -6,6 +6,7 @@
 #include "quenchworks/grades.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/jominy.hpp"
+#include "quenchworks/relief.hpp"
 #include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/toolsteel.hpp"
@@ -111,6 +112,52 @@ int temper_command(Args& args, Streams& io) {
         io.out << "\nread off the tempering curve " << data->grade << "'s makers publish\n";
     }
     return ok;
+}
+
+int relieve_command(Args& args, Streams& io) {
+    auto thickness = args.quantity("thickness", Kind::length);
+    auto at = args.quantity("at", Kind::temperature);
+    auto time = args.quantity("for", Kind::time);
+    auto tempered_at = args.quantity("tempered-at", Kind::temperature);
+    Steel s = load_steel(args);
+    if (!thickness) {
+        throw UsageError("give the part's --thickness");
+    }
+    relief::Range r = relief::range(s.composition);
+    double t = at.value_or((r.low + r.high) / 2);
+    double hold = time.value_or(relief::hold(*thickness));
+    double p = relief::larson_miller(t, hold);
+    io.out << s.name << ", " << units::show(*thickness, Kind::length) << " thick, relieved "
+           << units::duration(hold) << " at " << units::show(t, Kind::temperature) << "\n\n";
+    io.out << "the steel is relieved from " << units::show(r.low, Kind::temperature) << " to "
+           << units::show(r.high, Kind::temperature) << "; the codes hold "
+           << units::duration(relief::hold(*thickness)) << " for this thickness\n";
+    double rate = relief::rate_limit(*thickness);
+    io.out << "heat and cool above " << units::show(425, Kind::temperature) << " no faster than "
+           << text::fixed(units::express(rate, units::unit_of(Kind::rate), Kind::rate) * 3600, 0)
+           << " " << units::unit_of(Kind::temperature) << " an hour\n";
+    io.out << "Larson Miller parameter " << text::fixed(p, 0) << ": about "
+           << text::fixed(100 * (1 - relief::remaining(p)), 0) << "% of the residual stress goes\n";
+    std::vector<std::string> found;
+    if (t < r.low - 10 || t > r.high + 10) {
+        found.push_back("the relief is outside the range for this steel");
+    }
+    if (hold < 0.9 * relief::hold(*thickness)) {
+        found.push_back("the hold is shorter than the codes ask for this thickness");
+    }
+    if (tempered_at && t > *tempered_at - 25) {
+        found.push_back("the relief is within 25 degrees of the temper at " +
+                        units::show(*tempered_at, Kind::temperature) +
+                        "; the part will soften, so relieve it cooler");
+    }
+    if (found.empty()) {
+        return ok;
+    }
+    io.out << "\n";
+    for (const std::string& f : found) {
+        io.out << f << "\n";
+    }
+    return findings;
 }
 
 }  // namespace qw::cli
