@@ -64,7 +64,7 @@ TEST_CASE("the version and each command's help") {
         CHECK(a.out == b.out);
         CHECK_THAT(a.out, StartsWith("usage: quenchworks " + name));
     }
-    CHECK(run({"help", "anneal"}).code == qw::cli::usage);
+    CHECK(run({"help", "bake"}).code == qw::cli::usage);
 }
 
 TEST_CASE("a mistyped command is answered with the one meant") {
@@ -648,4 +648,20 @@ TEST_CASE("a stress relief from the command line") {
     Ran brief = run({"relieve", "1018", "--thickness", "75mm", "--for", "1h"});
     CHECK_THAT(brief.out, ContainsSubstring("shorter than the codes ask"));
     CHECK(run({"relieve", "4140"}).code == qw::cli::usage);
+}
+
+TEST_CASE("softening cycles from the command line") {
+    Ran r = run({"anneal", "4140", "--size", "50mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("4140, a 50.0 mm round bar, full"));
+    CHECK_THAT(r.out, ContainsSubstring("cool in the furnace at 20 C an hour"));
+    CHECK_THAT(r.out, ContainsSubstring(" HB"));
+    Ran sph = run({"anneal", "52100", "--size", "30mm", "--cycle", "spheroidize"});
+    CHECK_THAT(sph.out, ContainsSubstring("spheroidize"));
+    Ran air = run({"anneal", "4340", "--size", "20mm", "--cycle", "normalize"});
+    CHECK(air.code == qw::cli::findings);
+    CHECK_THAT(air.out, ContainsSubstring("air hardens past 300 HV"));
+    CHECK(run({"anneal", "4140"}).code == qw::cli::usage);
+    CHECK(run({"anneal", "4140", "--size", "50mm", "--cycle", "bake"}).code == qw::cli::failed);
+    CHECK(run({"anneal", "4140", "--size", "50mm", "--shape", "ring"}).code == qw::cli::usage);
 }

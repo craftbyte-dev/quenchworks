@@ -1,6 +1,7 @@
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/anneal.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
@@ -158,6 +159,34 @@ int relieve_command(Args& args, Streams& io) {
         io.out << f << "\n";
     }
     return findings;
+}
+
+int anneal_command(Args& args, Streams& io) {
+    auto size = args.quantity("size", Kind::length);
+    std::string shape_text = text::lower(args.option("shape").value_or("round"));
+    std::string which = args.option("cycle").value_or("full");
+    Steel s = load_steel(args);
+    if (!size) {
+        throw UsageError("give the part's --size");
+    }
+    if (shape_text != "round" && shape_text != "plate") {
+        throw UsageError("--shape is round or plate, not " + shape_text);
+    }
+    cooling::Shape shape = shape_text == "round" ? cooling::Shape::round : cooling::Shape::plate;
+    anneal::Cycle c = anneal::cycle(which);
+    anneal::Plan p = anneal::plan(s.composition, s.grain, c, shape, *size);
+    io.out << s.name << ", a " << units::show(*size, Kind::length) << " " << cooling::label(shape)
+           << (shape == cooling::Shape::round ? " bar" : "") << ", " << anneal::label(c) << "\n\n";
+    io.out << "hold " << units::duration(p.hold) << " at "
+           << units::show(p.celsius, Kind::temperature) << " and cool " << p.cooling << "\n";
+    auto hb = hardness::from_vickers(p.hv, hardness::Scale::hb);
+    io.out << "leaves about " << text::fixed(p.hv, 0) << " HV"
+           << (hb ? ", " + text::fixed(*hb, 0) + " HB" : std::string()) << "\n";
+    if (c == anneal::Cycle::normalize && p.hv > 300) {
+        io.out << "\nthe steel air hardens past 300 HV in this section; anneal it to machine it\n";
+        return findings;
+    }
+    return ok;
 }
 
 }  // namespace qw::cli

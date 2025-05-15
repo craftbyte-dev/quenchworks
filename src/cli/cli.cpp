@@ -12,7 +12,15 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 30> commands{{
+constexpr std::array<Command, 31> commands{{
+    {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
+     "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
+     "[--shape round|plate]",
+     "Plans the --cycle, a full anneal unless given, for the section: the temperature from the\n"
+     "steel's critical temperatures, the hold, how it is cooled, and the hardness the phases left "
+     "at\n"
+     "that cooling rate give. Exits 3 when a normalize leaves the section too hard to machine.",
+     anneal_command},
     {"austemper", "an austemper or martemper in a salt bath",
      "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--at TEMP] [--from TEMP] "
      "[--martemper]",
@@ -317,7 +325,7 @@ constexpr std::array<Group, 6> groups{{
     {"the steel",
      {"grades", "grade", "compare", "critical", "hardenability", "jominy", "band", "select"}},
     {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
-    {"tempering and hardness", {"temper", "relieve", "hardness", "", "", "", "", ""}},
+    {"tempering and hardness", {"temper", "relieve", "anneal", "hardness", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", "", ""}},
     {"jobs", {"check", "report", "", "", "", "", "", ""}},
