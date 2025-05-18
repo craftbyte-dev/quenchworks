@@ -27,6 +27,7 @@ add_library(quenchworks_core
   src/composition.cpp
   src/cooling.cpp
   src/critical.cpp
+  src/csv.cpp
   src/distortion.cpp
   src/furnace.cpp
   src/grades.cpp
