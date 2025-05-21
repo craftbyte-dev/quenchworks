@@ -665,3 +665,22 @@ TEST_CASE("softening cycles from the command line") {
     CHECK(run({"anneal", "4140", "--size", "50mm", "--cycle", "bake"}).code == qw::cli::failed);
     CHECK(run({"anneal", "4140", "--size", "50mm", "--shape", "ring"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a uniformity survey from the command line") {
+    std::string file = std::string(QUENCHWORKS_EXAMPLES) + "/furnace-4-survey.csv";
+    Ran r = run({"survey", file, "--setpoint", "845C", "--from", "6"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("survey at 845 C, 8 readings from minute 6"));
+    CHECK_THAT(r.out, ContainsSubstring("hottest 850.0 C at top centre, coldest 840.0 C at door"));
+    CHECK_THAT(r.out, ContainsSubstring("meets AMS 2750 class 2, plus or minus 6 K"));
+    Ran tight = run({"survey", file, "--setpoint", "845C", "--from", "6", "--class", "1"});
+    CHECK(tight.code == qw::cli::findings);
+    CHECK_THAT(tight.out, ContainsSubstring("it does not meet class 1"));
+    Ran warm = run({"survey", file, "--setpoint", "845C"});
+    CHECK(warm.code == qw::cli::findings);
+    CHECK_THAT(warm.out, ContainsSubstring("meets no AMS 2750 class"));
+    Ran us = run({"survey", file, "--setpoint", "1553F", "--from", "6", "--us"});
+    CHECK(us.code == qw::cli::findings);
+    CHECK(run({"survey", file}).code == qw::cli::usage);
+    CHECK(run({"survey", file, "--setpoint", "845C", "--class", "9"}).code == qw::cli::usage);
+}

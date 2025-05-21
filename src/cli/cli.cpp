@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 31> commands{{
+constexpr std::array<Command, 32> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -278,6 +278,14 @@ constexpr std::array<Command, 31> commands{{
      "whose\n"
      "leanest heat still brings the centre to --core HRC. Exits 3 when none does.",
      select_command},
+    {"survey", "a temperature uniformity survey judged against AMS 2750",
+     "FILE.csv --setpoint TEMP [--from MINUTE] [--class N]",
+     "Reads a survey with a time column in minutes and a column for each sensor, in the units "
+     "being\n"
+     "shown, and judges the readings from --from on, when the soak began: each sensor's least and\n"
+     "most, the hot and cold spots, and the tightest AMS 2750 furnace class that holds them. With\n"
+     "--class, exits 3 when the furnace does not meet it; exits 3 too when it meets no class.",
+     survey_command},
     {"tank", "how far a load warms a quench tank, or the tank it needs",
      "--load MASS (--litres L | --rise DIFF) [--quench MEDIUM] [--from TEMP] [--bath TEMP]",
      "Works out the heat a --load gives up quenched from --from, 845 C unless given, into "
@@ -327,7 +335,7 @@ constexpr std::array<Group, 6> groups{{
     {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
     {"tempering and hardness", {"temper", "relieve", "anneal", "hardness", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
-    {"the furnace", {"heatup", "tank", "grain", "decarburize", "", "", "", ""}},
+    {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "", "", ""}},
     {"jobs", {"check", "report", "", "", "", "", "", ""}},
 }};
 

@@ -40,6 +40,7 @@ add_executable(quenchworks_tests
   relief_test.cpp
   report_test.cpp
   select_test.cpp
+  survey_test.cpp
   svg_test.cpp
   tempering_test.cpp
   text_test.cpp

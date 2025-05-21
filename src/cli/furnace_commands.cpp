@@ -2,9 +2,11 @@
 
 #include "commands.hpp"
 #include "quenchworks/cli.hpp"
+#include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/furnace.hpp"
 #include "quenchworks/quench.hpp"
+#include "quenchworks/survey.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -93,6 +95,54 @@ int tank_command(Args& args, Streams& io) {
     if (b + up > q.hottest) {
         io.out << "\nthe bath ends over the " << units::show(q.hottest, Kind::temperature)
                << " it may run at; a bigger tank, a smaller load or a cooler is wanted\n";
+        return findings;
+    }
+    return ok;
+}
+
+int survey_command(Args& args, Streams& io) {
+    auto setpoint = args.quantity("setpoint", Kind::temperature);
+    double from = args.number("from").value_or(0);
+    auto wanted = args.whole("class", 1, 6);
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!setpoint) {
+        throw UsageError("give the furnace's --setpoint");
+    }
+    csv::Table table = csv::load(words[0]);
+    // the readings are in the units being shown
+    bool us = units::shown() == units::System::us;
+    survey::Result r = survey::evaluate(
+        table, us ? units::express(*setpoint, "F", Kind::temperature) : *setpoint, from);
+    double scale = us ? 5.0 / 9.0 : 1.0;
+    std::string unit = units::unit_of(Kind::temperature);
+    io.out << "survey at " << units::show(*setpoint, Kind::temperature) << ", " << r.readings
+           << " readings from minute " << text::fixed(from, 0) << "\n\n";
+    text::Table t({"sensor", "least " + unit, "most " + unit});
+    for (const survey::Sensor& sn : r.sensors) {
+        t.row({sn.name, text::fixed(sn.least, 1), text::fixed(sn.most, 1)});
+    }
+    io.out << t.str() << "\n";
+    io.out << "hottest " << text::fixed(r.hot, 1) << " " << unit << " at " << r.hot_sensor
+           << ", coldest " << text::fixed(r.cold, 1) << " " << unit << " at " << r.cold_sensor
+           << "\n";
+    // the classes' tolerances are in kelvin; in Fahrenheit the deviations are scaled to compare
+    double worst = std::max(r.hot - r.setpoint, r.setpoint - r.cold) * scale;
+    int achieved = 0;
+    for (const survey::FurnaceClass& c : survey::classes()) {
+        if (worst <= c.uniformity + 1e-9) {
+            achieved = c.number;
+            break;
+        }
+    }
+    if (achieved == 0) {
+        io.out << "the furnace meets no AMS 2750 class\n";
+        return findings;
+    }
+    io.out << "the furnace meets AMS 2750 class " << achieved << ", plus or minus "
+           << units::show(survey::furnace_class(achieved).uniformity, Kind::difference) << "\n";
+    if (wanted && achieved > *wanted) {
+        io.out << "it does not meet class " << *wanted << ", plus or minus "
+               << units::show(survey::furnace_class(*wanted).uniformity, Kind::difference) << "\n";
         return findings;
     }
     return ok;
