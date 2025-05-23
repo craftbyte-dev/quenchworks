@@ -54,4 +54,20 @@ Result evaluate(const csv::Table& t, double setpoint, double from = 0);
 /// against the test instrument's.
 bool accurate(int number, double control, double test);
 
+/// A system accuracy test: the furnace's control instrument and a calibrated test instrument read
+/// at the same point, each with the correction its calibration found, degrees.
+struct Accuracy {
+    double control;
+    double control_correction = 0;
+    double test;
+    double test_correction = 0;
+
+    /// The control system's error: what it reads, corrected, less what is truly there, as the
+    /// corrected test instrument shows it.
+    double difference() const { return (control + control_correction) - (test + test_correction); }
+};
+
+/// The tightest class whose system accuracy tolerance the test meets, or 0 when none does.
+int accuracy_class(const Accuracy& a);
+
 }  // namespace qw::survey

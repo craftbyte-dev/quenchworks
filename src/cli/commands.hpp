@@ -105,6 +105,7 @@ int quenchants_command(Args& args, Streams& io);
 int relieve_command(Args& args, Streams& io);
 int report_command(Args& args, Streams& io);
 int retained_command(Args& args, Streams& io);
+int sat_command(Args& args, Streams& io);
 int select_command(Args& args, Streams& io);
 int survey_command(Args& args, Streams& io);
 int tank_command(Args& args, Streams& io);

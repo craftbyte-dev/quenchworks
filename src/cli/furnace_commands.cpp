@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "commands.hpp"
@@ -143,6 +144,42 @@ int survey_command(Args& args, Streams& io) {
     if (wanted && achieved > *wanted) {
         io.out << "it does not meet class " << *wanted << ", plus or minus "
                << units::show(survey::furnace_class(*wanted).uniformity, Kind::difference) << "\n";
+        return findings;
+    }
+    return ok;
+}
+
+int sat_command(Args& args, Streams& io) {
+    auto control = args.number("control");
+    auto test = args.number("test");
+    double control_fix = args.number("control-correction").value_or(0);
+    double test_fix = args.number("test-correction").value_or(0);
+    auto wanted = args.whole("class", 1, 6);
+    args.finish(0, 0);
+    if (!control || !test) {
+        throw UsageError("give the --control instrument's reading and the --test instrument's");
+    }
+    bool us = units::shown() == units::System::us;
+    // the readings are in the units being shown; the classes are in kelvin
+    double scale = us ? 5.0 / 9.0 : 1.0;
+    survey::Accuracy a{*control * scale, control_fix * scale, *test * scale, test_fix * scale};
+    std::string unit = units::unit_of(Kind::temperature);
+    io.out << "control " << text::fixed(*control + control_fix, 1) << " " << unit
+           << " corrected, test " << text::fixed(*test + test_fix, 1) << " " << unit
+           << " corrected: the system reads " << text::fixed(std::abs(a.difference()) / scale, 1)
+           << " " << unit << " " << (a.difference() >= 0 ? "high" : "low") << "\n";
+    int achieved = survey::accuracy_class(a);
+    if (achieved == 0) {
+        io.out << "it is outside every AMS 2750 class's system accuracy\n";
+        return findings;
+    }
+    io.out << "good for AMS 2750 class " << achieved << ", plus or minus "
+           << text::fixed(survey::furnace_class(achieved).accuracy / scale, 1) << " " << unit
+           << "\n";
+    if (wanted && achieved > *wanted) {
+        io.out << "not good enough for class " << *wanted
+               << "; recalibrate or replace the control "
+                  "sensor\n";
         return findings;
     }
     return ok;

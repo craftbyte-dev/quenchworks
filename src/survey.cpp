@@ -90,4 +90,14 @@ bool accurate(int number, double control, double test) {
     return std::abs(control - test) <= furnace_class(number).accuracy + 1e-9;
 }
 
+int accuracy_class(const Accuracy& a) {
+    double off = std::abs(a.difference());
+    for (const FurnaceClass& c : table) {
+        if (off <= c.accuracy + 1e-9) {
+            return c.number;
+        }
+    }
+    return 0;
+}
+
 }  // namespace qw::survey

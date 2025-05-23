@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 32> commands{{
+constexpr std::array<Command, 33> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -267,6 +267,15 @@ constexpr std::array<Command, 32> commands{{
      "when\n"
      "more than 15% austenite is left, and says how cold it would take to bring it to a tenth.",
      retained_command},
+    {"sat", "a system accuracy test against AMS 2750",
+     "--control READING --test READING [--control-correction D] [--test-correction D] [--class N]",
+     "Corrects the control instrument's reading and the test instrument's by their calibration\n"
+     "corrections, in the units being shown, and gives how far the control system reads high or "
+     "low\n"
+     "and the tightest AMS 2750 class whose system accuracy that meets. With --class, exits 3 when "
+     "it\n"
+     "is not good enough for it; exits 3 too when it meets no class.",
+     sat_command},
     {"select", "the cheapest grade that hardens a section's core",
      "--size LEN --core HRC [--uses KIND,KIND] [--shape round|plate] [--quench MEDIUM] "
      "[--agitation HOW] [--bath TEMP] [--from TEMP]",
@@ -335,7 +344,7 @@ constexpr std::array<Group, 6> groups{{
     {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
     {"tempering and hardness", {"temper", "relieve", "anneal", "hardness", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
-    {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "", "", ""}},
+    {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
     {"jobs", {"check", "report", "", "", "", "", "", ""}},
 }};
 

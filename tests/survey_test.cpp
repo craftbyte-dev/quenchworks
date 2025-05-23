@@ -59,3 +59,13 @@ TEST_CASE("surveys that cannot be judged, and system accuracy") {
     CHECK_FALSE(sv::accurate(2, 845, 847));
     CHECK(sv::accurate(6, 845, 850));
 }
+
+TEST_CASE("a system accuracy test with its corrections") {
+    sv::Accuracy a{845.0, -0.3, 846.0, 0.4};
+    CHECK_THAT(a.difference(), WithinAbs(-1.7, 1e-12));
+    CHECK(sv::accuracy_class(a) == 2);
+    CHECK(sv::accuracy_class({845.0, 0, 845.5, 0}) == 1);
+    CHECK(sv::accuracy_class({845.0, 0, 847.0, 0}) == 3);
+    CHECK(sv::accuracy_class({845.0, 0, 852.0, 0}) == 0);
+    CHECK(sv::accuracy_class({845.0, 0, 850.0, 0}) == 6);
+}

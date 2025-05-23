@@ -684,3 +684,20 @@ TEST_CASE("a uniformity survey from the command line") {
     CHECK(run({"survey", file}).code == qw::cli::usage);
     CHECK(run({"survey", file, "--setpoint", "845C", "--class", "9"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a system accuracy test from the command line") {
+    Ran r = run({"sat", "--control", "845", "--test", "846", "--control-correction", "-0.3",
+                 "--test-correction", "0.4"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("control 844.7 C corrected, test 846.4 C corrected: the system "
+                                 "reads 1.7 C low"));
+    CHECK_THAT(r.out, ContainsSubstring("good for AMS 2750 class 2, plus or minus 1.7 C"));
+    Ran tight = run({"sat", "--control", "845", "--test", "847", "--class", "2"});
+    CHECK(tight.code == qw::cli::findings);
+    CHECK_THAT(tight.out, ContainsSubstring("not good enough for class 2"));
+    Ran off = run({"sat", "--control", "845", "--test", "855"});
+    CHECK(off.code == qw::cli::findings);
+    Ran us = run({"sat", "--control", "1553", "--test", "1555", "--us"});
+    CHECK_THAT(us.out, ContainsSubstring("reads 2.0 F low"));
+    CHECK(run({"sat", "--control", "845"}).code == qw::cli::usage);
+}
