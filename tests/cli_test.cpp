@@ -701,3 +701,20 @@ TEST_CASE("a system accuracy test from the command line") {
     CHECK_THAT(us.out, ContainsSubstring("reads 2.0 F low"));
     CHECK(run({"sat", "--control", "845"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a microhardness traverse from the command line") {
+    std::string file = std::string(QUENCHWORKS_EXAMPLES) + "/ring-gear-traverse.csv";
+    Ran r = run({"traverse", file, "--case", "0.8-1.2mm", "--surface", "56-63 HRC"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("15 readings from 0.05 to 3.20 mm"));
+    CHECK_THAT(r.out, ContainsSubstring("surface 701 HV, 60.2 HRC; core 387 HV"));
+    CHECK_THAT(r.out, ContainsSubstring("effective case to 550 HV 0.99 mm"));
+    Ran shallow = run({"traverse", file, "--case", "1.2-1.6mm"});
+    CHECK(shallow.code == qw::cli::findings);
+    CHECK_THAT(shallow.out,
+               ContainsSubstring("the effective case is outside the 1.2 to 1.6 mm asked"));
+    Ran j423 = run({"traverse", file, "--threshold", "513"});
+    CHECK_THAT(j423.out, ContainsSubstring("effective case to 513 HV 1.1"));
+    CHECK(run({"traverse"}).code == qw::cli::usage);
+    CHECK(run({"traverse", "no-such.csv"}).code == qw::cli::failed);
+}

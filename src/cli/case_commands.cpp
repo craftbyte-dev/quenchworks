@@ -6,14 +6,17 @@
 #include "quenchworks/atmosphere.hpp"
 #include "quenchworks/carburize.hpp"
 #include "quenchworks/cli.hpp"
+#include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/induction.hpp"
+#include "quenchworks/job.hpp"
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/nitride.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/traverse.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw::cli {
@@ -394,6 +397,52 @@ int induction_command(Args& args, Streams& io) {
         status = findings;
     }
     return status;
+}
+
+int traverse_command(Args& args, Streams& io) {
+    double threshold = args.number("threshold").value_or(550);
+    auto wanted_case = args.option("case");
+    auto wanted_surface = args.option("surface");
+    std::vector<std::string> words = args.finish(1, 1);
+    bool us = units::shown() == units::System::us;
+    csv::Table table = csv::load(words[0]);
+    traverse::Result r =
+        traverse::evaluate(traverse::readings(table, us ? 0.0254 : 0.001), threshold);
+    io.out << r.readings.size() << " readings from " << thin(r.readings.front().depth) << " to "
+           << thin(r.readings.back().depth) << " " << units::unit_of(Kind::length) << "\n\n";
+    io.out << "surface " << text::fixed(r.surface, 0) << " HV";
+    if (auto hrc = hardness::from_vickers(r.surface, hardness::Scale::hrc)) {
+        io.out << ", " << text::fixed(*hrc, 1) << " HRC";
+    }
+    io.out << "; core " << text::fixed(r.core, 0) << " HV\n";
+    io.out << "effective case to " << text::fixed(threshold, 0) << " HV " << thin(r.effective)
+           << " " << units::unit_of(Kind::length) << "; total case " << thin(r.total) << " "
+           << units::unit_of(Kind::length) << "\n";
+    std::vector<std::string> found;
+    for (const traverse::Reading& d : r.doubtful) {
+        found.push_back("the reading of " + text::fixed(d.hv, 0) + " HV at " + thin(d.depth) + " " +
+                        units::unit_of(Kind::length) + " stands off its neighbours; read it again");
+    }
+    if (wanted_case) {
+        DepthRequirement need = parse_depth(*wanted_case);
+        if (!need.met(r.effective)) {
+            found.push_back("the effective case is outside the " + need.str() + " asked");
+        }
+    }
+    if (wanted_surface) {
+        Requirement need = parse_requirement(*wanted_surface);
+        if (!need.met(r.surface)) {
+            found.push_back("the surface is outside the " + need.str() + " asked");
+        }
+    }
+    if (found.empty()) {
+        return ok;
+    }
+    io.out << "\n";
+    for (const std::string& f : found) {
+        io.out << f << "\n";
+    }
+    return findings;
 }
 
 }  // namespace qw::cli

@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 33> commands{{
+constexpr std::array<Command, 34> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -315,6 +315,15 @@ constexpr std::array<Command, 33> commands{{
      "when\n"
      "none does.",
      temper_command},
+    {"traverse", "a microhardness traverse read for its case depth",
+     "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE]",
+     "Reads a traverse with columns depth, in millimetres or with --us inches, and hv, and gives "
+     "the\n"
+     "surface and core hardness, the effective case depth where the hardness falls to "
+     "--threshold,\n"
+     "550 HV by ISO 2639 unless given, and the total case. Names readings that stand off their\n"
+     "neighbours, and exits 3 for those or when the --case or --surface asked is not met.",
+     traverse_command},
     {"ttt", "the isothermal transformation diagram",
      "(GRADE | --analysis TEXT) [--grain N] [--step DIFF] [--svg FILE]",
      "Lists, every --step degrees from Ae3 down to Ms, 25 unless given, the time held there for\n"
@@ -345,7 +354,7 @@ constexpr std::array<Group, 6> groups{{
     {"tempering and hardness", {"temper", "relieve", "anneal", "hardness", "", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
-    {"jobs", {"check", "report", "", "", "", "", "", ""}},
+    {"jobs", {"check", "report", "traverse", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {
