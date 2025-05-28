@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 34> commands{{
+constexpr std::array<Command, 35> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -315,6 +315,16 @@ constexpr std::array<Command, 34> commands{{
      "when\n"
      "none does.",
      temper_command},
+    {"testpiece", "whether a hardness test piece is thick enough, and the cylinder correction",
+     "READING --thickness LEN [--diameter LEN] [--load KGF]",
+     "Gives how deep a Rockwell indenter goes for the reading, or a Vickers diagonal under --load "
+     "kgf,\n"
+     "10 unless given, with the spacing indents want, and the thinnest piece the reading is good "
+     "on.\n"
+     "Exits 3 when the --thickness is less. With a --diameter, gives what a Rockwell C or A "
+     "reading on\n"
+     "that convex cylinder is raised by to stand for a flat piece.",
+     testpiece_command},
     {"traverse", "a microhardness traverse read for its case depth",
      "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE]",
      "Reads a traverse with columns depth, in millimetres or with --us inches, and hv, and gives "
@@ -351,7 +361,8 @@ constexpr std::array<Group, 6> groups{{
     {"the steel",
      {"grades", "grade", "compare", "critical", "hardenability", "jominy", "band", "select"}},
     {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
-    {"tempering and hardness", {"temper", "relieve", "anneal", "hardness", "", "", "", ""}},
+    {"tempering and hardness",
+     {"temper", "relieve", "anneal", "hardness", "testpiece", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
     {"jobs", {"check", "report", "traverse", "", "", "", "", ""}},

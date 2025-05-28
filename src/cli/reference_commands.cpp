@@ -65,4 +65,41 @@ int quenchants_command(Args& args, Streams& io) {
     return ok;
 }
 
+int testpiece_command(Args& args, Streams& io) {
+    auto thickness = args.quantity("thickness", units::Kind::length);
+    auto diameter = args.quantity("diameter", units::Kind::length);
+    double load = args.number("load").value_or(10);
+    std::vector<std::string> words = args.finish(1, 2);
+    std::string text = words[0] + (words.size() == 2 ? " " + words[1] : "");
+    hardness::Reading r = hardness::parse(text);
+    if (!thickness) {
+        throw UsageError("give the piece's --thickness");
+    }
+    using units::Kind;
+    double least = hardness::least_thickness(r, load);
+    io.out << hardness::str(r.value, r.scale) << " on a piece "
+           << units::show(*thickness, Kind::length) << " thick\n\n";
+    if (r.scale == hardness::Scale::hv) {
+        double d = hardness::vickers_diagonal(r.value, load);
+        io.out << "under " << text::fixed(load, 0) << " kgf the diagonal is "
+               << text::fixed(d * 1e6, 0) << " um; indents at least " << text::fixed(3 * d * 1e6, 0)
+               << " um apart and " << text::fixed(2.5 * d * 1e6, 0) << " um from an edge\n";
+    } else {
+        io.out << "the indenter goes " << text::fixed(hardness::rockwell_depth(r) * 1e6, 0)
+               << " um deep\n";
+    }
+    io.out << "the piece must be at least " << units::show(least, Kind::length) << " thick\n";
+    int status = ok;
+    if (*thickness < least) {
+        io.out << "it is too thin; the anvil shows through the reading\n";
+        status = findings;
+    }
+    if (diameter) {
+        double add = hardness::cylinder_correction(r, *diameter);
+        io.out << "on a " << units::show(*diameter, Kind::length) << " cylinder add "
+               << text::fixed(add, 1) << ": " << hardness::str(r.value + add, r.scale) << " flat\n";
+    }
+    return status;
+}
+
 }  // namespace qw::cli

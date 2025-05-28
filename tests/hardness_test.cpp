@@ -1,5 +1,7 @@
 #include "quenchworks/hardness.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -82,4 +84,31 @@ TEST_CASE("tensile strength and how a reading is written") {
     CHECK(h::least(Scale::hb) == 93);
     CHECK(h::to_vickers({200, Scale::hb}) == 210.5);
     CHECK(h::name(Scale::hra) == "HRA");
+}
+
+TEST_CASE("the piece a reading is good on") {
+    // 60 HRC goes 0.08 mm deep, so wants 0.8 mm of steel under it
+    CHECK_THAT(h::rockwell_depth({60, Scale::hrc}), WithinAbs(80e-6, 1e-15));
+    CHECK_THAT(h::least_thickness({60, Scale::hrc}), WithinAbs(0.0008, 1e-15));
+    CHECK_THAT(h::rockwell_depth({80, Scale::hrb}), WithinAbs(100e-6, 1e-15));
+    // a softer reading goes deeper and wants a thicker piece
+    CHECK(h::least_thickness({30, Scale::hrc}) > h::least_thickness({60, Scale::hrc}));
+    // Vickers: 600 HV under 10 kgf leaves a diagonal of 0.176 mm
+    CHECK_THAT(h::vickers_diagonal(600, 10), WithinAbs(std::sqrt(18.544 / 600) / 1000, 1e-15));
+    CHECK_THAT(h::least_thickness({600, Scale::hv}, 10),
+               WithinAbs(1.5 * std::sqrt(18.544 / 600) / 1000, 1e-15));
+    CHECK_THROWS_AS(h::rockwell_depth({300, Scale::hv}), qw::InputError);
+    CHECK_THROWS_AS(h::least_thickness({300, Scale::hb}), qw::InputError);
+    CHECK_THROWS_AS(h::vickers_diagonal(0, 10), qw::InputError);
+}
+
+TEST_CASE("readings on a cylinder are raised to stand for a flat piece") {
+    // the correction tables give about 6 points at 20 HRC and 1.5 at 60 HRC on a 6.4 mm rod
+    CHECK_THAT(h::cylinder_correction({20, Scale::hrc}, 0.0064), WithinAbs(6.0, 0.05));
+    CHECK_THAT(h::cylinder_correction({60, Scale::hrc}, 0.0064), WithinAbs(1.5, 0.05));
+    // a bigger rod wants less
+    CHECK(h::cylinder_correction({40, Scale::hrc}, 0.025) <
+          h::cylinder_correction({40, Scale::hrc}, 0.010));
+    CHECK_THROWS_AS(h::cylinder_correction({80, Scale::hrb}, 0.01), qw::InputError);
+    CHECK_THROWS_AS(h::cylinder_correction({40, Scale::hrc}, 0), qw::InputError);
 }

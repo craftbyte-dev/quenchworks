@@ -49,4 +49,22 @@ double tensile(double hv);
 /// The reading written for people to the places its scale is read to, as "45.0 HRC".
 std::string str(double value, Scale s);
 
+/// How deep a Rockwell indenter goes for a reading, metres: two micrometres a point under 100 on
+/// the C and A scales, under 130 on the B scale. Throws InputError for a Vickers or Brinell
+/// reading.
+double rockwell_depth(const Reading& r);
+
+/// The thinnest piece a reading is good on, metres: ten times the indentation's depth for
+/// Rockwell, and one and a half diagonals for Vickers under a load in kgf.
+double least_thickness(const Reading& r, double load_kgf = 10);
+
+/// What a Rockwell C or A reading on a convex cylinder of a diameter, metres, is to be raised by
+/// to stand for a flat piece: 0.006 (100 - H)^2 / d with d in millimetres, the form of the ASTM E18
+/// and ISO 6508 correction tables.
+double cylinder_correction(const Reading& r, double diameter);
+
+/// The diagonal of a Vickers indentation, metres, for a hardness under a load in kgf:
+/// sqrt(1.8544 F / HV) mm.
+double vickers_diagonal(double hv, double load_kgf);
+
 }  // namespace qw::hardness

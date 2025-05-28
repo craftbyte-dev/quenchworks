@@ -718,3 +718,18 @@ TEST_CASE("a microhardness traverse from the command line") {
     CHECK(run({"traverse"}).code == qw::cli::usage);
     CHECK(run({"traverse", "no-such.csv"}).code == qw::cli::failed);
 }
+
+TEST_CASE("a hardness test piece from the command line") {
+    Ran r = run({"testpiece", "60", "HRC", "--thickness", "1mm", "--diameter", "6.4mm"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("60.0 HRC on a piece 1.0 mm thick"));
+    CHECK_THAT(r.out, ContainsSubstring("the indenter goes 80 um deep"));
+    CHECK_THAT(r.out, ContainsSubstring("add 1.5: 61.5 HRC flat"));
+    Ran thin = run({"testpiece", "30 HRC", "--thickness", "1mm"});
+    CHECK(thin.code == qw::cli::findings);
+    CHECK_THAT(thin.out, ContainsSubstring("it is too thin"));
+    Ran hv = run({"testpiece", "600", "HV10", "--thickness", "0.5mm"});
+    CHECK_THAT(hv.out, ContainsSubstring("under 10 kgf the diagonal is 176 um"));
+    CHECK(run({"testpiece", "60", "HRC"}).code == qw::cli::usage);
+    CHECK(run({"testpiece", "300", "HB", "--thickness", "10mm"}).code == qw::cli::failed);
+}

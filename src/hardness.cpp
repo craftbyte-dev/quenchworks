@@ -187,4 +187,44 @@ std::string str(double value, Scale s) {
     return text::fixed(value, places) + " " + std::string(name(s));
 }
 
+double rockwell_depth(const Reading& r) {
+    switch (r.scale) {
+        case Scale::hrc:
+        case Scale::hra:
+            return (100 - r.value) * 2e-6;
+        case Scale::hrb:
+            return (130 - r.value) * 2e-6;
+        default:
+            throw InputError("only a Rockwell reading has a Rockwell depth");
+    }
+}
+
+double vickers_diagonal(double hv, double load_kgf) {
+    if (!(hv > 0) || !(load_kgf > 0)) {
+        throw InputError("a Vickers reading has some hardness under some load");
+    }
+    return std::sqrt(1.8544 * load_kgf / hv) / 1000;
+}
+
+double least_thickness(const Reading& r, double load_kgf) {
+    if (r.scale == Scale::hv) {
+        return 1.5 * vickers_diagonal(r.value, load_kgf);
+    }
+    if (r.scale == Scale::hb) {
+        throw InputError("a Brinell reading's piece is judged by its ball and load, not here");
+    }
+    return 10 * rockwell_depth(r);
+}
+
+double cylinder_correction(const Reading& r, double diameter) {
+    if (r.scale != Scale::hrc && r.scale != Scale::hra) {
+        throw InputError("the cylinder correction is given for Rockwell C and A");
+    }
+    if (!(diameter > 0)) {
+        throw InputError("a cylinder has some diameter");
+    }
+    double mm = diameter * 1000;
+    return 0.006 * (100 - r.value) * (100 - r.value) / mm;
+}
+
 }  // namespace qw::hardness
