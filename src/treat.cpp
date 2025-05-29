@@ -207,6 +207,31 @@ Treated treat(const Job& job) {
     if (!job.carburize.empty()) {
         carburize_case(job, t, steps, out);
     }
+    if (job.nitride) {
+        const NitrideCycle& n = *job.nitride;
+        t.nitrided = nitride::run(job.composition, n.celsius, n.seconds, n.kn, t.tempered.front());
+        double hottest_temper = 0;
+        for (const Temper& tp : job.tempers) {
+            hottest_temper = std::max(hottest_temper, tp.celsius);
+        }
+        if (job.tempers.empty() || n.celsius > hottest_temper - 25) {
+            out.push_back("the nitriding at " + temp(n.celsius) +
+                          " is not 25 degrees under the temper; it will soften the core");
+        }
+        if (t.nitrided->compound > 25e-6) {
+            out.push_back("the compound layer comes to " +
+                          text::fixed(t.nitrided->compound * 1e6, 0) +
+                          " um; over 25 um it may spall, so lower the potential");
+        }
+        if (t.nitrided->surface_hv < 500) {
+            out.push_back("the steel holds too few nitride formers for a hard nitrided case");
+        }
+        if (job.case_depth && !job.case_depth->met(t.nitrided->diffusion)) {
+            out.push_back("the diffusion zone comes to " +
+                          units::show(t.nitrided->diffusion, Kind::length) + ", outside the " +
+                          job.case_depth->str() + " asked");
+        }
+    }
     for (const std::string& c : tempering::cautions(job.composition, steps)) {
         out.push_back(c);
     }

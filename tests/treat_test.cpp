@@ -180,3 +180,23 @@ TEST_CASE("a tool steel is hardened and tempered by its makers' data") {
     hot.replace(hot.find("1010 C"), 6, "1080 C");
     CHECK(has(qw::treat(qw::read_job(hot)).findings, "it keeps austenite and the grain grows"));
 }
+
+TEST_CASE("a nitrided job hardens its surface over a tempered core") {
+    std::string spindle =
+        "[steel]\ngrade = 4140\n[part]\nsize = 40 mm\n[austenitize]\ntemperature "
+        "= 845 C\n[quench]\nmedium = oil\nagitation = good\n[temper]\n"
+        "temperature = 600 C\n";
+    qw::Treated t = qw::treat(qw::read_job(spindle + "[nitride]\ntemperature = 525 C\ntime = 24 "
+                                                     "h\nkn = 2\n[require]\ncase = 0.3-0.6 mm\n"));
+    REQUIRE(t.nitrided.has_value());
+    CHECK(t.surface() == t.nitrided->surface_hv);
+    CHECK(t.findings.empty());
+    // nitriding hotter than the temper softens the core
+    qw::Treated hot =
+        qw::treat(qw::read_job(spindle + "[nitride]\ntemperature = 590 C\ntime = 24 h\nkn = 2\n"));
+    CHECK(has(hot.findings, "it will soften the core"));
+    // a rich potential for long makes a thick white layer
+    qw::Treated thick =
+        qw::treat(qw::read_job(spindle + "[nitride]\ntemperature = 525 C\ntime = 80 h\nkn = 20\n"));
+    CHECK(has(thick.findings, "over 25 um it may spall"));
+}

@@ -167,3 +167,25 @@ TEST_CASE("depths as they are written") {
     bad_case.replace(bad_case.find("core = 25 HRC"), 13, "case = 2 mm");
     CHECK_THAT(message(bad_case), ContainsSubstring("case: a case depth wanted is a range"));
 }
+
+TEST_CASE("a nitriding cycle in a job") {
+    std::string base = shafts;
+    qw::Job j =
+        qw::read_job(base + "[nitride]\ntemperature = 510 C\ntime = 40 h\ndissociation = 30\n");
+    REQUIRE(j.nitride.has_value());
+    CHECK(j.nitride->celsius == 510);
+    CHECK(j.nitride->seconds == 40 * 3600);
+    CHECK(j.nitride->kn > 1);
+    CHECK_THAT(message(base + "[nitride]\ntemperature = 510 C\ntime = 40 h\n"),
+               ContainsSubstring("[nitride] gives its kn or its dissociation"));
+    CHECK_THAT(message(base + "[nitride]\ntemperature = 510 C\ntime = 40 h\nkn = 0\n"),
+               ContainsSubstring("kn is a nitriding potential over nothing"));
+    CHECK_THAT(message(base + "[nitride]\ntemperature = 510 C\ntime = 40 h\ndissociation = 150\n"),
+               ContainsSubstring("dissociation is a percent"));
+    CHECK_THAT(message(base + "[nitride]\ntemperature = 510 C\ntime = 4 h\nkn = 2\n[nitride]\n"
+                              "temperature = 510 C\ntime = 4 h\nkn = 2\n"),
+               ContainsSubstring("[nitride] is given twice"));
+    CHECK_THAT(message(base + "[nitride]\ntemperature = 510 C\ntime = 4 h\nkn = 2\n[carburize]\n"
+                              "temperature = 925 C\ntime = 4 h\npotential = 1\n"),
+               ContainsSubstring("carburizes or nitrides, not both"));
+}

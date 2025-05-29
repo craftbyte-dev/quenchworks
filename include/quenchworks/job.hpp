@@ -56,6 +56,14 @@ struct CaseStage {
     double potential;
 };
 
+/// A gas nitriding cycle run on the hardened and tempered part.
+struct NitrideCycle {
+    double celsius;
+    double seconds;
+    /// The nitriding potential, atm^-1/2.
+    double kn;
+};
+
 /// A heat treatment job as its file describes it.
 struct Job {
     std::string name;
@@ -84,8 +92,11 @@ struct Job {
     /// The carburizing stages, in order, before the part is quenched; none for a through
     /// hardening job.
     std::vector<CaseStage> carburize;
-    /// The effective case depth to 550 HV the job asks.
+    /// The effective case depth to 550 HV the job asks, or for a nitrided job the depth of its
+    /// diffusion zone.
     std::optional<DepthRequirement> case_depth;
+    /// The nitriding cycle after the tempers, when there is one.
+    std::optional<NitrideCycle> nitride;
 };
 
 /// The soak a section wants once its surface is at temperature, by the shop rule of an hour for
@@ -95,7 +106,8 @@ double soak_for(double size);
 /// Reads a job from the text of its file. Sections: [job] name; [steel] grade, analysis, grain;
 /// [part] shape, size, length; [austenitize] temperature, time; [quench] medium, agitation, bath;
 /// [temper] temperature, time, as many as are done; [cold] temperature; [carburize] temperature,
-/// time, potential, as many stages as are run; [require] surface, core, case.
+/// time, potential, as many stages as are run; [nitride] temperature, time, and kn or
+/// dissociation; [require] surface, core, case.
 /// [steel], [part], [austenitize] and [quench] are needed. Mistakes are InputErrors naming the
 /// line, and the file once `source` is given.
 Job read_job(std::string_view text, const std::string& source = "");

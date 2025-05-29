@@ -4,6 +4,7 @@
 #include "quenchworks/cli.hpp"
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/job.hpp"
+#include "quenchworks/nitride.hpp"
 #include "quenchworks/report.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/treat.hpp"
@@ -60,6 +61,11 @@ std::string describe_job(const Job& job) {
     for (std::size_t i = 0; i < job.tempers.size(); ++i) {
         out += (i == 0 ? "; temper " : ", ") + units::duration(job.tempers[i].seconds) + " at " +
                units::show(job.tempers[i].celsius, Kind::temperature);
+    }
+    if (job.nitride) {
+        out += "; nitride " + units::duration(job.nitride->seconds) + " at " +
+               units::show(job.nitride->celsius, Kind::temperature) + ", KN " +
+               text::fixed(job.nitride->kn, 2);
     }
     return out;
 }
@@ -159,6 +165,13 @@ int check_command(Args& args, Streams& io) {
     io.out << table.str() << "\n";
     if (t.carbon) {
         print_case(t, io.out);
+    }
+    if (t.nitrided) {
+        io.out << "nitrided: " << nitride::label(t.nitrided->surface) << " at the surface, "
+               << text::fixed(t.nitrided->compound * 1e6, 0)
+               << " um compound layer, diffusion zone "
+               << units::show(t.nitrided->diffusion, Kind::length) << ", surface "
+               << text::fixed(t.nitrided->surface_hv, 0) << " HV\n\n";
     }
     double retained = job.cold ? t.martensite.retained_after_cold() : t.martensite.retained();
     io.out << "grain ASTM " << text::fixed(t.grain, 1) << " at the quench; Ms "

@@ -10,6 +10,7 @@
 #include "quenchworks/distortion.hpp"
 #include "quenchworks/job.hpp"
 #include "quenchworks/martensite.hpp"
+#include "quenchworks/nitride.hpp"
 #include "quenchworks/profile.hpp"
 
 namespace qw {
@@ -35,6 +36,8 @@ struct Treated {
     std::optional<carburize::CaseHardness> case_quenched;
     std::vector<double> case_tempered;
     double effective_case = 0;
+    /// For a nitrided job, what the nitriding leaves on the tempered part.
+    std::optional<nitride::Result> nitrided;
     /// The risk the quench cracks the part.
     distortion::Cracking cracking;
     /// How much the part grows in each dimension through the job, as a share.
@@ -44,6 +47,9 @@ struct Treated {
 
     /// The final hardness at the surface, the case's when there is one, and at the centre, HV.
     double surface() const {
+        if (nitrided) {
+            return nitrided->surface_hv;
+        }
         return case_tempered.empty() ? tempered.front() : case_tempered.front();
     }
     double centre() const { return tempered.back(); }

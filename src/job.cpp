@@ -9,6 +9,7 @@
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/ini.hpp"
+#include "quenchworks/nitride.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -18,7 +19,7 @@ namespace {
 using units::Kind;
 
 const std::vector<std::string> sections{"job",    "steel", "part",      "austenitize", "quench",
-                                        "temper", "cold",  "carburize", "require"};
+                                        "temper", "cold",  "carburize", "nitride",     "require"};
 
 // a value of a key, read as a quantity, with the line it came from on any mistake
 double quantity(const ini::Section& s, const std::string& key, Kind kind) {
@@ -229,6 +230,33 @@ Job read_job(std::string_view text, const std::string& source) {
                 }
                 job.carburize.push_back({quantity(s, "temperature", Kind::temperature),
                                          quantity(s, "time", Kind::time), *c});
+            } else if (n == "nitride") {
+                s.only({"temperature", "time", "kn", "dissociation"});
+                if (job.nitride) {
+                    throw InputError("[nitride] is given twice", s.line());
+                }
+                need(s, "temperature");
+                need(s, "time");
+                if (s.has("kn") == s.has("dissociation")) {
+                    throw InputError("[nitride] gives its kn or its dissociation", s.line());
+                }
+                double kn = 0;
+                if (s.has("kn")) {
+                    auto v = text::number(s.get("kn"));
+                    if (!v || *v <= 0) {
+                        throw InputError("kn is a nitriding potential over nothing", s.line("kn"));
+                    }
+                    kn = *v;
+                } else {
+                    auto v = text::number(s.get("dissociation"));
+                    if (!v || *v <= 0 || *v >= 100) {
+                        throw InputError("dissociation is a percent between 0 and 100",
+                                         s.line("dissociation"));
+                    }
+                    kn = nitride::potential(*v / 100);
+                }
+                job.nitride = NitrideCycle{quantity(s, "temperature", Kind::temperature),
+                                           quantity(s, "time", Kind::time), kn};
             } else if (n == "cold") {
                 s.only({"temperature"});
                 need(s, "temperature");
@@ -262,8 +290,11 @@ Job read_job(std::string_view text, const std::string& source) {
                 throw InputError(std::string("a job needs a [") + name + "] section");
             }
         }
-        if (job.case_depth && job.carburize.empty()) {
-            throw InputError("the job asks a case depth but has no [carburize] stage");
+        if (job.case_depth && job.carburize.empty() && !job.nitride) {
+            throw InputError("the job asks a case depth but has no [carburize] or [nitride]");
+        }
+        if (job.nitride && !job.carburize.empty()) {
+            throw InputError("a job carburizes or nitrides, not both");
         }
         if (!job.soak_given) {
             job.soak = soak_for(job.size);
