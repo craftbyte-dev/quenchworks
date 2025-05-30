@@ -198,7 +198,13 @@ Job read_job(std::string_view text, const std::string& source) {
                     job.soak = quantity(s, "time", Kind::time);
                 }
             } else if (n == "quench") {
-                s.only({"medium", "agitation", "bath"});
+                s.only({"medium", "agitation", "bath", "delay"});
+                if (s.has("delay")) {
+                    job.delay = quantity(s, "delay", Kind::time);
+                    if (!(job.delay >= 0 && job.delay <= 600)) {
+                        throw InputError("delay runs from none to ten minutes", s.line("delay"));
+                    }
+                }
                 quench = true;
                 need(s, "medium");
                 try {

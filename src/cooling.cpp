@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 #include "quenchworks/error.hpp"
 #include "quenchworks/units.hpp"
@@ -28,7 +29,8 @@ void thomas(std::vector<double>& a, std::vector<double>& b, std::vector<double>&
 }
 
 Run solve(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
-          double bath, double end, int nodes);
+          double bath, double end, int nodes,
+          double seconds = std::numeric_limits<double>::infinity());
 
 }  // namespace
 
@@ -127,6 +129,17 @@ Run cool(Shape shape, double size, const std::function<double(double)>& coeffici
     return solve(shape, size, coefficient, start, bath, end, nodes);
 }
 
+Run cool_for(Shape shape, double size, double h, double start, double ambient, double seconds,
+             int nodes) {
+    if (!(seconds > 0)) {
+        throw InputError("a transfer takes some time");
+    }
+    if (!(start > ambient) || !(h > 0)) {
+        throw InputError("a part carried through the air is hotter than it and loses heat to it");
+    }
+    return solve(shape, size, [h](double) { return h; }, start, ambient, ambient, nodes, seconds);
+}
+
 Run heat(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
          double furnace, double end, int nodes) {
     if (!(start < end && end < furnace)) {
@@ -138,7 +151,7 @@ Run heat(Shape shape, double size, const std::function<double(double)>& coeffici
 namespace {
 
 Run solve(Shape shape, double size, const std::function<double(double)>& coefficient, double start,
-          double bath, double end, int nodes) {
+          double bath, double end, int nodes, double seconds) {
     bool heating = bath > start;
     if (!(size > 0 && size < 2)) {
         throw InputError("a section is more than nothing and less than 2 m through");
@@ -182,7 +195,7 @@ Run solve(Shape shape, double size, const std::function<double(double)>& coeffic
     std::vector<double> c(n);
     std::vector<double> d(n);
     auto unfinished = [&] { return heating ? t[0] < end : t[0] > end; };
-    for (int step = 0; step < 200000 && unfinished(); ++step) {
+    for (int step = 0; step < 200000 && unfinished() && now < seconds; ++step) {
         for (std::size_t i = 0; i < n; ++i) {
             double cap = heat_capacity(t[i]) * volume[i] / dt;
             a[i] = 0;
@@ -218,8 +231,9 @@ Run solve(Shape shape, double size, const std::function<double(double)>& coeffic
         // a step that moves no node more than about 3 degrees keeps each passage of a
         // temperature well resolved
         dt = std::clamp(dt * 3 / std::max(biggest, 1e-6), dt / 2, std::min(dt * 1.5, 10.0));
+        dt = std::min(dt, std::max(seconds - now, 1e-6));
     }
-    if (unfinished()) {
+    if (unfinished() && now < seconds) {
         throw ProcessError("the section had not come to its end temperature after 200000 steps");
     }
     return run;

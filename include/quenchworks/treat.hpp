@@ -38,6 +38,8 @@ struct Treated {
     double effective_case = 0;
     /// For a nitrided job, what the nitriding leaves on the tempered part.
     std::optional<nitride::Result> nitrided;
+    /// The surface's temperature as it enters the quench, after the delay in the air.
+    double entering = 0;
     /// The risk the quench cracks the part.
     distortion::Cracking cracking;
     /// How much the part grows in each dimension through the job, as a share.

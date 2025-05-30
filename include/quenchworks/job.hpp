@@ -84,6 +84,8 @@ struct Job {
     /// Whether the soak was worked out rather than given.
     bool soak_given;
     Quench quench;
+    /// The seconds the part spends in the air between the furnace and the quench.
+    double delay = 0;
     std::vector<Temper> tempers;
     /// A cold treatment after the quench, degrees Celsius, when there is one.
     std::optional<double> cold;

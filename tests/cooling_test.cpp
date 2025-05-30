@@ -140,3 +140,15 @@ TEST_CASE("Lamont's benchmarks: a 25 mm bar's centre in water and in oil") {
     CHECK(jo > 0.015);
     CHECK(jo < 0.021);
 }
+
+TEST_CASE("a part carried through the air for a while") {
+    c::Run run = c::cool_for(c::Shape::round, 0.010, 30, 850, 25, 20);
+    CHECK_THAT(run.times.back(), WithinAbs(20, 1e-9));
+    CHECK(run.temps.back()[run.surface()] < 850);
+    CHECK(run.temps.back()[run.surface()] > 750);
+    // a longer transfer leaves it cooler
+    c::Run longer = c::cool_for(c::Shape::round, 0.010, 30, 850, 25, 60);
+    CHECK(longer.temps.back()[longer.surface()] < run.temps.back()[run.surface()]);
+    CHECK_THROWS_AS(c::cool_for(c::Shape::round, 0.010, 30, 850, 25, 0), qw::InputError);
+    CHECK_THROWS_AS(c::cool_for(c::Shape::round, 0.010, 30, 20, 25, 5), qw::InputError);
+}

@@ -200,3 +200,18 @@ TEST_CASE("a nitrided job hardens its surface over a tempered core") {
         qw::treat(qw::read_job(spindle + "[nitride]\ntemperature = 525 C\ntime = 80 h\nkn = 20\n"));
     CHECK(has(thick.findings, "over 25 um it may spall"));
 }
+
+TEST_CASE("a slow transfer lets the skin fall under Ar3") {
+    std::string base =
+        "[steel]\ngrade = 1045\n[part]\nsize = 8 mm\n[austenitize]\ntemperature = "
+        "800 C\n[quench]\nmedium = water\n";
+    qw::Treated quick =
+        qw::treat(qw::read_job(base + "delay = 3 s\n[temper]\ntemperature = 400 C\n"));
+    CHECK_FALSE(has(quick.findings, "ferrite forms in the skin"));
+    CHECK(quick.entering < 800);
+    qw::Treated slow =
+        qw::treat(qw::read_job(base + "delay = 60 s\n[temper]\ntemperature = 400 C\n"));
+    CHECK(has(slow.findings, "ferrite forms in the skin"));
+    CHECK(slow.entering < quick.entering);
+    CHECK_THROWS_AS(qw::read_job(base + "delay = 2 h\n"), qw::InputError);
+}

@@ -157,6 +157,19 @@ Treated treat(const Job& job) {
         out.push_back("the grain grows to ASTM " + text::fixed(t.grain, 1) +
                       " before the quench; a coarse grain hardens deeper but is less tough");
     }
+    t.entering = job.austenitize;
+    if (job.delay > 0) {
+        Quench air = make_quench("air", "none");
+        cooling::Run carried =
+            cooling::cool_for(job.shape, job.size, air.h(), job.austenitize, 25, job.delay);
+        t.entering = carried.temps.back()[carried.surface()];
+        double ar3 = t.critical.ac3 - 30;
+        if (!t.critical.hypereutectoid && t.entering < ar3) {
+            out.push_back("the surface falls to " + temp(t.entering) + " in the " +
+                          units::duration(job.delay) + " to the quench, under Ar3 near " +
+                          temp(ar3) + "; ferrite forms in the skin and it will be soft");
+        }
+    }
     t.run = cooling::cool(
         job.shape, job.size, [q = job.quench](double surface) { return q.h_at(surface); },
         job.austenitize, job.quench.bath, end);

@@ -78,6 +78,11 @@ Run cool(Shape shape, double size, const std::function<double(double)>& h, doubl
 Run heat(Shape shape, double size, const std::function<double(double)>& h, double start,
          double furnace, double end, int nodes = 41);
 
+/// Cools a section from a uniform `start` in surroundings at `ambient` for `seconds` and no
+/// longer, as a part does carried from the furnace to its quench.
+Run cool_for(Shape shape, double size, double h, double start, double ambient, double seconds,
+             int nodes = 41);
+
 /// The cooling of a Jominy bar: how fast each point along it passed 700 C.
 struct EndQuench {
     /// Distances from the quenched end, metres.
