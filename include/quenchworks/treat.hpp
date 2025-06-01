@@ -44,6 +44,10 @@ struct Treated {
     distortion::Cracking cracking;
     /// How much the part grows in each dimension through the job, as a share.
     double growth = 0;
+    /// What to do about a through hardened surface out of its range: the temper that brings a
+    /// part too hard into it, or that a part too soft must be hardened again. Empty when the
+    /// surface is in range or nothing helps.
+    std::string suggestion;
     /// What falls short of the job's requirements or wants care, each a plain sentence.
     std::vector<std::string> findings;
 

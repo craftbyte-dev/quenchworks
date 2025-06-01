@@ -148,6 +148,9 @@ int check_command(Args& args, Streams& io) {
             v.put("case", layers).put("effective_case_m", t.effective_case);
         }
         v.put("findings", found);
+        if (!t.suggestion.empty()) {
+            v.put("suggestion", t.suggestion);
+        }
         io.out << v.str();
         return t.findings.empty() ? ok : findings;
     }
@@ -193,6 +196,9 @@ int check_command(Args& args, Streams& io) {
     io.out << "\n";
     for (const std::string& f : t.findings) {
         io.out << "- " << f << "\n";
+    }
+    if (!t.suggestion.empty()) {
+        io.out << "\nto put it right: " << t.suggestion << "\n";
     }
     return findings;
 }

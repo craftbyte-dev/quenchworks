@@ -1,6 +1,7 @@
 #include "quenchworks/treat.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <string_view>
 
@@ -111,6 +112,55 @@ void carburize_case(const Job& job, Treated& t, const std::vector<tempering::Ste
         out.push_back(
             "the part is hardened from hotter than it was carburized; the case will "
             "coarsen and hold more austenite");
+    }
+}
+
+// what to do about a through hardened part whose surface came out of its range: a part too hard
+// is tempered again hotter, one too soft must be hardened again, as no temper hardens it
+void suggest(const Job& job, Treated& t, const std::optional<toolsteel::Data>& tool) {
+    if (!job.surface || job.surface->met(t.surface()) || t.carbon || t.nitrided) {
+        return;
+    }
+    const Requirement& r = *job.surface;
+    if (t.surface() < r.least) {
+        t.suggestion = "harden it again: no temper makes a part harder";
+        return;
+    }
+    double want = std::isinf(r.most) ? r.least : (r.least + r.most) / 2;
+    if (tool) {
+        auto hrc = hardness::from_vickers(want, hardness::Scale::hrc);
+        auto c = hrc ? toolsteel::temperature_for(*tool, *hrc) : std::nullopt;
+        if (c) {
+            t.suggestion = "temper it twice more for 2.0 h at " + temp(*c);
+        }
+        return;
+    }
+    double quenched = hardness::to_vickers(
+        {std::clamp(t.quenched.points.front().hrc, 20.0, 68.0), hardness::Scale::hrc});
+    auto p = tempering::parameter_for(job.composition, quenched, want);
+    if (!p) {
+        return;
+    }
+    // a second temper adds to what the first did, so find the one that brings the total there
+    double c = tempering::temperature_for(*p, 7200);
+    if (!job.tempers.empty()) {
+        double lo = 150;
+        double hi = 720;
+        std::vector<tempering::Step> steps;
+        for (const Temper& tp : job.tempers) {
+            steps.push_back({tp.celsius, tp.seconds});
+        }
+        for (int i = 0; i < 50; ++i) {
+            double mid = (lo + hi) / 2;
+            steps.push_back({mid, 7200});
+            (tempering::combined(steps) < *p ? lo : hi) = mid;
+            steps.pop_back();
+        }
+        c = (lo + hi) / 2;
+    }
+    if (c < t.critical.ac1 - 30) {
+        t.suggestion = "temper it again for 2.0 h at " + temp(c) + " to bring the surface to " +
+                       hrc_or_hv(want, r.scale);
     }
 }
 
@@ -292,6 +342,7 @@ Treated treat(const Job& job) {
         out.push_back("the core comes to " + hrc_or_hv(t.centre(), job.core->scale) +
                       ", outside the " + job.core->str() + " asked");
     }
+    suggest(job, t, tool);
     return t;
 }
 

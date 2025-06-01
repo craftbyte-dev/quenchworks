@@ -215,3 +215,25 @@ TEST_CASE("a slow transfer lets the skin fall under Ar3") {
     CHECK(slow.entering < quick.entering);
     CHECK_THROWS_AS(qw::read_job(base + "delay = 2 h\n"), qw::InputError);
 }
+
+TEST_CASE("a part out of its range is told how to put it right") {
+    std::string base =
+        "[steel]\ngrade = 4140\n[part]\nsize = 30 mm\n[austenitize]\ntemperature = "
+        "845 C\n[quench]\nmedium = oil\nagitation = good\n[temper]\ntemperature = "
+        "450 C\n";
+    // too hard for 28 to 32 HRC after a temper at 450 C: temper again hotter
+    qw::Treated hard = qw::treat(qw::read_job(base + "[require]\nsurface = 28-32 HRC\n"));
+    CHECK_THAT(hard.suggestion, StartsWith("temper it again for 2.0 h at "));
+    CHECK_THAT(hard.suggestion, ContainsSubstring("to bring the surface to 30.0 HRC"));
+    // the temper it names does bring it there
+    std::string at = hard.suggestion.substr(std::string("temper it again for 2.0 h at ").size());
+    double c = std::stod(at);
+    std::string again = base + "[temper]\ntemperature = " + std::to_string(static_cast<int>(c)) +
+                        " C\n[require]\nsurface = 28-32 HRC\n";
+    CHECK(qw::treat(qw::read_job(again)).suggestion.empty());
+    // too soft for 50 HRC: no temper helps
+    qw::Treated soft = qw::treat(qw::read_job(base + "[require]\nsurface = 50-55 HRC\n"));
+    CHECK(soft.suggestion == "harden it again: no temper makes a part harder");
+    // in range: nothing to say
+    CHECK(qw::treat(qw::read_job(base + "[require]\nsurface = 35-50 HRC\n")).suggestion.empty());
+}
