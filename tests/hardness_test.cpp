@@ -112,3 +112,9 @@ TEST_CASE("readings on a cylinder are raised to stand for a flat piece") {
     CHECK_THROWS_AS(h::cylinder_correction({80, Scale::hrb}, 0.01), qw::InputError);
     CHECK_THROWS_AS(h::cylinder_correction({40, Scale::hrc}, 0), qw::InputError);
 }
+
+TEST_CASE("a Vickers hardness as Rockwell C text") {
+    CHECK(h::hrc_text(513) == "50.0");
+    CHECK(h::hrc_text(150) == "<20");
+    CHECK(h::hrc_text(150, "soft") == "soft");
+}

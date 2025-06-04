@@ -182,6 +182,11 @@ double tensile(double hv) {
     return 3.3 * hv * 1e6;
 }
 
+std::string hrc_text(double hv, std::string_view below) {
+    auto v = from_vickers(hv, Scale::hrc);
+    return v ? text::fixed(*v, 1) : std::string(below);
+}
+
 std::string str(double value, Scale s) {
     int places = s == Scale::hv || s == Scale::hb ? 0 : 1;
     return text::fixed(value, places) + " " + std::string(name(s));

@@ -152,3 +152,10 @@ TEST_CASE("a part carried through the air for a while") {
     CHECK_THROWS_AS(c::cool_for(c::Shape::round, 0.010, 30, 850, 25, 0), qw::InputError);
     CHECK_THROWS_AS(c::cool_for(c::Shape::round, 0.010, 30, 20, 25, 5), qw::InputError);
 }
+
+TEST_CASE("shapes by name") {
+    CHECK(c::shape_named("Round") == c::Shape::round);
+    CHECK(c::shape_named(" bar ") == c::Shape::round);
+    CHECK(c::shape_named("slab") == c::Shape::plate);
+    CHECK_FALSE(c::shape_named("ring").has_value());
+}

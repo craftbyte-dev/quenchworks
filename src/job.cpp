@@ -174,14 +174,12 @@ Job read_job(std::string_view text, const std::string& source) {
             } else if (n == "part") {
                 s.only({"shape", "size", "length"});
                 part = true;
-                std::string shape = text::lower(s.get("shape", "round"));
-                if (shape == "round" || shape == "bar") {
-                    job.shape = cooling::Shape::round;
-                } else if (shape == "plate") {
-                    job.shape = cooling::Shape::plate;
-                } else {
-                    throw InputError("shape is round or plate, not " + shape, s.line("shape"));
+                auto shape = cooling::shape_named(s.get("shape", "round"));
+                if (!shape) {
+                    throw InputError("shape is round or plate, not " + s.get("shape"),
+                                     s.line("shape"));
                 }
+                job.shape = *shape;
                 need(s, "size");
                 job.size = quantity(s, "size", Kind::length);
                 if (!(job.size > 0.001 && job.size < 1)) {

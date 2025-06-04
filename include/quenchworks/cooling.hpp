@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -12,6 +13,9 @@ enum class Shape { round, plate };
 
 /// The word for a shape, as "round".
 std::string_view label(Shape s);
+
+/// The shape a word names: round or bar, plate or slab, in any case; empty when neither.
+std::optional<Shape> shape_named(std::string_view word);
 
 /// The conductivity of a low alloy steel, W/mK, falling from 45 cold to 27 at 800 C and held at
 /// 25 above that, as austenite.

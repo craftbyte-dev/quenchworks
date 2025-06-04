@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "quenchworks/error.hpp"
+#include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw::cooling {
@@ -36,6 +37,17 @@ Run solve(Shape shape, double size, const std::function<double(double)>& coeffic
 
 std::string_view label(Shape s) {
     return s == Shape::round ? "round" : "plate";
+}
+
+std::optional<Shape> shape_named(std::string_view word) {
+    std::string w = text::lower(text::trim(word));
+    if (w == "round" || w == "bar") {
+        return Shape::round;
+    }
+    if (w == "plate" || w == "slab") {
+        return Shape::plate;
+    }
+    return std::nullopt;
 }
 
 double conductivity(double t) {

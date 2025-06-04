@@ -36,6 +36,15 @@ void save(const std::string& path, const std::string& text) {
     }
 }
 
+cooling::Shape shape_option(Args& args) {
+    std::string word = args.option("shape").value_or("round");
+    auto shape = cooling::shape_named(word);
+    if (!shape) {
+        throw UsageError("--shape is round or plate, not " + word);
+    }
+    return *shape;
+}
+
 Steel load_steel(Args& args) {
     auto analysis = args.option("analysis");
     auto grain = args.number("grain");

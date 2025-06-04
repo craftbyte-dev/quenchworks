@@ -15,8 +15,7 @@ std::string temp(double c) {
 }
 
 std::string hrc(double hv) {
-    auto v = hardness::from_vickers(hv, hardness::Scale::hrc);
-    return v ? text::fixed(*v, 1) : "under 20";
+    return hardness::hrc_text(hv, "under 20");
 }
 
 // a Markdown table from a heading and its rows

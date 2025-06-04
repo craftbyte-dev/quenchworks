@@ -16,7 +16,7 @@ namespace qw::cli {
 using units::Kind;
 
 int heatup_command(Args& args, Streams& io) {
-    std::string shape_word = text::lower(args.option("shape").value_or("round"));
+    cooling::Shape shape = shape_option(args);
     auto size = args.quantity("size", Kind::length);
     auto at = args.quantity("at", Kind::temperature);
     double from = args.quantity("from", Kind::temperature).value_or(20);
@@ -27,14 +27,6 @@ int heatup_command(Args& args, Streams& io) {
     args.finish(0, 0);
     if (!size || !at) {
         throw UsageError("give the part's --size and the furnace's temperature --at");
-    }
-    cooling::Shape shape;
-    if (shape_word == "round" || shape_word == "bar") {
-        shape = cooling::Shape::round;
-    } else if (shape_word == "plate") {
-        shape = cooling::Shape::plate;
-    } else {
-        throw UsageError("--shape is round or plate, not " + shape_word);
     }
     furnace::HeatUp h = furnace::heat_up(shape, *size, *at, from, emissivity, convection);
     io.out << "a " << units::show(*size, Kind::length) << " " << cooling::label(shape)

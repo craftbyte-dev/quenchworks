@@ -19,8 +19,7 @@ namespace {
 using units::Kind;
 
 std::string as_hrc(double hv) {
-    auto v = hardness::from_vickers(hv, hardness::Scale::hrc);
-    return v ? text::fixed(*v, 1) + " HRC" : "under 20 HRC";
+    return hardness::hrc_text(hv, "under 20") + " HRC";
 }
 
 }  // namespace
@@ -163,16 +162,12 @@ int relieve_command(Args& args, Streams& io) {
 
 int anneal_command(Args& args, Streams& io) {
     auto size = args.quantity("size", Kind::length);
-    std::string shape_text = text::lower(args.option("shape").value_or("round"));
+    cooling::Shape shape = shape_option(args);
     std::string which = args.option("cycle").value_or("full");
     Steel s = load_steel(args);
     if (!size) {
         throw UsageError("give the part's --size");
     }
-    if (shape_text != "round" && shape_text != "plate") {
-        throw UsageError("--shape is round or plate, not " + shape_text);
-    }
-    cooling::Shape shape = shape_text == "round" ? cooling::Shape::round : cooling::Shape::plate;
     anneal::Cycle c = anneal::cycle(which);
     anneal::Plan p = anneal::plan(s.composition, s.grain, c, shape, *size);
     io.out << s.name << ", a " << units::show(*size, Kind::length) << " " << cooling::label(shape)

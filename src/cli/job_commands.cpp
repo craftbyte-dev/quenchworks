@@ -15,11 +15,6 @@ namespace {
 
 using units::Kind;
 
-std::string hrc_of(double hv) {
-    auto v = hardness::from_vickers(hv, hardness::Scale::hrc);
-    return v ? text::fixed(*v, 1) : "<20";
-}
-
 void print_case(const Treated& t, std::ostream& out) {
     text::Table table(
         {"case " + std::string(units::unit_of(Kind::length)), "C %", "quenched HV", "final HV"});
@@ -78,8 +73,8 @@ int check_several(const std::vector<std::string>& paths, Streams& io) {
     for (const std::string& path : paths) {
         Job job = load_job(path);
         Treated t = treat(job);
-        table.row(
-            {job.name, hrc_of(t.surface()), hrc_of(t.centre()), std::to_string(t.findings.size())});
+        table.row({job.name, hardness::hrc_text(t.surface()), hardness::hrc_text(t.centre()),
+                   std::to_string(t.findings.size())});
         for (const std::string& f : t.findings) {
             notes.push_back(job.name + ": " + f);
         }
@@ -164,7 +159,7 @@ int check_command(Args& args, Streams& io) {
     for (std::size_t i = 0; i < t.tempered.size(); ++i) {
         const ProfilePoint& p = t.quenched.points[i];
         table.row({units::figure(p.depth, Kind::length), p.hrc < 20 ? "<20" : text::fixed(p.hrc, 1),
-                   hrc_of(t.tempered[i])});
+                   hardness::hrc_text(t.tempered[i])});
     }
     io.out << table.str() << "\n";
     if (t.carbon) {

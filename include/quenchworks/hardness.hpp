@@ -49,6 +49,9 @@ double tensile(double hv);
 /// The reading written for people to the places its scale is read to, as "45.0 HRC".
 std::string str(double value, Scale s);
 
+/// A Vickers hardness as a Rockwell C figure to a tenth, or `below` when it is under the scale.
+std::string hrc_text(double hv, std::string_view below = "<20");
+
 /// How deep a Rockwell indenter goes for a reading, metres: two micrometres a point under 100 on
 /// the C and A scales, under 130 on the B scale. Throws InputError for a Vickers or Brinell
 /// reading.

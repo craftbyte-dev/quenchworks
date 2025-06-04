@@ -186,20 +186,9 @@ int band_command(Args& args, Streams& io) {
     return findings;
 }
 
-cooling::Shape shape_of(const std::string& word) {
-    std::string w = text::lower(word);
-    if (w == "round" || w == "bar") {
-        return cooling::Shape::round;
-    }
-    if (w == "plate" || w == "slab") {
-        return cooling::Shape::plate;
-    }
-    throw UsageError("--shape is round or plate, not " + word);
-}
-
 Section load_section(Args& args) {
     Section s{};
-    s.shape = shape_of(args.option("shape").value_or("round"));
+    s.shape = shape_option(args);
     auto size = args.quantity("size", Kind::length);
     if (!size) {
         throw UsageError("give the --size, the bar's diameter or the plate's thickness");

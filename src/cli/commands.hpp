@@ -75,6 +75,9 @@ struct Section {
 /// with a coefficient --h given outright.
 Section load_section(Args& args);
 
+/// The shape --shape names, round unless given; a UsageError for any other word.
+cooling::Shape shape_option(Args& args);
+
 /// Cools a section in its quench until its centre is down to `end`.
 cooling::Run cool_section(const Section& s, double end);
 

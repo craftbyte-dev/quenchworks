@@ -123,24 +123,9 @@ int cct_command(Args& args, Streams& io) {
     return ok;
 }
 
-namespace {
-
-std::optional<cooling::Shape> shape_word(const std::string& w) {
-    std::string t = text::lower(w);
-    if (t == "round" || t == "bar") {
-        return cooling::Shape::round;
-    }
-    if (t == "plate") {
-        return cooling::Shape::plate;
-    }
-    return std::nullopt;
-}
-
-}  // namespace
-
 int austemper_command(Args& args, Streams& io) {
     auto size = args.quantity("size", Kind::length);
-    std::string shape_text = args.option("shape").value_or("round");
+    cooling::Shape shape = shape_option(args);
     auto at = args.quantity("at", Kind::temperature);
     double from = args.quantity("from", Kind::temperature).value_or(850);
     bool marquench = args.flag("martemper");
@@ -148,16 +133,12 @@ int austemper_command(Args& args, Streams& io) {
     if (!size) {
         throw UsageError("give the part's --size");
     }
-    auto shape = shape_word(shape_text);
-    if (!shape) {
-        throw UsageError("--shape is round or plate, not " + shape_text);
-    }
     kinetics::Limits l = kinetics::limits(s.composition);
     double bath = at.value_or(marquench ? l.ms + 30 : l.ms + 100);
-    austemper::Plan p = austemper::plan(s.composition, s.grain, *shape, *size, bath, from,
+    austemper::Plan p = austemper::plan(s.composition, s.grain, shape, *size, bath, from,
                                         quenchant("salt").severity[3]);
-    io.out << s.name << ", a " << units::show(*size, Kind::length) << " " << cooling::label(*shape)
-           << (*shape == cooling::Shape::round ? " bar" : "") << " into "
+    io.out << s.name << ", a " << units::show(*size, Kind::length) << " " << cooling::label(shape)
+           << (shape == cooling::Shape::round ? " bar" : "") << " into "
            << (marquench ? "a martempering" : "an austempering") << " bath at "
            << units::show(bath, Kind::temperature) << "; Ms "
            << units::show(p.ms, Kind::temperature) << ", Bs "
