@@ -28,6 +28,35 @@ double just(const Composition& k, double grain, double mm) {
            35 * k[E::Mo] + 5 * k[E::Si] - 0.82 * grain - 20 * std::sqrt(mm) + 2.11 * mm - 2;
 }
 
+// the slope of Just's regression in E, without the terms that do not change along the bar
+double slope(const Composition& k, double mm) {
+    return -0.027 * mm * std::sqrt(k.carbon()) - 10 / std::sqrt(mm) + 2.11;
+}
+
+// the first distance past 6 mm where the regression stops falling, millimetres; far along when
+// it never does within the bar
+double turning(const Composition& k) {
+    constexpr double far = 1000;
+    double lo = 6;
+    if (slope(k, lo) >= 0) {
+        return lo;
+    }
+    // find a stretch where the slope has turned, then close in on where
+    double hi = lo;
+    while (hi < far && slope(k, hi) < 0) {
+        lo = hi;
+        hi += 1;
+    }
+    if (slope(k, hi) < 0) {
+        return far;
+    }
+    for (int i = 0; i < 60; ++i) {
+        double mid = (lo + hi) / 2;
+        (slope(k, mid) < 0 ? lo : hi) = mid;
+    }
+    return (lo + hi) / 2;
+}
+
 }  // namespace
 
 double martensite_hrc(double carbon) {
@@ -47,13 +76,11 @@ double hardness_at(const Composition& k, double grain, double distance) {
     double top = martensite_hrc(k.carbon());
     double mm = std::max(distance, first) * 1000;
     if (mm >= 6) {
-        // the regression may turn up again far along a lean bar; the hardness never does, so
-        // the curve keeps the least it has reached
-        double least = std::min(top, just(k, grain, 6));
-        for (double e = 6; e < mm; e = std::min(e + 1, mm)) {
-            least = std::min(least, just(k, grain, e));
-        }
-        return std::min(least, just(k, grain, mm));
+        // the regression may turn up part way along a lean bar before it falls again; the
+        // hardness never rises, so past the regression's first low point the curve holds that
+        // low until the regression comes back under it
+        double low = std::min(mm, turning(k));
+        return std::min({top, just(k, grain, low), just(k, grain, mm)});
     }
     double at6 = std::min(top, just(k, grain, 6));
     double f = (mm - 1.5) / (6 - 1.5);
