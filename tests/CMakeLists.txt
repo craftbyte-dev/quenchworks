@@ -23,6 +23,7 @@ add_executable(quenchworks_tests
   distortion_test.cpp
   examples_test.cpp
   furnace_test.cpp
+  fuzz_test.cpp
   grades_test.cpp
   grain_test.cpp
   hardenability_test.cpp
