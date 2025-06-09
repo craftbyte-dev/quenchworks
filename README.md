@@ -38,7 +38,8 @@ depth mm  quenched HRC  tempered HRC
 
 | command | what it does |
 | --- | --- |
-| `grades`, `grade` | the steels it knows, and one in full |
+| `grades`, `grade`, `compare` | the steels it knows, one in full, and several side by side |
+| `select` | the cheapest grade whose every heat hardens a section's core |
 | `critical` | critical temperatures and the hardening range |
 | `hardenability` | the ideal critical diameter, factor by factor |
 | `jominy`, `band` | the end quench curve, and a grade's band with a heat placed in it |
@@ -46,14 +47,18 @@ depth mm  quenched HRC  tempered HRC
 | `bar` | the hardness through a quenched bar or plate |
 | `retained` | martensite and retained austenite after a quench and a cold treatment |
 | `temper` | the hardness a temper leaves, or the temper for a hardness |
-| `hardness` | a reading on every scale |
+| `relieve`, `anneal` | stress relief, and normalizing, annealing and spheroidizing |
+| `austemper` | an austemper or martemper in a salt bath |
+| `hardness`, `testpiece` | a reading on every scale, and whether its test piece will do |
 | `ttt`, `cct` | transformation diagrams, and the phases and hardness at steady rates |
 | `carburize`, `cycle`, `harris` | a carburized case, a boost and diffuse plan, Harris's rule |
 | `potential` | an atmosphere's carbon potential from its dew point, CO2 or probe |
 | `nitride`, `induction` | a nitrided case, and induction hardening |
 | `heatup`, `tank` | furnace heat up, and quench tank sizing |
 | `grain`, `decarburize` | austenite grain growth, and decarburization and scale |
-| `check` | a whole job file worked through, exiting 3 when anything falls short |
+| `survey`, `sat` | AMS 2750 temperature uniformity surveys and system accuracy tests |
+| `check`, `report` | a whole job file worked through, exiting 3 when anything falls short, and written up |
+| `traverse` | a microhardness traverse read for its case depth |
 
 Every command takes `--help`, and most take `--json` and `--us` for Fahrenheit and inches.
 The charts are drawn with `--svg FILE`.

@@ -39,6 +39,7 @@ add_executable(quenchworks_tests
   profile_test.cpp
   properties_test.cpp
   quench_test.cpp
+  readme_test.cpp
   relief_test.cpp
   report_test.cpp
   select_test.cpp
@@ -53,7 +54,8 @@ add_executable(quenchworks_tests
 target_link_libraries(quenchworks_tests PRIVATE quenchworks::cli Catch2::Catch2WithMain)
 target_include_directories(quenchworks_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 target_compile_definitions(quenchworks_tests PRIVATE
-  QUENCHWORKS_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
+  QUENCHWORKS_EXAMPLES="${PROJECT_SOURCE_DIR}/examples"
+  QUENCHWORKS_README="${PROJECT_SOURCE_DIR}/README.md")
 quenchworks_warnings(quenchworks_tests)
 quenchworks_coverage(quenchworks_tests)
 quenchworks_sanitize(quenchworks_tests)

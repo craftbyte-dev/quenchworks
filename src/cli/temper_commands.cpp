@@ -30,6 +30,7 @@ int temper_command(Args& args, Streams& io) {
     int times = args.whole("times", 1, 4).value_or(1);
     auto from = args.number("from");
     auto wanted = args.number("hardness");
+    bool as_json = args.flag("json");
     Steel s = load_steel(args);
     if (at.has_value() == wanted.has_value()) {
         throw UsageError("give the temperature --at, or the --hardness wanted");
@@ -39,7 +40,9 @@ int temper_command(Args& args, Streams& io) {
     double q_hrc =
         from.value_or(known ? known->quenched : jominy::martensite_hrc(s.composition.carbon()));
     double quenched = hardness::to_vickers({q_hrc, hardness::Scale::hrc});
-    io.out << s.name << " from " << text::fixed(q_hrc, 1) << " HRC as quenched\n\n";
+    if (!as_json) {
+        io.out << s.name << " from " << text::fixed(q_hrc, 1) << " HRC as quenched\n\n";
+    }
     const Grade* g = find_grade(s.name);
     std::optional<toolsteel::Data> data;
     if (g) {
@@ -52,6 +55,23 @@ int temper_command(Args& args, Streams& io) {
         double hv = tempering::tempered(s.composition, quenched, p);
         if (data) {
             hv = hardness::to_vickers({toolsteel::tempered(*data, p), hardness::Scale::hrc});
+        }
+        if (as_json) {
+            json::Value v = document("temper");
+            v.put("steel", s.name).put("quenched_hrc", q_hrc).put("at_c", *at);
+            v.put("for_s", seconds).put("times", times).put("parameter", p);
+            v.put("tempered_hv", hv);
+            if (auto hrc = hardness::from_vickers(hv, hardness::Scale::hrc)) {
+                v.put("tempered_hrc", *hrc);
+            }
+            v.put("from_makers_curve", data.has_value());
+            json::Value found = json::Value::array();
+            for (const std::string& f : tempering::cautions(s.composition, steps)) {
+                found.add(f);
+            }
+            v.put("cautions", found);
+            io.out << v.str();
+            return found.str() == "[]\n" ? ok : findings;
         }
         io.out << (times > 1 ? std::to_string(times) + " tempers of " : "")
                << units::duration(seconds) << " at " << units::show(*at, Kind::temperature)

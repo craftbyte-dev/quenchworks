@@ -733,3 +733,18 @@ TEST_CASE("a hardness test piece from the command line") {
     CHECK(run({"testpiece", "60", "HRC"}).code == qw::cli::usage);
     CHECK(run({"testpiece", "300", "HB", "--thickness", "10mm"}).code == qw::cli::failed);
 }
+
+TEST_CASE("a temper as JSON") {
+    Ran r = run({"temper", "4140", "--at", "550C", "--json"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"kind\": \"temper\""));
+    CHECK_THAT(r.out, StartsWith("{\n  \"generator\": \"quenchworks "));
+    CHECK_THAT(r.out, ContainsSubstring("\"parameter\": 16710.79"));
+    CHECK_THAT(r.out, ContainsSubstring("\"from_makers_curve\": false"));
+    CHECK_THAT(r.out, ContainsSubstring("\"cautions\": []"));
+    Ran brittle = run({"temper", "4340", "--at", "315C", "--json"});
+    CHECK(brittle.code == qw::cli::findings);
+    CHECK_THAT(brittle.out, ContainsSubstring("turns brittle"));
+    Ran tool = run({"temper", "D2", "--at", "510C", "--times", "2", "--json"});
+    CHECK_THAT(tool.out, ContainsSubstring("\"from_makers_curve\": true"));
+}

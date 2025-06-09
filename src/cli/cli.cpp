@@ -305,7 +305,8 @@ constexpr std::array<Command, 35> commands{{
      "temperature its medium may run at.",
      tank_command},
     {"temper", "the hardness a temper leaves, or the temper for a hardness",
-     "(GRADE | --analysis TEXT) (--at TEMP | --hardness HRC) [--for TIME] [--times N] [--from HRC]",
+     "(GRADE | --analysis TEXT) (--at TEMP | --hardness HRC) [--for TIME] [--times N] [--from HRC] "
+     "[--json]",
      "Tempers the steel from --from HRC as quenched, its full martensite hardness unless given. "
      "With\n"
      "--at, tempers --for, two hours unless given, --times times, and gives Hollomon and Jaffe's\n"
