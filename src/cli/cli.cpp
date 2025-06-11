@@ -59,7 +59,7 @@ constexpr std::array<Command, 35> commands{{
     {"carburize", "the carbon through a carburized case, and its hardness",
      "(GRADE | --analysis TEXT) (--stage TEMP,TIME,POTENTIAL ... | --at TEMP --for TIME "
      "--potential C) [--held] [--beta M/S] [--depth LEN] [--size LEN [--shape round|plate] "
-     "[--quench MEDIUM] [--agitation HOW] [--bath TEMP]]",
+     "[--quench MEDIUM] [--agitation HOW] [--bath TEMP]] [--json]",
      "Carburizes the steel through each --stage in turn, by Tibbetts's diffusivity, the gas "
      "handing\n"
      "carbon to the surface at --beta, 1.5e-7 m/s unless given, or with --held the surface held at "
@@ -209,7 +209,8 @@ constexpr std::array<Command, 35> commands{{
      "end is softer.",
      jominy_command},
     {"nitride", "the case gas nitriding puts on",
-     "(GRADE | --analysis TEXT) --for TIME (--kn KN | --dissociation PCT) [--at TEMP] [--core HRC]",
+     "(GRADE | --analysis TEXT) --for TIME (--kn KN | --dissociation PCT) [--at TEMP] [--core HRC] "
+     "[--json]",
      "Nitrides the steel, tempered to --core HRC, 30 unless given, --for at --at, 525 C unless "
      "given,\n"
      "at the potential --kn or that of ammonia --dissociation percent split. Gives what Lehrer's "

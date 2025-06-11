@@ -67,6 +67,7 @@ int carburize_command(Args& args, Streams& io) {
             "--potential");
     }
     bool held = args.flag("held");
+    bool as_json = args.flag("json");
     double beta = args.number("beta").value_or(carburize::endothermic_beta);
     double depth = args.quantity("depth", Kind::length).value_or(0.003);
     std::optional<Section> section;
@@ -99,6 +100,34 @@ int carburize_command(Args& args, Streams& io) {
         double j = cooling::equivalent_distance(run.rate_at(run.surface(), 700));
         hard = carburize::harden(steel.composition, steel.grain, p, j,
                                  martensite::settles_at(section->quench.bath));
+    }
+    if (as_json) {
+        json::Value v = document("carburize");
+        v.put("steel", steel.name).put("analysis", analysis(steel.composition));
+        json::Value st = json::Value::array();
+        for (const carburize::Stage& stage : stages) {
+            json::Value o = json::Value::object();
+            o.put("temperature_c", stage.celsius).put("seconds", stage.seconds);
+            o.put("potential_pct", stage.potential);
+            st.add(o);
+        }
+        v.put("stages", st).put("surface_carbon_pct", p.surface());
+        v.put("depth_to_0_40_m", p.depth_to(0.4));
+        json::Value pts = json::Value::array();
+        for (std::size_t i = 0; i < p.depths.size(); i += 4) {
+            json::Value o = json::Value::object();
+            o.put("depth_m", p.depths[i]).put("carbon_pct", p.carbon[i]);
+            if (hard) {
+                o.put("hv", hard->hv[i]);
+            }
+            pts.add(o);
+        }
+        v.put("profile", pts);
+        if (hard) {
+            v.put("effective_case_m", hard->effective());
+        }
+        io.out << v.str();
+        return ok;
     }
     io.out << steel.name << " carburized";
     for (std::size_t i = 0; i < stages.size(); ++i) {
@@ -299,6 +328,7 @@ int nitride_command(Args& args, Streams& io) {
     auto kn = args.number("kn");
     auto split = args.number("dissociation");
     auto core = args.number("core");
+    bool as_json = args.flag("json");
     Steel s = load_steel(args);
     if (!time) {
         throw UsageError("give the time --for");
@@ -309,6 +339,15 @@ int nitride_command(Args& args, Streams& io) {
     double potential = kn ? *kn : nitride::potential(*split / 100);
     double core_hv = hardness::to_vickers({core.value_or(30), hardness::Scale::hrc});
     nitride::Result r = nitride::run(s.composition, at, *time, potential, core_hv);
+    if (as_json) {
+        json::Value v = document("nitride");
+        v.put("steel", s.name).put("at_c", at).put("for_s", *time).put("kn", potential);
+        v.put("surface_layer", std::string(nitride::label(r.surface)));
+        v.put("compound_m", r.compound).put("diffusion_m", r.diffusion);
+        v.put("surface_hv", r.surface_hv).put("core_hv", r.core_hv);
+        io.out << v.str();
+        return r.surface_hv < 500 ? findings : ok;
+    }
     io.out << s.name << " nitrided " << units::duration(*time) << " at "
            << units::show(at, Kind::temperature) << ", KN " << text::fixed(potential, 2)
            << " (ammonia " << text::fixed(100 * nitride::dissociation_for(potential), 0)

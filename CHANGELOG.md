@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0
+
+- Tool steels hardened and tempered by their makers' data, with secondary hardening, in the
+  temper command and in jobs.
+- Austempering and martempering in salt, stress relief by Larson and Miller, and normalizing,
+  annealing and spheroidizing with the hardness each leaves.
+- Nitriding in job files, the transfer from furnace to quench, the risk of quench cracking and the
+  growth on hardening, and the temper that puts a part that came out too hard right.
+- Grade selection by price and every heat, grades side by side, and jobs written up in Markdown.
+- AMS 2750 temperature uniformity surveys and system accuracy tests, microhardness traverses,
+  and hardness test pieces with the cylinder correction.
+- A Jominy curve no longer rises a hair between whole millimetres where Just's regression turns,
+  which property tests over random steels found.
+
 ## 0.2.0
 
 - Carburizing: Tibbetts's diffusivity with a gas that hands carbon over at its own pace, case

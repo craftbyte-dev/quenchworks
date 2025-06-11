@@ -165,6 +165,27 @@ jobs:
           expect 3 $bin nitride 1045 --for 24h --kn 3
           expect 3 $bin grain 4140 --at 1100C --for 4h
           expect 3 $bin tank --load 2t --litres 2000
+          $bin grades --use nitriding
+          $bin grade 135M
+          $bin compare 4140 4340 8620 52100
+          $bin select --size 50mm --core 35 --quench oil --agitation good
+          $bin austemper 5160 --size 6mm --shape plate
+          $bin austemper 4340 --size 25mm --martemper
+          $bin relieve 4140 --thickness 50mm
+          $bin anneal 4140 --size 50mm --cycle spheroidize
+          $bin anneal 1045 --size 40mm --cycle normalize
+          $bin survey examples/furnace-4-survey.csv --setpoint 845C --from 6
+          $bin sat --control 845 --test 846 --control-correction -0.3 --test-correction 0.4
+          $bin traverse examples/ring-gear-traverse.csv --case 0.8-1.2mm
+          $bin testpiece 60 HRC --thickness 1mm --diameter 6.4mm
+          $bin report examples/ring-gear.ini --out out/ring-gear.md
+          $bin report examples/spindle-nitrided.ini --out out/spindle.md
+          $bin carburize 8620 --at 925C --for 6h --potential 0.9 --json > out/8620-carburize.json
+          $bin nitride 4140 --for 24h --kn 3 --json > out/4140-nitride.json
+          $bin temper 4140 --at 550C --json > out/4140-temper.json
+          expect 3 $bin survey examples/furnace-4-survey.csv --setpoint 845C --class 1
+          expect 3 $bin select --size 150mm --core 60
+          expect 3 $bin austemper 1080 --size 60mm
           expect 3 $bin check examples/*.ini
           expect 1 $bin check examples/no-such-job.ini
           expect 2 $bin bar 4140

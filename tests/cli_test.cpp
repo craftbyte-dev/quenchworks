@@ -734,6 +734,21 @@ TEST_CASE("a hardness test piece from the command line") {
     CHECK(run({"testpiece", "300", "HB", "--thickness", "10mm"}).code == qw::cli::failed);
 }
 
+TEST_CASE("a carburized case and a nitrided case as JSON") {
+    Ran c = run({"carburize", "8620", "--at", "925C", "--for", "6h", "--potential", "0.9", "--size",
+                 "30mm", "--quench", "oil", "--json"});
+    CHECK(c.code == qw::cli::ok);
+    CHECK_THAT(c.out, StartsWith("{\n  \"generator\": \"quenchworks "));
+    CHECK_THAT(c.out, ContainsSubstring("\"stages\": [\n    {\n      \"temperature_c\": 925.0"));
+    CHECK_THAT(c.out, ContainsSubstring("\"effective_case_m\": "));
+    CHECK_THAT(c.out, ContainsSubstring("\"hv\": "));
+    Ran n = run({"nitride", "4140", "--for", "24h", "--kn", "3", "--json"});
+    CHECK(n.code == qw::cli::ok);
+    CHECK_THAT(n.out, ContainsSubstring("\"surface_layer\": \"gamma prime Fe4N\""));
+    CHECK(run({"nitride", "1045", "--for", "24h", "--kn", "3", "--json"}).code ==
+          qw::cli::findings);
+}
+
 TEST_CASE("a temper as JSON") {
     Ran r = run({"temper", "4140", "--at", "550C", "--json"});
     CHECK(r.code == qw::cli::ok);
