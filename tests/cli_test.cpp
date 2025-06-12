@@ -763,3 +763,22 @@ TEST_CASE("a temper as JSON") {
     Ran tool = run({"temper", "D2", "--at", "510C", "--times", "2", "--json"});
     CHECK_THAT(tool.out, ContainsSubstring("\"from_makers_curve\": true"));
 }
+
+TEST_CASE("the program explains its methods") {
+    Ran list = run({"explain"});
+    CHECK(list.code == qw::cli::ok);
+    CHECK_THAT(list.out, StartsWith("topics:\n  hardenability\n"));
+    for (const char* topic :
+         {"hardenability", "jominy", "lamont", "quench", "tempering", "kinetics", "carburizing",
+          "potential", "nitriding", "grain", "cracking", "survey"}) {
+        INFO(topic);
+        Ran r = run({"explain", topic});
+        CHECK(r.code == qw::cli::ok);
+        CHECK(r.out.size() > 150);
+        CHECK(r.out.find("  ") == std::string::npos);
+    }
+    Ran near = run({"explain", "tempring"});
+    CHECK(near.code == qw::cli::usage);
+    CHECK_THAT(near.err, ContainsSubstring("did you mean tempering?"));
+    CHECK(run({"explain", "LAMONT"}).code == qw::cli::ok);
+}

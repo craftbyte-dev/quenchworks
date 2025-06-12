@@ -72,6 +72,7 @@ add_library(quenchworks_cli
   src/cli/case_commands.cpp
   src/cli/cli.cpp
   src/cli/common.cpp
+  src/cli/explain_commands.cpp
   src/cli/furnace_commands.cpp
   src/cli/grain_commands.cpp
   src/cli/hardening_commands.cpp

@@ -59,6 +59,7 @@ depth mm  quenched HRC  tempered HRC
 | `survey`, `sat` | AMS 2750 temperature uniformity surveys and system accuracy tests |
 | `check`, `report` | a whole job file worked through, exiting 3 when anything falls short, and written up |
 | `traverse` | a microhardness traverse read for its case depth |
+| `explain` | how the program works each thing out, in plain words |
 
 Every command takes `--help`, and most take `--json` and `--us` for Fahrenheit and inches.
 The charts are drawn with `--svg FILE`.

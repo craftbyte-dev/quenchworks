@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 35> commands{{
+constexpr std::array<Command, 36> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -131,6 +131,12 @@ constexpr std::array<Command, 35> commands{{
      "for a\n"
      "fully hard skin. Exits 3 when any of the skin is all ferrite.",
      decarburize_command},
+    {"explain", "how the program works each thing out", "[TOPIC]",
+     "With no topic, lists the topics; with one, tells in plain words how the program works it "
+     "out\n"
+     "and from whose methods: hardenability, jominy, lamont, quench, tempering, kinetics,\n"
+     "carburizing, potential, nitriding, grain, cracking and survey.",
+     explain_command},
     {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE",
      "Prints the least and most of each element the grade's standard allows and the analysis "
      "taken\n"
@@ -367,7 +373,7 @@ constexpr std::array<Group, 6> groups{{
      {"temper", "relieve", "anneal", "hardness", "testpiece", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
-    {"jobs", {"check", "report", "traverse", "", "", "", "", ""}},
+    {"jobs", {"check", "report", "traverse", "explain", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {
