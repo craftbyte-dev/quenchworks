@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "commands.hpp"
@@ -211,6 +212,70 @@ int report_command(Args& args, Streams& io) {
         io.out << text;
     }
     return t.findings.empty() ? ok : findings;
+}
+
+int batch_command(Args& args, Streams& io) {
+    std::vector<std::string> words = args.finish(2, 32);
+    std::vector<Job> jobs;
+    for (const std::string& w : words) {
+        jobs.push_back(load_job(w));
+    }
+    text::Table t({"job", "austenitize " + std::string(units::unit_of(Kind::temperature)),
+                   "section " + std::string(units::unit_of(Kind::length)), "quench", "tempers"});
+    double lowest = 1e9;
+    double highest = -1e9;
+    double thickest = 0;
+    for (const Job& j : jobs) {
+        std::string tempers;
+        for (const Temper& tp : j.tempers) {
+            tempers += (tempers.empty() ? "" : ", ") + units::figure(tp.celsius, Kind::temperature);
+        }
+        t.row({j.name, units::figure(j.austenitize, Kind::temperature),
+               units::figure(j.size, Kind::length), j.quench.str(), tempers});
+        lowest = std::min(lowest, j.austenitize);
+        highest = std::max(highest, j.austenitize);
+        thickest = std::max(thickest, j.size);
+    }
+    io.out << t.str() << "\n";
+    std::vector<std::string> found;
+    if (highest - lowest > 10) {
+        found.push_back("the austenitizing temperatures run from " +
+                        units::show(lowest, Kind::temperature) + " to " +
+                        units::show(highest, Kind::temperature) +
+                        "; one furnace holds one setpoint, within 10 degrees");
+    }
+    const Job& first = jobs.front();
+    for (const Job& j : jobs) {
+        if (j.quench.medium != first.quench.medium ||
+            j.quench.agitation != first.quench.agitation) {
+            found.push_back(j.name + " is quenched in " + j.quench.str() + ", not " +
+                            first.quench.str() + " as " + first.name + " is");
+        }
+        if (j.carburize.empty() != first.carburize.empty()) {
+            found.push_back(j.name +
+                            (j.carburize.empty() ? " is not carburized" : " is carburized") +
+                            " and " + first.name + (first.carburize.empty() ? " is not" : " is"));
+        }
+        if (!j.tempers.empty() && !first.tempers.empty() &&
+            std::abs(j.tempers.front().celsius - first.tempers.front().celsius) > 10) {
+            found.push_back(j.name + " is tempered at " +
+                            units::show(j.tempers.front().celsius, Kind::temperature) + " and " +
+                            first.name + " at " +
+                            units::show(first.tempers.front().celsius, Kind::temperature) +
+                            "; they part company after the quench");
+        }
+    }
+    io.out << "soak the load " << units::duration(soak_for(thickest)) << ", for its heaviest "
+           << "section, " << units::show(thickest, Kind::length) << "\n";
+    if (found.empty()) {
+        io.out << "the jobs can share a load\n";
+        return ok;
+    }
+    io.out << "\n";
+    for (const std::string& f : found) {
+        io.out << "- " << f << "\n";
+    }
+    return findings;
 }
 
 }  // namespace qw::cli

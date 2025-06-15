@@ -85,6 +85,7 @@ int anneal_command(Args& args, Streams& io);
 int austemper_command(Args& args, Streams& io);
 int band_command(Args& args, Streams& io);
 int bar_command(Args& args, Streams& io);
+int batch_command(Args& args, Streams& io);
 int carburize_command(Args& args, Streams& io);
 int cct_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);

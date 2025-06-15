@@ -58,6 +58,7 @@ depth mm  quenched HRC  tempered HRC
 | `grain`, `decarburize` | austenite grain growth, and decarburization and scale |
 | `survey`, `sat` | AMS 2750 temperature uniformity surveys and system accuracy tests |
 | `check`, `report` | a whole job file worked through, exiting 3 when anything falls short, and written up |
+| `batch` | whether several jobs can share one furnace load |
 | `traverse` | a microhardness traverse read for its case depth |
 | `explain` | how the program works each thing out, in plain words |
 

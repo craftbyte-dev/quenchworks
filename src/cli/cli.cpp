@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 36> commands{{
+constexpr std::array<Command, 37> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -56,6 +56,15 @@ constexpr std::array<Command, 36> commands{{
      "reads each depth's hardness from its own cooling curve through the transformation model\n"
      "instead, and adds the share of martensite.",
      bar_command},
+    {"batch", "whether several jobs can share one furnace load", "JOB JOB [JOB ...]",
+     "Reads two or more job files and sets their austenitizing temperatures, sections, quenches "
+     "and\n"
+     "tempers side by side, then says whether they can go through the furnace together: one "
+     "setpoint\n"
+     "within 10 degrees, one quench, all carburized or none, and tempers that agree. Gives the "
+     "soak the\n"
+     "heaviest section wants. Exits 3 when they cannot share a load.",
+     batch_command},
     {"carburize", "the carbon through a carburized case, and its hardness",
      "(GRADE | --analysis TEXT) (--stage TEMP,TIME,POTENTIAL ... | --at TEMP --for TIME "
      "--potential C) [--held] [--beta M/S] [--depth LEN] [--size LEN [--shape round|plate] "
@@ -373,7 +382,7 @@ constexpr std::array<Group, 6> groups{{
      {"temper", "relieve", "anneal", "hardness", "testpiece", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
-    {"jobs", {"check", "report", "traverse", "explain", "", "", "", ""}},
+    {"jobs", {"check", "report", "batch", "traverse", "explain", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

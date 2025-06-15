@@ -782,3 +782,28 @@ TEST_CASE("the program explains its methods") {
     CHECK_THAT(near.err, ContainsSubstring("did you mean tempering?"));
     CHECK(run({"explain", "LAMONT"}).code == qw::cli::ok);
 }
+
+TEST_CASE("jobs that can and cannot share a load") {
+    std::string dir = std::string(QUENCHWORKS_EXAMPLES) + "/";
+    Ran apart =
+        run({"batch", dir + "pinion-shafts.ini", dir + "ring-gear.ini", dir + "blanking-die.ini"});
+    CHECK(apart.code == qw::cli::findings);
+    CHECK_THAT(apart.out, ContainsSubstring("one furnace holds one setpoint"));
+    CHECK_THAT(apart.out, ContainsSubstring("ring gear, 41 teeth is carburized"));
+    std::string a = "quenchworks-test-a.ini";
+    std::string b = "quenchworks-test-b.ini";
+    for (const auto& [path, size] : {std::pair{a, "30 mm"}, std::pair{b, "60 mm"}}) {
+        std::ofstream out(path);
+        out << "[job]\nname = part " << size << "\n[steel]\ngrade = 4140\n[part]\nsize = " << size
+            << "\n[austenitize]\ntemperature = 845 C\n[quench]\nmedium = oil\nagitation = good\n"
+               "[temper]\ntemperature = 550 C\n";
+    }
+    Ran together = run({"batch", a, b});
+    CHECK(together.code == qw::cli::ok);
+    CHECK_THAT(together.out,
+               ContainsSubstring("soak the load 2.4 h, for its heaviest section, 60.0 mm"));
+    CHECK_THAT(together.out, ContainsSubstring("the jobs can share a load"));
+    std::remove(a.c_str());
+    std::remove(b.c_str());
+    CHECK(run({"batch", dir + "ring-gear.ini"}).code == qw::cli::usage);
+}
