@@ -807,3 +807,14 @@ TEST_CASE("jobs that can and cannot share a load") {
     std::remove(b.c_str());
     CHECK(run({"batch", dir + "ring-gear.ini"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a quench calibrated from a probe") {
+    Ran r = run({"calibrate", "--size", "12.5mm", "--took", "9s"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out,
+               StartsWith("a 12.5 mm round probe whose centre took 9.0 s from 700 C to 300 C"));
+    CHECK_THAT(r.out, ContainsSubstring("a Grossmann severity of "));
+    CHECK_THAT(r.out, ContainsSubstring("nearest in Grossmann's table: "));
+    CHECK(run({"calibrate", "--size", "12.5mm"}).code == qw::cli::usage);
+    CHECK(run({"calibrate", "--size", "12.5mm", "--took", "1ms"}).code != qw::cli::ok);
+}

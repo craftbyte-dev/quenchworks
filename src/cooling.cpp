@@ -253,6 +253,35 @@ Run solve(Shape shape, double size, const std::function<double(double)>& coeffic
 
 }  // namespace
 
+double fit_coefficient(Shape shape, double size, double start, double bath, double from, double to,
+                       double seconds, double where) {
+    if (!(start >= from && from > to && to > bath)) {
+        throw InputError(
+            "a measured cooling runs down from where the quench starts to over the bath");
+    }
+    if (!(seconds > 0)) {
+        throw InputError("a measured cooling takes some time");
+    }
+    auto took = [&](double h) {
+        Run run = cool(shape, size, h, start, bath, std::max(to - 1, bath + 1));
+        std::size_t node = run.node_at(where);
+        double t0 = run.time_to(node, from);
+        double t1 = run.time_to(node, to);
+        return t1 < 0 ? 1e12 : t1 - t0;
+    };
+    double lo = std::log(10.0);
+    double hi = std::log(100000.0);
+    if (took(std::exp(hi)) > seconds || took(std::exp(lo)) < seconds) {
+        throw ProcessError("no steady quench from 10 to 100000 W/m2K gives that time");
+    }
+    for (int i = 0; i < 40; ++i) {
+        double mid = (lo + hi) / 2;
+        // a stronger quench is quicker
+        (took(std::exp(mid)) > seconds ? lo : hi) = mid;
+    }
+    return std::exp((lo + hi) / 2);
+}
+
 EndQuench end_quench(double jet) {
     constexpr std::size_t n = 201;
     constexpr double length = 0.1;

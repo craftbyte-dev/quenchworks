@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 37> commands{{
+constexpr std::array<Command, 38> commands{{
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -65,6 +65,17 @@ constexpr std::array<Command, 37> commands{{
      "soak the\n"
      "heaviest section wants. Exits 3 when they cannot share a load.",
      batch_command},
+    {"calibrate", "a quench's severity from a probe's measured cooling",
+     "--size LEN --took TIME [--shape round|plate] [--start TEMP] [--bath TEMP] [--from TEMP] "
+     "[--to TEMP] [--surface]",
+     "Finds the steady coefficient under which a probe of --size, quenched from --start, 850 C "
+     "unless\n"
+     "given, into a bath at --bath, 40 C unless given, takes the time it --took to cool at its "
+     "centre,\n"
+     "or with --surface at its surface, from --from to --to, 700 to 300 C unless given. Gives it "
+     "as a\n"
+     "Grossmann severity and names the medium and agitation in his table it comes nearest.",
+     calibrate_command},
     {"carburize", "the carbon through a carburized case, and its hardness",
      "(GRADE | --analysis TEXT) (--stage TEMP,TIME,POTENTIAL ... | --at TEMP --for TIME "
      "--potential C) [--held] [--beta M/S] [--depth LEN] [--size LEN [--shape round|plate] "
@@ -377,7 +388,8 @@ struct Group {
 constexpr std::array<Group, 6> groups{{
     {"the steel",
      {"grades", "grade", "compare", "critical", "hardenability", "jominy", "band", "select"}},
-    {"quenching", {"quenchants", "cool", "bar", "retained", "ttt", "cct", "austemper", ""}},
+    {"quenching",
+     {"quenchants", "calibrate", "cool", "bar", "retained", "ttt", "cct", "austemper"}},
     {"tempering and hardness",
      {"temper", "relieve", "anneal", "hardness", "testpiece", "", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},

@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "commands.hpp"
@@ -437,6 +438,47 @@ int select_command(Args& args, Streams& io) {
         return findings;
     }
     io.out << pick->grade->name << " is the cheapest whose every heat makes it\n";
+    return ok;
+}
+
+int calibrate_command(Args& args, Streams& io) {
+    cooling::Shape shape = shape_option(args);
+    auto size = args.quantity("size", Kind::length);
+    double start = args.quantity("start", Kind::temperature).value_or(850);
+    double bath = args.quantity("bath", Kind::temperature).value_or(40);
+    double from = args.quantity("from", Kind::temperature).value_or(700);
+    double to = args.quantity("to", Kind::temperature).value_or(300);
+    auto took = args.quantity("took", Kind::time);
+    bool surface = args.flag("surface");
+    args.finish(0, 0);
+    if (!size || !took) {
+        throw UsageError("give the probe's --size and the time it --took");
+    }
+    double h =
+        cooling::fit_coefficient(shape, *size, start, bath, from, to, *took, surface ? 1 : 0);
+    io.out << "a " << units::show(*size, Kind::length) << " " << cooling::label(shape)
+           << " probe whose " << (surface ? "surface" : "centre") << " took "
+           << units::duration(*took) << " from " << units::show(from, Kind::temperature) << " to "
+           << units::show(to, Kind::temperature) << "\n";
+    io.out << "cools as a steady " << units::show(h, Kind::coefficient)
+           << ", a Grossmann severity of " << text::fixed(severity_of(h), 2) << " per inch\n";
+    // the medium and agitation whose table value comes nearest
+    const Quenchant* best = nullptr;
+    int best_agitation = 0;
+    double best_gap = 1e9;
+    for (const Quenchant& q : quenchants()) {
+        for (int a = 0; a < 6; ++a) {
+            double gap =
+                std::abs(std::log(q.severity[static_cast<std::size_t>(a)] / severity_of(h)));
+            if (q.severity[static_cast<std::size_t>(a)] > 0 && gap < best_gap) {
+                best_gap = gap;
+                best = &q;
+                best_agitation = a;
+            }
+        }
+    }
+    io.out << "nearest in Grossmann's table: " << best->name << " with "
+           << label(static_cast<Agitation>(best_agitation)) << " agitation\n";
     return ok;
 }
 

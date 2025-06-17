@@ -159,3 +159,20 @@ TEST_CASE("shapes by name") {
     CHECK(c::shape_named("slab") == c::Shape::plate);
     CHECK_FALSE(c::shape_named("ring").has_value());
 }
+
+TEST_CASE("a quench's coefficient from a measured cooling") {
+    // cool a probe at a known coefficient, then find it again from the time it took
+    double h = 1800;
+    c::Run run = c::cool(c::Shape::round, 0.0125, h, 850, 40, 200);
+    double took = run.time_to(0, 300) - run.time_to(0, 700);
+    double found = c::fit_coefficient(c::Shape::round, 0.0125, 850, 40, 700, 300, took);
+    CHECK_THAT(found, WithinRel(h, 0.01));
+    // read at the surface instead
+    double surface = run.time_to(run.surface(), 300) - run.time_to(run.surface(), 700);
+    CHECK_THAT(c::fit_coefficient(c::Shape::round, 0.0125, 850, 40, 700, 300, surface, 1),
+               WithinRel(h, 0.02));
+    CHECK_THROWS_AS(c::fit_coefficient(c::Shape::round, 0.0125, 850, 40, 300, 700, 5),
+                    qw::InputError);
+    CHECK_THROWS_AS(c::fit_coefficient(c::Shape::round, 0.0125, 850, 40, 700, 300, 1e-4),
+                    qw::ProcessError);
+}

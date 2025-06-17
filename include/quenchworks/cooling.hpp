@@ -87,6 +87,13 @@ Run heat(Shape shape, double size, const std::function<double(double)>& h, doubl
 Run cool_for(Shape shape, double size, double h, double start, double ambient, double seconds,
              int nodes = 41);
 
+/// The steady coefficient, W/m2K, under which a section cooled from `start` in a bath at `bath`
+/// takes `seconds` for the node a fraction `where` of the way from its centre to its surface to
+/// fall from `from` to `to`, found by bisection on a logarithmic scale. Throws ProcessError when
+/// no coefficient from 10 to 100000 W/m2K gives that time.
+double fit_coefficient(Shape shape, double size, double start, double bath, double from, double to,
+                       double seconds, double where = 0);
+
 /// The cooling of a Jominy bar: how fast each point along it passed 700 C.
 struct EndQuench {
     /// Distances from the quenched end, metres.

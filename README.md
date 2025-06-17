@@ -44,6 +44,7 @@ depth mm  quenched HRC  tempered HRC
 | `hardenability` | the ideal critical diameter, factor by factor |
 | `jominy`, `band` | the end quench curve, and a grade's band with a heat placed in it |
 | `quenchants`, `cool` | quench severities, and how a section cools |
+| `calibrate` | a quench's coefficient and severity from a probe's measured cooling |
 | `bar` | the hardness through a quenched bar or plate |
 | `retained` | martensite and retained austenite after a quench and a cold treatment |
 | `temper` | the hardness a temper leaves, or the temper for a hardness |
