@@ -242,9 +242,13 @@ int potential_command(Args& args, Streams& io) {
     auto co2 = args.number("co2");
     auto probe = args.number("probe");
     auto wanted = args.number("carbon");
-    atmosphere::Carrier gas;
-    gas.co = args.number("co").value_or(20) / 100;
-    gas.h2 = args.number("h2").value_or(40) / 100;
+    atmosphere::Carrier gas = atmosphere::carrier(args.option("carrier").value_or("endo"));
+    if (auto co = args.number("co")) {
+        gas.co = *co / 100;
+    }
+    if (auto h2 = args.number("h2")) {
+        gas.h2 = *h2 / 100;
+    }
     std::vector<std::string> words = args.finish(0, 1);
     int given = (dew ? 1 : 0) + (co2 ? 1 : 0) + (probe ? 1 : 0) + (wanted ? 1 : 0);
     if (given != 1) {
@@ -265,6 +269,16 @@ int potential_command(Args& args, Streams& io) {
     io.out << "carbon activity " << text::fixed(a, 3) << " at "
            << units::show(at, Kind::temperature) << ": a potential of " << text::fixed(c, 2)
            << "% C\n";
+    if (a < 1) {
+        if (!probe) {
+            io.out << "an oxygen probe reads " << text::fixed(atmosphere::probe_for(at, a, gas), 0)
+                   << " mV in it\n";
+        }
+        if (!dew) {
+            io.out << "its dew point is "
+                   << units::show(atmosphere::dew_point_for(at, c, gas), Kind::temperature) << "\n";
+        }
+    }
     if (a >= 1) {
         io.out << "the gas is past saturation and will lay soot on the work\n";
         return findings;

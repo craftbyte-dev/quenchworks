@@ -40,6 +40,20 @@ void check_gas(const Carrier& g) {
 
 }  // namespace
 
+Carrier carrier(std::string_view name) {
+    std::string n = text::lower(text::trim(name));
+    if (n == "endo" || n == "endothermic") {
+        return {0.20, 0.40};
+    }
+    if (n == "methanol") {
+        return {1.0 / 3, 2.0 / 3};
+    }
+    if (n == "nm40") {
+        return {0.20, 0.40};
+    }
+    throw InputError("no carrier " + std::string(name) + "; try endo, methanol or nm40");
+}
+
 double water_vapour(double dew) {
     if (!(dew >= -80 && dew <= 60)) {
         throw InputError("a dew point is read from -80 to 60 C");
@@ -99,6 +113,18 @@ double carbon_at(double celsius, double activity) {
         (activity_of(celsius, mid) < a ? lo : hi) = mid;
     }
     return (lo + hi) / 2;
+}
+
+double probe_for(double celsius, double activity, Carrier gas) {
+    check_temperature(celsius);
+    check_gas(gas);
+    if (!(activity > 0)) {
+        throw InputError("an activity of carbon is more than nothing");
+    }
+    double t = units::kelvin(celsius);
+    // a = CO / (K sqrt(pO2)), so pO2 = (CO / (K a))^2, and E = 0.0496 T log10(0.209 / pO2)
+    double root = gas.co / (std::pow(10.0, oxidation(t)) * activity);
+    return 0.0496 * t * std::log10(0.209 / (root * root));
 }
 
 double dew_point_for(double celsius, double carbon, Carrier gas) {

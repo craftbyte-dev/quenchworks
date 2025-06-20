@@ -818,3 +818,12 @@ TEST_CASE("a quench calibrated from a probe") {
     CHECK(run({"calibrate", "--size", "12.5mm"}).code == qw::cli::usage);
     CHECK(run({"calibrate", "--size", "12.5mm", "--took", "1ms"}).code != qw::cli::ok);
 }
+
+TEST_CASE("an atmosphere's readings one from another") {
+    Ran r = run({"potential", "--dew-point", "0C"});
+    CHECK_THAT(r.out, ContainsSubstring("an oxygen probe reads "));
+    CHECK(r.out.find("its dew point is") == std::string::npos);
+    Ran p = run({"potential", "--probe", "1080", "--carrier", "methanol"});
+    CHECK_THAT(p.out, ContainsSubstring("its dew point is "));
+    CHECK(run({"potential", "--dew-point", "0C", "--carrier", "argon"}).code == qw::cli::failed);
+}

@@ -246,8 +246,8 @@ constexpr std::array<Command, 38> commands{{
      "hardness through it. Exits 3 when the steel has too few nitride formers for a hard case.",
      nitride_command},
     {"potential", "the carbon potential of a carburizing atmosphere",
-     "[GRADE] [--at TEMP] (--dew-point TEMP | --co2 PCT | --probe MV | --carbon C) [--co PCT] "
-     "[--h2 PCT]",
+     "[GRADE] [--at TEMP] (--dew-point TEMP | --co2 PCT | --probe MV | --carbon C) [--carrier "
+     "endo|methanol|nm40] [--co PCT] [--h2 PCT]",
      "Works out the activity of carbon in a carrier gas, 20% CO and 40% H2 unless --co and --h2 "
      "say\n"
      "otherwise, at --at, 925 C unless given, from its dew point, its CO2 in percent, or an "

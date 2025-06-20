@@ -66,3 +66,21 @@ TEST_CASE("the potential by CO2 and by an oxygen probe") {
     CHECK_THROWS_AS(at::activity_from_probe(925, 500), qw::InputError);
     CHECK_THROWS_AS(at::activity_from_co2(925, 0.2, 0), qw::InputError);
 }
+
+TEST_CASE("carriers and the probe reading for an activity") {
+    CHECK(at::carrier("endo").co == 0.20);
+    CHECK_THAT(at::carrier("methanol").h2, WithinAbs(2.0 / 3, 1e-12));
+    CHECK(at::carrier("NM40").h2 == 0.40);
+    CHECK_THROWS_AS(at::carrier("argon"), qw::InputError);
+    // the probe reading that gives an activity comes back to it
+    double a = at::activity_from_dew_point(925, 0);
+    double mv = at::probe_for(925, a);
+    CHECK(mv > 1050);
+    CHECK(mv < 1250);
+    CHECK_THAT(at::activity_from_probe(925, mv), WithinRel(a, 1e-9));
+    // a richer carrier holds more carbon at the same dew point
+    double endo = at::activity_from_dew_point(925, 0);
+    double methanol = at::activity_from_dew_point(925, 0, at::carrier("methanol"));
+    CHECK(methanol > endo);
+    CHECK_THROWS_AS(at::probe_for(925, 0), qw::InputError);
+}
