@@ -827,3 +827,23 @@ TEST_CASE("an atmosphere's readings one from another") {
     CHECK_THAT(p.out, ContainsSubstring("its dew point is "));
     CHECK(run({"potential", "--dew-point", "0C", "--carrier", "argon"}).code == qw::cli::failed);
 }
+
+TEST_CASE("the spring steels listed together") {
+    Ran r = run({"grades", "--use", "spring"});
+    for (const char* name : {"1060", "1080", "1095", "5160", "9260", "6150"}) {
+        INFO(name);
+        CHECK_THAT(r.out, ContainsSubstring(std::string(name) + "  spring"));
+    }
+    CHECK(r.out.find("4140") == std::string::npos);
+}
+
+TEST_CASE("the library as JSON") {
+    Ran r = run({"grades", "--json"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"kind\": \"grades\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"name\": \"300M\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"least\": {\n        \"C\": 0.15,"));
+    Ran tool = run({"grades", "--use", "tool", "--json"});
+    CHECK_THAT(tool.out, ContainsSubstring("\"name\": \"D2\""));
+    CHECK(tool.out.find("\"name\": \"4140\"") == std::string::npos);
+}

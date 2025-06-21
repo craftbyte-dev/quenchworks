@@ -52,7 +52,7 @@ TEST_CASE("grades are found however they are written") {
     CHECK(qw::find_grade("d2")->name == "D2");
     CHECK(qw::find_grade("10 B 21")->name == "10B21");
     CHECK(qw::find_grade("aisi") == nullptr);
-    CHECK(qw::find_grade("4150") == nullptr);
+    CHECK(qw::find_grade("4155") == nullptr);
     CHECK(qw::grade("H13").use == qw::Use::tool);
     CHECK(qw::label(qw::grade("8620").use) == "carburizing");
     CHECK(qw::label(qw::Use::stainless) == "stainless");
@@ -88,4 +88,18 @@ TEST_CASE("prices run from plain carbon steel to tool steel") {
     }
     CHECK(qw::grade("4340").price > qw::grade("4140").price);
     CHECK(qw::grade("D2").price > qw::grade("O1").price);
+}
+
+TEST_CASE("the wider library") {
+    CHECK(qw::grades().size() == 35);
+    CHECK(qw::grade("300M").nominal()[Element::Si] > 1.5);
+    CHECK(qw::grade("9260").use == qw::Use::spring);
+    CHECK(qw::grade("4820").use == qw::Use::carburizing);
+    CHECK(qw::grade("15B37").nominal()[Element::B] > 0.0005);
+    // grades come carbon steels first and stainless last
+    CHECK(qw::grades().front().name == "1018");
+    CHECK(qw::grades().back().name == "440C");
+    // a richer grade of the same family is dearer
+    CHECK(qw::grade("4150").price > qw::grade("4140").price);
+    CHECK(qw::grade("4820").price > qw::grade("4620").price);
 }

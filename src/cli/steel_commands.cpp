@@ -40,7 +40,9 @@ void print_critical(const Critical& c, std::ostream& out) {
 
 int grades_command(Args& args, Streams& io) {
     auto use = args.option("use");
+    bool as_json = args.flag("json");
     args.finish(0, 0);
+    json::Value list = json::Value::array();
     text::Table t({"grade", "use", "C %", "Mn %", "Cr %", "Ni %", "Mo %", "description"});
     int shown = 0;
     for (const Grade& g : grades()) {
@@ -49,6 +51,12 @@ int grades_command(Args& args, Streams& io) {
             continue;
         }
         Composition k = g.nominal();
+        json::Value o = json::Value::object();
+        o.put("name", std::string(g.name)).put("use", std::string(label(g.use)));
+        o.put("description", std::string(g.description)).put("grain", g.grain);
+        o.put("price", g.price).put("least", analysis(g.minimum()));
+        o.put("most", analysis(g.maximum())).put("nominal", analysis(k));
+        list.add(o);
         t.row({std::string(g.name), std::string(label(g.use)), text::fixed(k.carbon(), 2),
                text::fixed(k[Element::Mn], 2), text::fixed(k[Element::Cr], 2),
                text::fixed(k[Element::Ni], 2), text::fixed(k[Element::Mo], 2),
@@ -59,6 +67,12 @@ int grades_command(Args& args, Streams& io) {
         throw UsageError(
             "no grades for the use " + *use +
             "; try through, carburizing, nitriding, spring, bearing, tool or stainless");
+    }
+    if (as_json) {
+        json::Value v = document("grades");
+        v.put("grades", list);
+        io.out << v.str();
+        return ok;
     }
     io.out << t.str();
     return ok;

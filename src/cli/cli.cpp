@@ -163,7 +163,7 @@ constexpr std::array<Command, 38> commands{{
      "for it, its critical temperatures, the range it is hardened from, and its ideal critical\n"
      "diameter at the grain size it is made to.",
      grade_command},
-    {"grades", "the steels quenchworks knows by name", "[--use KIND]",
+    {"grades", "the steels quenchworks knows by name", "[--use KIND] [--json]",
      "Lists each grade with its use and its main alloying elements. --use shows one kind: "
      "through,\n"
      "carburizing, nitriding, spring, bearing, tool or stainless.",
