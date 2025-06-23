@@ -1,6 +1,7 @@
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/aging.hpp"
 #include "quenchworks/anneal.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
@@ -199,6 +200,47 @@ int anneal_command(Args& args, Streams& io) {
            << (hb ? ", " + text::fixed(*hb, 0) + " HB" : std::string()) << "\n";
     if (c == anneal::Cycle::normalize && p.hv > 300) {
         io.out << "\nthe steel air hardens past 300 HV in this section; anneal it to machine it\n";
+        return findings;
+    }
+    return ok;
+}
+
+int age_command(Args& args, Streams& io) {
+    auto name = args.option("condition");
+    auto at = args.quantity("at", Kind::temperature);
+    double seconds = args.quantity("for", Kind::time).value_or(14400);
+    args.finish(0, 0);
+    if (name.has_value() == at.has_value()) {
+        throw UsageError("give a --condition, as H1025, or the temperature --at");
+    }
+    double c = 0;
+    if (name) {
+        auto cond = aging::condition(*name);
+        if (!cond) {
+            throw UsageError("no condition " + *name +
+                             "; try H900, H925, H1025, H1075, H1100 or "
+                             "H1150");
+        }
+        c = cond->celsius;
+        seconds = cond->seconds;
+    } else {
+        c = *at;
+    }
+    io.out << "17-4 PH, solution treated at " << units::show(aging::solution, Kind::temperature)
+           << ", aged " << units::duration(seconds) << " at " << units::show(c, Kind::temperature)
+           << "\n\n";
+    io.out << "about " << text::fixed(aging::aged_hrc(c, seconds), 1) << " HRC and "
+           << text::fixed(aging::aged_tensile(c, seconds) / 1e6, 0) << " MPa\n\n";
+    text::Table t({"condition", "aged at", "time", "least HRC", "least MPa"});
+    for (const aging::Condition& cond : aging::conditions()) {
+        t.row({std::string(cond.name), units::show(cond.celsius, Kind::temperature),
+               units::duration(cond.seconds), text::fixed(cond.hrc, 0),
+               text::fixed(cond.tensile / 1e6, 0)});
+    }
+    io.out << t.str();
+    if (c > 650) {
+        io.out << "\nthat is past H1150; it overages and softens without a condition to sell it "
+                  "to\n";
         return findings;
     }
     return ok;

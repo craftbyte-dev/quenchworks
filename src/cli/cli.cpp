@@ -12,7 +12,14 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 38> commands{{
+constexpr std::array<Command, 39> commands{{
+    {"age", "age hardening 17-4 PH stainless steel", "(--condition NAME | --at TEMP [--for TIME])",
+     "Gives the hardness and tensile strength 17-4 PH reaches aged at a --condition, H900 to "
+     "H1150,\n"
+     "or at --at for --for, four hours unless given, read between the conditions by Hollomon and\n"
+     "Jaffe's parameter, and lists the conditions with the least each must meet. Exits 3 past "
+     "H1150.",
+     age_command},
     {"anneal", "a normalize, anneal or spheroidize: temperature, hold and hardness",
      "(GRADE | --analysis TEXT) --size LEN [--cycle normalize|full|spheroidize|subcritical] "
      "[--shape round|plate]",
@@ -391,7 +398,7 @@ constexpr std::array<Group, 6> groups{{
     {"quenching",
      {"quenchants", "calibrate", "cool", "bar", "retained", "ttt", "cct", "austemper"}},
     {"tempering and hardness",
-     {"temper", "relieve", "anneal", "hardness", "testpiece", "", "", ""}},
+     {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
     {"jobs", {"check", "report", "batch", "traverse", "explain", "", "", ""}},

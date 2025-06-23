@@ -19,6 +19,7 @@ include(cmake/Sanitizers.cmake)
 include(GNUInstallDirs)
 
 add_library(quenchworks_core
+  src/aging.cpp
   src/anneal.cpp
   src/atmosphere.cpp
   src/austemper.cpp

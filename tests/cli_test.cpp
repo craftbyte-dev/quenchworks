@@ -847,3 +847,16 @@ TEST_CASE("the library as JSON") {
     CHECK_THAT(tool.out, ContainsSubstring("\"name\": \"D2\""));
     CHECK(tool.out.find("\"name\": \"4140\"") == std::string::npos);
 }
+
+TEST_CASE("aging 17-4 PH") {
+    Ran r = run({"age", "--condition", "H1025"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("17-4 PH, solution treated at 1040 C, aged 4.0 h at 552 C"));
+    CHECK_THAT(r.out, ContainsSubstring("about 35.0 HRC and 1070 MPa"));
+    Ran between = run({"age", "--at", "565C"});
+    CHECK_THAT(between.out, ContainsSubstring("about 33."));
+    Ran over = run({"age", "--at", "700C"});
+    CHECK(over.code == qw::cli::findings);
+    CHECK(run({"age"}).code == qw::cli::usage);
+    CHECK(run({"age", "--condition", "H1000"}).code == qw::cli::usage);
+}

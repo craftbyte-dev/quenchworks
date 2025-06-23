@@ -50,6 +50,7 @@ depth mm  quenched HRC  tempered HRC
 | `temper` | the hardness a temper leaves, or the temper for a hardness |
 | `relieve`, `anneal` | stress relief, and normalizing, annealing and spheroidizing |
 | `austemper` | an austemper or martemper in a salt bath |
+| `age` | the H conditions of 17-4 PH, and an aging read between them |
 | `hardness`, `testpiece` | a reading on every scale, and whether its test piece will do |
 | `ttt`, `cct` | transformation diagrams, and the phases and hardness at steady rates |
 | `carburize`, `cycle`, `harris` | a carburized case, a boost and diffuse plan, Harris's rule |

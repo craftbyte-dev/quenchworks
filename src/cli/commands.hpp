@@ -81,6 +81,7 @@ cooling::Shape shape_option(Args& args);
 /// Cools a section in its quench until its centre is down to `end`.
 cooling::Run cool_section(const Section& s, double end);
 
+int age_command(Args& args, Streams& io);
 int anneal_command(Args& args, Streams& io);
 int austemper_command(Args& args, Streams& io);
 int band_command(Args& args, Streams& io);
