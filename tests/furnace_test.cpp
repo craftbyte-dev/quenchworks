@@ -50,3 +50,12 @@ TEST_CASE("the mass of a part and the heat it takes") {
     CHECK_THAT(fu::heat_per_kilogram(845, 20), WithinRel(-expected, 1e-6));
     CHECK(fu::heat_per_kilogram(100, 100) == 0);
 }
+
+TEST_CASE("a furnace's power sets a heavy load's heat up") {
+    CHECK_THAT(fu::power_limited(3.6e8, 100000, 0.6), WithinRel(6000.0, 1e-12));
+    // six tenths of the power reaches the work unless said otherwise
+    CHECK_THAT(fu::power_limited(3.6e8, 100000), WithinRel(6000.0, 1e-12));
+    CHECK(fu::power_limited(3.6e8, 100000, 1.0) < fu::power_limited(3.6e8, 100000));
+    CHECK_THROWS_AS(fu::power_limited(1e8, 0), qw::InputError);
+    CHECK_THROWS_AS(fu::power_limited(1e8, 1e5, 1.5), qw::InputError);
+}

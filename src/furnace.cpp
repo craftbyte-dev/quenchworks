@@ -50,6 +50,13 @@ double mass(cooling::Shape shape, double size, double extent) {
     return density * size * extent;
 }
 
+double power_limited(double joules, double power, double efficiency) {
+    if (!(power > 0) || !(efficiency > 0 && efficiency <= 1)) {
+        throw InputError("a furnace has some power and puts some share of it into the work");
+    }
+    return joules / (power * efficiency);
+}
+
 double heat_per_kilogram(double from, double to) {
     // the specific heat of the cooling model, 470 + 0.25 T held at 650, integrated in steps of a
     // degree

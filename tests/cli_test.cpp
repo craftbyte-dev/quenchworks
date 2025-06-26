@@ -860,3 +860,18 @@ TEST_CASE("aging 17-4 PH") {
     CHECK(run({"age"}).code == qw::cli::usage);
     CHECK(run({"age", "--condition", "H1000"}).code == qw::cli::usage);
 }
+
+TEST_CASE("a furnace's power, the cost of the heat, and the heat up as JSON") {
+    Ran r = run({"heatup", "--size", "50mm", "--at", "845C", "--length", "1m", "--count", "40",
+                 "--power", "60kW", "--price", "0.15"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("its power, not the steel, sets the heat up"));
+    CHECK_THAT(r.out, ContainsSubstring("at 0.15 a kWh and six tenths reaching the work, "));
+    Ran small =
+        run({"heatup", "--size", "50mm", "--at", "845C", "--length", "1m", "--power", "200kW"});
+    CHECK_THAT(small.out, ContainsSubstring("the steel, not its power, sets the heat up"));
+    Ran j = run({"heatup", "--size", "50mm", "--at", "845C", "--length", "1m", "--power", "60kW",
+                 "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"heatup\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"power_limited_s\": "));
+}

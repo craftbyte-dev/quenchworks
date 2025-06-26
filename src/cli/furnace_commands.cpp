@@ -24,6 +24,9 @@ int heatup_command(Args& args, Streams& io) {
     double convection = args.quantity("convection", Kind::coefficient).value_or(15);
     auto length = args.quantity("length", Kind::length);
     int count = args.whole("count", 1, 100000).value_or(1);
+    auto power = args.quantity("power", Kind::power);
+    auto price = args.number("price");
+    bool as_json = args.flag("json");
     args.finish(0, 0);
     if (!size || !at) {
         throw UsageError("give the part's --size and the furnace's temperature --at");
@@ -38,18 +41,49 @@ int heatup_command(Args& args, Streams& io) {
     t.row({"centre within 10 degrees", units::duration(h.centre)});
     t.row({"soak once the surface is there", units::duration(h.soak)});
     t.row({"in the furnace in all", units::duration(h.total)});
+    double each = 0;
+    double load = 0;
+    double joules = 0;
+    if (length) {
+        each = furnace::mass(shape, *size,
+                             shape == cooling::Shape::round ? *length : *length * *length);
+        load = each * count;
+        joules = load * (furnace::heat_per_kilogram(from, *at) + furnace::transformation_heat);
+    }
+    double by_power = power && length ? furnace::power_limited(joules, *power) : 0;
+    if (as_json) {
+        json::Value v = document("heatup");
+        v.put("size_m", *size).put("shape", std::string(cooling::label(shape))).put("at_c", *at);
+        v.put("surface_s", h.surface).put("centre_s", h.centre).put("soak_s", h.soak);
+        v.put("total_s", h.total);
+        if (length) {
+            v.put("load_kg", load).put("energy_j", joules);
+        }
+        if (by_power > 0) {
+            v.put("power_limited_s", by_power);
+        }
+        io.out << v.str();
+        return ok;
+    }
     io.out << t.str();
     if (length) {
-        double each = furnace::mass(shape, *size,
-                                    shape == cooling::Shape::round ? *length : *length * *length);
-        double load = each * count;
-        double joules =
-            load * (furnace::heat_per_kilogram(from, *at) + furnace::transformation_heat);
         io.out << "\n"
                << count << " part" << (count == 1 ? "" : "s") << " of "
                << units::show(each, Kind::mass) << ", " << units::show(load, Kind::mass)
                << " in all, take " << text::fixed(joules / 3.6e6, 1)
                << " kWh into the steel alone\n";
+        if (power) {
+            io.out << "a " << units::show(*power, Kind::power) << " furnace, six tenths of it "
+                   << "reaching the work, needs " << units::duration(by_power)
+                   << " to put that in; "
+                   << (by_power > h.centre ? "its power, not the steel, sets the heat up"
+                                           : "the steel, not its power, sets the heat up")
+                   << "\n";
+        }
+        if (price) {
+            io.out << "at " << text::fixed(*price, 2) << " a kWh and six tenths reaching the work, "
+                   << text::fixed(joules / 3.6e6 / 0.6 * *price, 2) << " for the heat\n";
+        }
     }
     return ok;
 }

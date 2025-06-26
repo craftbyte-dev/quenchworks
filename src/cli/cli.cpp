@@ -206,7 +206,7 @@ constexpr std::array<Command, 39> commands{{
      harris_command},
     {"heatup", "how long a part takes to come up to temperature",
      "--size LEN --at TEMP [--shape round|plate] [--from TEMP] [--emissivity E] [--convection "
-     "W/m2K] [--length LEN [--count N]]",
+     "W/m2K] [--length LEN [--count N] [--power KW] [--price COST]] [--json]",
      "Heats the section in a furnace at --at from --from, 20 C unless given, by radiation from "
      "the\n"
      "walls, the steel at --emissivity, 0.8 unless given, and convection, 15 W/m2K unless given. "

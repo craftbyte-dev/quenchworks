@@ -38,6 +38,10 @@ double mass(cooling::Shape shape, double size, double extent);
 /// heat integrated over the climb, without the latent heat of transformation.
 double heat_per_kilogram(double from, double to);
 
+/// The time a furnace of a power, watts, takes to put `joules` into a load when only a share
+/// `efficiency` of its power reaches the work, seconds. Throws InputError for no power.
+double power_limited(double joules, double power, double efficiency = 0.6);
+
 /// The latent heat taken up at Ac1 as the steel turns to austenite, J/kg.
 inline constexpr double transformation_heat = 70000;
 
