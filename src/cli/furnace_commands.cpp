@@ -95,15 +95,40 @@ int tank_command(Args& args, Streams& io) {
     auto bath = args.quantity("bath", Kind::temperature);
     auto litres = args.number("litres");
     auto rise = args.quantity("rise", Kind::difference);
+    auto per_hour = args.number("loads-per-hour");
+    auto cooler = args.quantity("cooler", Kind::power);
+    bool as_json = args.flag("json");
     args.finish(0, 0);
     if (!load) {
         throw UsageError("give the --load quenched at once");
+    }
+    if (per_hour && !(*per_hour > 0 && *per_hour <= 60)) {
+        throw UsageError("--loads-per-hour runs from more than none to 60");
     }
     if (litres.has_value() == rise.has_value()) {
         throw UsageError("give the tank's --litres, or the --rise it may take");
     }
     const Quenchant& q = quenchant(medium);
     double b = bath.value_or(q.bath);
+    if (as_json) {
+        json::Value v = document("tank");
+        v.put("load_kg", *load).put("quench", std::string(q.name)).put("from_c", from);
+        v.put("bath_c", b).put("hottest_c", q.hottest);
+        double up = litres ? bath_rise(q, *load, from, b, *litres) : *rise;
+        v.put("litres", litres ? *litres : litres_for(q, *load, from, b, *rise));
+        v.put("rise_k", up).put("ends_c", b + up);
+        if (per_hour) {
+            double brought = *load * furnace::heat_per_kilogram(b, from) * *per_hour / 3600;
+            v.put("loads_per_hour", *per_hour).put("heat_w", brought);
+            v.put("cooler_w", cooler.value_or(0.0));
+        }
+        io.out << v.str();
+        bool too_hot = b + up > q.hottest;
+        bool behind =
+            per_hour &&
+            cooler.value_or(0.0) < *load * furnace::heat_per_kilogram(b, from) * *per_hour / 3600;
+        return too_hot || behind ? findings : ok;
+    }
     io.out << units::show(*load, Kind::mass) << " from " << units::show(from, Kind::temperature)
            << " into " << q.name << " at " << units::show(b, Kind::temperature) << "\n";
     double up = 0;
@@ -119,12 +144,34 @@ int tank_command(Args& args, Streams& io) {
                << " the tank holds " << text::fixed(need, 0) << " litres, "
                << text::fixed(need / *load, 1) << " litres a kilogram of load\n";
     }
+    int status = ok;
     if (b + up > q.hottest) {
         io.out << "\nthe bath ends over the " << units::show(q.hottest, Kind::temperature)
                << " it may run at; a bigger tank, a smaller load or a cooler is wanted\n";
-        return findings;
+        status = findings;
     }
-    return ok;
+    if (per_hour) {
+        // the heat the loads bring in an hour, against what the cooler takes out
+        double each = *load * furnace::heat_per_kilogram(b, from);
+        double brought = each * *per_hour / 3600;
+        io.out << "\n"
+               << text::fixed(*per_hour, 1) << " loads an hour bring "
+               << units::show(brought, Kind::power) << " into the bath on average\n";
+        double taken = cooler.value_or(0);
+        if (taken >= brought) {
+            io.out << "a cooler of " << units::show(taken, Kind::power)
+                   << " keeps up, bringing the bath back between loads\n";
+        } else {
+            double litres_now = litres ? *litres : litres_for(q, *load, from, b, up);
+            double per_degree = litres_now / 1000 * q.density * q.specific_heat;
+            double climb = (brought - taken) * 3600 / per_degree;
+            io.out << "the cooler is short by " << units::show(brought - taken, Kind::power)
+                   << "; the bath climbs " << units::show(climb, Kind::difference)
+                   << " an hour until it is stopped\n";
+            status = findings;
+        }
+    }
+    return status;
 }
 
 int survey_command(Args& args, Streams& io) {

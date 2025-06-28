@@ -330,7 +330,8 @@ constexpr std::array<Command, 39> commands{{
      "--class, exits 3 when the furnace does not meet it; exits 3 too when it meets no class.",
      survey_command},
     {"tank", "how far a load warms a quench tank, or the tank it needs",
-     "--load MASS (--litres L | --rise DIFF) [--quench MEDIUM] [--from TEMP] [--bath TEMP]",
+     "--load MASS (--litres L | --rise DIFF) [--quench MEDIUM] [--from TEMP] [--bath TEMP] "
+     "[--loads-per-hour N [--cooler KW]] [--json]",
      "Works out the heat a --load gives up quenched from --from, 845 C unless given, into "
      "--quench,\n"
      "oil unless given, at --bath, its usual temperature unless given, and how far that warms a "

@@ -875,3 +875,31 @@ TEST_CASE("a furnace's power, the cost of the heat, and the heat up as JSON") {
     CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"heatup\""));
     CHECK_THAT(j.out, ContainsSubstring("\"power_limited_s\": "));
 }
+
+TEST_CASE("a quench tank through a shift of loads") {
+    Ran keeps = run({"tank", "--load", "500kg", "--litres", "6000", "--loads-per-hour", "2",
+                     "--cooler", "150kW"});
+    CHECK(keeps.code == qw::cli::ok);
+    CHECK_THAT(keeps.out, ContainsSubstring("2.0 loads an hour bring "));
+    CHECK_THAT(keeps.out, ContainsSubstring("keeps up"));
+    Ran short_of = run({"tank", "--load", "500kg", "--litres", "6000", "--loads-per-hour", "4",
+                        "--cooler", "100kW"});
+    CHECK(short_of.code == qw::cli::findings);
+    CHECK_THAT(short_of.out, ContainsSubstring("the cooler is short by "));
+    CHECK_THAT(short_of.out, ContainsSubstring(" an hour until it is stopped"));
+    Ran none = run({"tank", "--load", "500kg", "--rise", "10K", "--loads-per-hour", "1"});
+    CHECK(none.code == qw::cli::findings);
+    CHECK(run({"tank", "--load", "500kg", "--rise", "10K", "--loads-per-hour", "0"}).code ==
+          qw::cli::usage);
+}
+
+TEST_CASE("a quench tank as JSON") {
+    Ran r = run({"tank", "--load", "500kg", "--litres", "6000", "--json"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"kind\": \"tank\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"litres\": 6000.0"));
+    Ran shift = run({"tank", "--load", "500kg", "--litres", "6000", "--loads-per-hour", "4",
+                     "--cooler", "100kW", "--json"});
+    CHECK(shift.code == qw::cli::findings);
+    CHECK_THAT(shift.out, ContainsSubstring("\"cooler_w\": 100000.0"));
+}
