@@ -210,22 +210,33 @@ int cycle_command(Args& args, Streams& io) {
     double level = args.number("level").value_or(0.40);
     double at = args.quantity("at", Kind::temperature).value_or(925);
     auto boost = args.number("boost");
+    bool vacuum = args.flag("vacuum");
     Steel steel = load_steel(args);
     if (!depth) {
         throw UsageError("give the --case depth wanted");
+    }
+    if (vacuum && boost) {
+        throw UsageError(
+            "a low pressure boost holds the surface at saturation; --boost is for gas");
     }
     if (!(*depth >= 0.0002 && *depth <= 0.005)) {
         throw UsageError("--case runs from 0.2 mm to 5 mm");
     }
     // boost a little under what the austenite holds, so it neither soots nor makes carbide
     double b = boost.value_or(std::min(1.25, carburize::saturation(at) - 0.15));
-    carburize::Cycle c = carburize::plan(steel.composition, at, b, surface, *depth, level);
+    if (vacuum) {
+        b = carburize::saturation(at) - 0.05;
+    }
+    carburize::Cycle c = vacuum
+                             ? carburize::plan_vacuum(steel.composition, at, surface, *depth, level)
+                             : carburize::plan(steel.composition, at, b, surface, *depth, level);
     io.out << steel.name << " to " << text::fixed(surface, 2) << "% C at the surface and "
            << text::fixed(level, 2) << "% C at " << units::show(*depth, Kind::length) << ", at "
            << units::show(at, Kind::temperature) << "\n\n";
     text::Table t({"stage", "potential C %", "time"});
-    t.row({"boost", text::fixed(b, 2), units::duration(c.boost)});
-    t.row({"diffuse", text::fixed(c.diffuse_potential, 2), units::duration(c.diffuse)});
+    t.row({vacuum ? "boost at saturation" : "boost", text::fixed(b, 2), units::duration(c.boost)});
+    t.row({vacuum ? "diffuse in vacuum" : "diffuse",
+           vacuum ? "none" : text::fixed(c.diffuse_potential, 2), units::duration(c.diffuse)});
     t.row({"in all", "", units::duration(c.boost + c.diffuse)});
     io.out << t.str() << "\n";
     io.out << "it ends at " << text::fixed(c.profile.surface(), 2) << "% C at the surface, "

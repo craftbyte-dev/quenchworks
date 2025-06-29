@@ -903,3 +903,12 @@ TEST_CASE("a quench tank as JSON") {
     CHECK(shift.code == qw::cli::findings);
     CHECK_THAT(shift.out, ContainsSubstring("\"cooler_w\": 100000.0"));
 }
+
+TEST_CASE("a low pressure carburizing cycle from the command line") {
+    Ran r = run({"cycle", "8620", "--case", "1mm", "--at", "950C", "--vacuum"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("boost at saturation"));
+    CHECK_THAT(r.out, ContainsSubstring("diffuse in vacuum"));
+    CHECK(run({"cycle", "8620", "--case", "1mm", "--vacuum", "--boost", "1.1"}).code ==
+          qw::cli::usage);
+}

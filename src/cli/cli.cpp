@@ -140,7 +140,8 @@ constexpr std::array<Command, 39> commands{{
      "martensite start, and the range to austenitize it in for hardening.",
      critical_command},
     {"cycle", "a boost and diffuse cycle for a case depth",
-     "(GRADE | --analysis TEXT) --case LEN [--surface C] [--level C] [--boost C] [--at TEMP]",
+     "(GRADE | --analysis TEXT) --case LEN [--surface C] [--level C] [--boost C | --vacuum] [--at "
+     "TEMP]",
      "Plans a boost and diffuse cycle at --at, 925 C unless given, that ends with --surface "
      "carbon,\n"
      "0.80% unless given, and the carbon falling to --level, 0.40% unless given, at the --case "

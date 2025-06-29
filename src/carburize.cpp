@@ -285,6 +285,58 @@ Decarburization decarburize(const Composition& k, double celsius, double seconds
     return d;
 }
 
+Cycle plan_vacuum(const Composition& k, double celsius, double surface, double depth,
+                  double level) {
+    double held = (saturation(celsius) - 0.05) / alloy_factor(k);
+    if (!(surface > k.carbon() && surface > level && level > k.carbon())) {
+        throw ProcessError("the surface wanted is no richer than the core or the case's edge");
+    }
+    if (held * alloy_factor(k) <= surface) {
+        throw ProcessError("the austenite holds no more carbon than the surface wanted");
+    }
+    Cycle c{};
+    c.diffuse_potential = 0;
+    double room = std::max(0.003, 3 * depth);
+    auto finish = [&](double total, double boosting) {
+        std::vector<Stage> st{{celsius, std::max(boosting, 1.0), held}};
+        if (total - boosting > 1) {
+            st.push_back({celsius, total - boosting, 0});
+        }
+        return run(k, st, {std::numeric_limits<double>::infinity()}, room, 81);
+    };
+    // with no gas in the diffuse, a longer boost leaves a richer surface for the same total
+    auto fit = [&](double total) {
+        double lo = 0;
+        double hi = total;
+        if (finish(total, hi).surface() < surface) {
+            return hi;
+        }
+        for (int i = 0; i < 18; ++i) {
+            double mid = (lo + hi) / 2;
+            (finish(total, mid).surface() > surface ? hi : lo) = mid;
+        }
+        return (lo + hi) / 2;
+    };
+    double guess = harris_time(celsius, depth);
+    double lo = guess / 10;
+    double hi = std::min(guess * 4, 86400.0);
+    if (finish(hi, fit(hi)).depth_to(level) < depth) {
+        throw ProcessError("a case of " + text::fixed(depth * 1000, 2) +
+                           " mm takes more than a "
+                           "day at " +
+                           text::fixed(celsius, 0) + " C");
+    }
+    for (int i = 0; i < 18; ++i) {
+        double mid = (lo + hi) / 2;
+        (finish(mid, fit(mid)).depth_to(level) < depth ? lo : hi) = mid;
+    }
+    double total = (lo + hi) / 2;
+    c.boost = fit(total);
+    c.diffuse = std::max(total - c.boost, 0.0);
+    c.profile = finish(total, c.boost);
+    return c;
+}
+
 double CaseHardness::effective(double threshold) const {
     if (hv.front() < threshold) {
         return 0;

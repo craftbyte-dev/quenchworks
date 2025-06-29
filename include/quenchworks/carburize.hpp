@@ -110,6 +110,14 @@ struct Decarburization {
 /// of 0.
 Decarburization decarburize(const Composition& k, double celsius, double seconds, double potential);
 
+/// Plans a low pressure carburizing cycle at one temperature: a boost in which the gas cracks on
+/// the work and holds its surface at what the austenite holds, less a twentieth of a percent, and
+/// a diffuse with no gas at all, timed so the surface ends at `surface` and the carbon falls to
+/// `level` at `depth`. The diffuse stage of the result has a potential of 0. Throws ProcessError
+/// when no such cycle exists within a day.
+Cycle plan_vacuum(const Composition& k, double celsius, double surface, double depth,
+                  double level = 0.40);
+
 /// The hardness through a carburized case as quenched.
 struct CaseHardness {
     std::vector<double> depths;

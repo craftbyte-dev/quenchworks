@@ -214,3 +214,17 @@ TEST_CASE("an air furnace draws the carbon out of the skin") {
     CHECK_THROWS_AS(cz::decarburize(k, 870, 3600, 0.9), qw::ProcessError);
     CHECK_THROWS_AS(cz::decarburize(k, 870, 3600, -0.1), qw::ProcessError);
 }
+
+TEST_CASE("a low pressure carburizing cycle") {
+    Composition k = qw::grade("8620").nominal();
+    cz::Cycle v = cz::plan_vacuum(k, 950, 0.75, 0.0010);
+    CHECK(v.diffuse_potential == 0);
+    CHECK_THAT(v.profile.surface(), WithinAbs(0.75, 0.01));
+    CHECK_THAT(v.profile.depth_to(0.40), WithinAbs(0.0010, 0.00003));
+    CHECK(v.diffuse > v.boost);
+    // the surface held at saturation boosts faster than a gas does at 950 C
+    cz::Cycle gas = cz::plan(k, 950, 1.2, 0.75, 0.0010);
+    CHECK(v.boost < gas.boost);
+    CHECK_THROWS_AS(cz::plan_vacuum(k, 950, 0.15, 0.001), qw::ProcessError);
+    CHECK_THROWS_AS(cz::plan_vacuum(k, 950, 1.8, 0.001), qw::ProcessError);
+}
