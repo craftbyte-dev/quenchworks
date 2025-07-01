@@ -75,6 +75,9 @@ struct Section {
 /// with a coefficient --h given outright.
 Section load_section(Args& args);
 
+/// A hardness in HRC to a tenth, or "<20" under the scale, for a table.
+std::string hrc_figure(double hrc);
+
 /// The shape --shape names, round unless given; a UsageError for any other word.
 cooling::Shape shape_option(Args& args);
 

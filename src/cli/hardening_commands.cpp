@@ -4,29 +4,18 @@
 #include "commands.hpp"
 #include "quenchworks/band.hpp"
 #include "quenchworks/cli.hpp"
-#include "quenchworks/cooling.hpp"
 #include "quenchworks/critical.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/martensite.hpp"
-#include "quenchworks/profile.hpp"
-#include "quenchworks/quench.hpp"
-#include "quenchworks/select.hpp"
 #include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
 namespace qw::cli {
-namespace {
 
 using units::Kind;
-
-std::string hrc(double v) {
-    return v < 20 ? "<20" : text::fixed(v, 1);
-}
-
-}  // namespace
 
 int jominy_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
@@ -80,7 +69,7 @@ int jominy_command(Args& args, Streams& io) {
     text::Table t({units::unit_of(Kind::length), "J 1/16 in", "HRC"});
     for (const jominy::Point& p : jominy::curve(s.composition, s.grain, to, step)) {
         t.row({units::figure(p.distance, Kind::length), text::fixed(p.distance / 0.0254 * 16, 1),
-               hrc(p.hrc)});
+               hrc_figure(p.hrc)});
     }
     io.out << t.str() << "\n";
     double half = jominy::half_martensite_hrc(s.composition.carbon());
@@ -133,10 +122,10 @@ int band_command(Args& args, Streams& io) {
     }
     text::Table t(head);
     for (const BandPoint& p : b.points) {
-        std::vector<std::string> row{units::figure(p.distance, Kind::length), hrc(p.low),
-                                     hrc(p.high)};
+        std::vector<std::string> row{units::figure(p.distance, Kind::length), hrc_figure(p.low),
+                                     hrc_figure(p.high)};
         if (heat) {
-            row.push_back(hrc(jominy::hardness_at(*heat, g.grain, p.distance)));
+            row.push_back(hrc_figure(jominy::hardness_at(*heat, g.grain, p.distance)));
         }
         t.row(row);
     }
@@ -187,182 +176,6 @@ int band_command(Args& args, Streams& io) {
     return findings;
 }
 
-Section load_section(Args& args) {
-    Section s{};
-    s.shape = shape_option(args);
-    auto size = args.quantity("size", Kind::length);
-    if (!size) {
-        throw UsageError("give the --size, the bar's diameter or the plate's thickness");
-    }
-    s.size = *size;
-    auto h = args.quantity("h", Kind::coefficient);
-    auto medium = args.option("quench");
-    auto how = args.option("agitation");
-    auto bath = args.quantity("bath", Kind::temperature);
-    s.start = args.quantity("from", Kind::temperature).value_or(850);
-    if (h && (medium || how)) {
-        throw UsageError("give --h or --quench, not both");
-    }
-    if (h) {
-        s.quench = make_quench("water", "none");
-        s.h = *h;
-        s.constant = true;
-        s.described = "h " + units::show(*h, Kind::coefficient);
-    } else {
-        s.quench = make_quench(medium.value_or("oil"), how.value_or("moderate"));
-        s.h = s.quench.h();
-        s.described = s.quench.str();
-    }
-    if (bath) {
-        s.quench.bath = *bath;
-        if (!h) {
-            s.described = s.quench.str();
-        }
-    }
-    if (s.quench.bath >= s.start - 50) {
-        throw UsageError("the bath is no colder than the part, so it cannot quench it");
-    }
-    return s;
-}
-
-cooling::Run cool_section(const Section& s, double end) {
-    if (s.constant) {
-        return cooling::cool(s.shape, s.size, s.h, s.start, s.quench.bath, end);
-    }
-    Quench q = s.quench;
-    return cooling::cool(
-        s.shape, s.size, [q](double surface) { return q.h_at(surface); }, s.start, q.bath, end);
-}
-
-int cool_command(Args& args, Streams& io) {
-    auto drawing = args.option("svg");
-    Section s = load_section(args);
-    args.finish(0, 0);
-    double end = std::max(100.0, s.quench.bath + 20);
-    cooling::Run run = cool_section(s, end);
-    io.out << "a " << units::show(s.size, Kind::length) << " " << cooling::label(s.shape)
-           << (s.shape == cooling::Shape::round ? " bar" : "") << " from "
-           << units::show(s.start, Kind::temperature) << " in " << s.described << "\n\n";
-    text::Table t({"where", "to 700 C", units::unit_of(Kind::rate) + std::string(" at 700"), "t8/5",
-                   "to 300 C", "Jominy " + std::string(units::unit_of(Kind::length))});
-    struct Where {
-        const char* name;
-        double fraction;
-    };
-    for (Where w : {Where{"surface", 1.0}, Where{"three quarters", 0.75}, Where{"half way", 0.5},
-                    Where{"centre", 0.0}}) {
-        std::size_t node = run.node_at(w.fraction);
-        double rate = run.rate_at(node, 700);
-        double t85 = run.t85(node);
-        double t300 = run.time_to(node, 300);
-        t.row({w.name, units::duration(run.time_to(node, 700)),
-               text::fixed(units::express(rate, units::unit_of(Kind::rate), Kind::rate), 1),
-               t85 < 0 ? "" : units::duration(t85), t300 < 0 ? "" : units::duration(t300),
-               units::figure(cooling::equivalent_distance(rate), Kind::length)});
-    }
-    io.out << t.str();
-    if (drawing) {
-        svg::Chart c;
-        c.title = "a " + units::show(s.size, Kind::length) + " " +
-                  std::string(cooling::label(s.shape)) + " in " + s.described;
-        c.x_label = "seconds";
-        c.y_label = std::string("temperature, ") + units::unit_of(Kind::temperature);
-        const char* colours[] = {"#b0413e", "#d08c2f", "#1f6f8b"};
-        int i = 0;
-        for (auto [name, fraction] :
-             {std::pair{"surface", 1.0}, std::pair{"half way", 0.5}, std::pair{"centre", 0.0}}) {
-            std::size_t node = run.node_at(fraction);
-            svg::Series line{name, {}, {}, colours[i++]};
-            for (std::size_t m = 0; m < run.times.size(); ++m) {
-                line.x.push_back(run.times[m]);
-                line.y.push_back(units::express(
-                    run.temps[m][node], units::unit_of(Kind::temperature), Kind::temperature));
-            }
-            c.series.push_back(line);
-        }
-        c.x_min = 0;
-        save(*drawing, c.str());
-    }
-    return ok;
-}
-
-int bar_command(Args& args, Streams& io) {
-    bool as_json = args.flag("json");
-    Section sec = load_section(args);
-    auto surface = args.number("surface");
-    auto core = args.number("core");
-    std::string method = text::lower(args.option("method").value_or("lamont"));
-    if (method != "lamont" && method != "kinetics") {
-        throw UsageError("--method is lamont or kinetics, not " + method);
-    }
-    bool kinetic = method == "kinetics";
-    Steel steel = load_steel(args);
-    double end = std::max(100.0, sec.quench.bath + 20);
-    cooling::Run run = cool_section(sec, end);
-    Profile p = kinetic ? by_kinetics(steel.composition, steel.grain, run)
-                        : as_quenched(steel.composition, steel.grain, run);
-    if (as_json) {
-        json::Value v = document("bar");
-        v.put("method", kinetic ? "kinetics" : "lamont");
-        v.put("steel", steel.name).put("shape", std::string(cooling::label(sec.shape)));
-        v.put("size_m", sec.size).put("quench", sec.described).put("h_w_m2k", sec.h);
-        v.put("from_c", sec.start);
-        json::Value points = json::Value::array();
-        for (const ProfilePoint& pt : p.points) {
-            json::Value o = json::Value::object();
-            o.put("depth_m", pt.depth).put("rate_700_k_s", pt.rate).put("jominy_m", pt.jominy);
-            o.put("hrc", pt.hrc);
-            points.add(o);
-        }
-        v.put("points", points);
-        io.out << v.str();
-        bool short_surface = surface && p.surface() < *surface;
-        bool short_core = core && p.centre() < *core;
-        return short_surface || short_core ? findings : ok;
-    }
-    io.out << steel.name << ", a " << units::show(sec.size, Kind::length) << " "
-           << cooling::label(sec.shape) << (sec.shape == cooling::Shape::round ? " bar" : "")
-           << " quenched from " << units::show(sec.start, Kind::temperature) << " in "
-           << sec.described << "\n\n";
-    std::vector<std::string> head{"depth " + std::string(units::unit_of(Kind::length)),
-                                  "Jominy " + std::string(units::unit_of(Kind::length)), "HRC"};
-    if (kinetic) {
-        head.push_back("martensite %");
-    }
-    text::Table t(head);
-    for (const ProfilePoint& pt : p.points) {
-        std::vector<std::string> row{units::figure(pt.depth, Kind::length),
-                                     units::figure(pt.jominy, Kind::length), hrc(pt.hrc)};
-        if (kinetic) {
-            row.push_back(text::fixed(100 * pt.martensite, 0));
-        }
-        t.row(row);
-    }
-    io.out << t.str() << "\n";
-    double half = jominy::half_martensite_hrc(steel.composition.carbon());
-    if (auto d = p.depth_to(half)) {
-        io.out << "half martensite, " << text::fixed(half, 1) << " HRC, reaches "
-               << (*d >= sec.size / 2 - 1e-12 ? "the centre"
-                                              : units::show(*d, Kind::length) + " deep")
-               << "\n";
-    } else {
-        io.out << "not even the surface reaches half martensite, " << text::fixed(half, 1)
-               << " HRC\n";
-    }
-    int status = ok;
-    if (surface && p.surface() < *surface) {
-        io.out << "the surface comes to " << text::fixed(p.surface(), 1) << " HRC, short of "
-               << text::fixed(*surface, 1) << "\n";
-        status = findings;
-    }
-    if (core && p.centre() < *core) {
-        io.out << "the centre comes to " << text::fixed(p.centre(), 1) << " HRC, short of "
-               << text::fixed(*core, 1) << "\n";
-        status = findings;
-    }
-    return status;
-}
-
 int retained_command(Args& args, Streams& io) {
     auto austenitize = args.quantity("austenitize", Kind::temperature);
     double quench_to = args.quantity("quench-to", Kind::temperature).value_or(25);
@@ -393,92 +206,6 @@ int retained_command(Args& args, Streams& io) {
                << " would bring it to a tenth, or temper it twice to turn it\n";
         return findings;
     }
-    return ok;
-}
-
-int select_command(Args& args, Streams& io) {
-    auto core = args.number("core");
-    std::string uses_word = text::lower(args.option("uses").value_or("through,spring"));
-    Section sec = load_section(args);
-    args.finish(0, 0);
-    if (!core) {
-        throw UsageError("give the --core hardness wanted as quenched, in HRC");
-    }
-    std::vector<Use> uses;
-    for (const std::string& w : text::split(uses_word, ',')) {
-        bool found = false;
-        for (int i = 0; i < 7; ++i) {
-            auto u = static_cast<Use>(i);
-            if (std::string(label(u)).rfind(w, 0) == 0) {
-                uses.push_back(u);
-                found = true;
-            }
-        }
-        if (!found) {
-            throw UsageError("no use " + w +
-                             "; try through, carburizing, nitriding, spring, "
-                             "bearing, tool or stainless");
-        }
-    }
-    cooling::Run run = cool_section(sec, std::max(100.0, sec.quench.bath + 20));
-    std::vector<Candidate> list = candidates(run, *core, uses);
-    io.out << "a " << units::show(sec.size, Kind::length) << " " << cooling::label(sec.shape)
-           << (sec.shape == cooling::Shape::round ? " bar" : "") << " in " << sec.described
-           << ", the centre at least " << text::fixed(*core, 1) << " HRC as quenched\n\n";
-    text::Table t({"grade", "price", "surface HRC", "centre HRC", "leanest centre", "meets"});
-    for (const Candidate& c : list) {
-        t.row({std::string(c.grade->name), text::fixed(c.grade->price, 2), hrc(c.surface),
-               hrc(c.centre), hrc(c.lean_centre), c.meets ? "yes" : ""});
-    }
-    io.out << t.str() << "\n";
-    const Candidate* pick = cheapest(list);
-    if (!pick) {
-        io.out << "no grade brings even its leanest heat's centre to " << text::fixed(*core, 1)
-               << " HRC; quench faster or take a smaller section\n";
-        return findings;
-    }
-    io.out << pick->grade->name << " is the cheapest whose every heat makes it\n";
-    return ok;
-}
-
-int calibrate_command(Args& args, Streams& io) {
-    cooling::Shape shape = shape_option(args);
-    auto size = args.quantity("size", Kind::length);
-    double start = args.quantity("start", Kind::temperature).value_or(850);
-    double bath = args.quantity("bath", Kind::temperature).value_or(40);
-    double from = args.quantity("from", Kind::temperature).value_or(700);
-    double to = args.quantity("to", Kind::temperature).value_or(300);
-    auto took = args.quantity("took", Kind::time);
-    bool surface = args.flag("surface");
-    args.finish(0, 0);
-    if (!size || !took) {
-        throw UsageError("give the probe's --size and the time it --took");
-    }
-    double h =
-        cooling::fit_coefficient(shape, *size, start, bath, from, to, *took, surface ? 1 : 0);
-    io.out << "a " << units::show(*size, Kind::length) << " " << cooling::label(shape)
-           << " probe whose " << (surface ? "surface" : "centre") << " took "
-           << units::duration(*took) << " from " << units::show(from, Kind::temperature) << " to "
-           << units::show(to, Kind::temperature) << "\n";
-    io.out << "cools as a steady " << units::show(h, Kind::coefficient)
-           << ", a Grossmann severity of " << text::fixed(severity_of(h), 2) << " per inch\n";
-    // the medium and agitation whose table value comes nearest
-    const Quenchant* best = nullptr;
-    int best_agitation = 0;
-    double best_gap = 1e9;
-    for (const Quenchant& q : quenchants()) {
-        for (int a = 0; a < 6; ++a) {
-            double gap =
-                std::abs(std::log(q.severity[static_cast<std::size_t>(a)] / severity_of(h)));
-            if (q.severity[static_cast<std::size_t>(a)] > 0 && gap < best_gap) {
-                best_gap = gap;
-                best = &q;
-                best_agitation = a;
-            }
-        }
-    }
-    io.out << "nearest in Grossmann's table: " << best->name << " with "
-           << label(static_cast<Agitation>(best_agitation)) << " agitation\n";
     return ok;
 }
 

@@ -4,6 +4,7 @@
 #include "commands.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
+#include "quenchworks/text.hpp"
 #include "quenchworks/version.hpp"
 
 namespace qw::cli {
@@ -34,6 +35,10 @@ void save(const std::string& path, const std::string& text) {
     if (!out) {
         throw InputError("cannot write all of " + path);
     }
+}
+
+std::string hrc_figure(double hrc) {
+    return hrc < 20 ? "<20" : text::fixed(hrc, 1);
 }
 
 cooling::Shape shape_option(Args& args) {

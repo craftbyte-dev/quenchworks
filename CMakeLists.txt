@@ -80,6 +80,7 @@ add_library(quenchworks_cli
   src/cli/job_commands.cpp
   src/cli/kinetics_commands.cpp
   src/cli/reference_commands.cpp
+  src/cli/section_commands.cpp
   src/cli/steel_commands.cpp
   src/cli/temper_commands.cpp)
 add_library(quenchworks::cli ALIAS quenchworks_cli)
