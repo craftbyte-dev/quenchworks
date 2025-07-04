@@ -27,7 +27,8 @@ struct Requirement {
     std::string str() const;
 };
 
-/// Reads a requirement: "28-34 HRC", "28 to 34 HRC", or "50 HRC" for at least that much.
+/// Reads a requirement: "28-34 HRC", "28 to 34 HRC", or "50 HRC" or "at least 50 HRC" for at
+/// least that much.
 Requirement parse_requirement(std::string_view text);
 
 /// One temper of a job.

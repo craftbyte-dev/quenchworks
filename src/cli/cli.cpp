@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 39> commands{{
+constexpr std::array<Command, 40> commands{{
     {"age", "age hardening 17-4 PH stainless steel", "(--condition NAME | --at TEMP [--for TIME])",
      "Gives the hardness and tensile strength 17-4 PH reaches aged at a --condition, H900 to "
      "H1150,\n"
@@ -253,6 +253,16 @@ constexpr std::array<Command, 39> commands{{
      "and the\n"
      "hardness through it. Exits 3 when the steel has too few nitride formers for a hard case.",
      nitride_command},
+    {"plan", "the quench and temper for a part, written as a job file",
+     "GRADE --size LEN --surface RANGE [--core RANGE] [--shape round|plate] [--out FILE]",
+     "Chooses how to harden and temper the grade's part: austenitized 15 degrees into its range,\n"
+     "quenched in the gentlest medium that brings the --core where it is wanted without a high "
+     "risk of\n"
+     "cracking, and tempered two hours at the temperature that puts the --surface in the middle of "
+     "its\n"
+     "range. Writes the job file check reads to --out, or prints it. Exits 3 when no quench does "
+     "it.",
+     plan_command},
     {"potential", "the carbon potential of a carburizing atmosphere",
      "[GRADE] [--at TEMP] (--dew-point TEMP | --co2 PCT | --probe MV | --carbon C) [--carrier "
      "endo|methanol|nm40] [--co PCT] [--h2 PCT]",
@@ -403,7 +413,7 @@ constexpr std::array<Group, 6> groups{{
      {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
-    {"jobs", {"check", "report", "batch", "traverse", "explain", "", "", ""}},
+    {"jobs", {"plan", "check", "report", "batch", "traverse", "explain", "", ""}},
 }};
 
 void overview(std::ostream& out) {

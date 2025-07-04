@@ -51,7 +51,7 @@ TEST_CASE("the overview lists every command once, in its group") {
     Ran r = run({"help"});
     CHECK_THAT(r.out, ContainsSubstring("\nthe steel:\n  grades "));
     CHECK_THAT(r.out, ContainsSubstring("\nsurfaces:\n  carburize "));
-    CHECK_THAT(r.out, ContainsSubstring("\njobs:\n  check "));
+    CHECK_THAT(r.out, ContainsSubstring("\njobs:\n  plan "));
 }
 
 TEST_CASE("the version and each command's help") {
@@ -911,4 +911,14 @@ TEST_CASE("a low pressure carburizing cycle from the command line") {
     CHECK_THAT(r.out, ContainsSubstring("diffuse in vacuum"));
     CHECK(run({"cycle", "8620", "--case", "1mm", "--vacuum", "--boost", "1.1"}).code ==
           qw::cli::usage);
+}
+
+TEST_CASE("a plan from the command line") {
+    Ran r = run({"plan", "4140", "--size", "40mm", "--surface", "28-34 HRC", "--core", "25 HRC"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("[job]\nname = a plan for 4140\n"));
+    CHECK_THAT(r.out, ContainsSubstring("; the surface comes to "));
+    Ran none = run({"plan", "1018", "--size", "100mm", "--surface", "55-60 HRC"});
+    CHECK(none.code == qw::cli::findings);
+    CHECK(run({"plan", "4140", "--size", "40mm"}).code == qw::cli::usage);
 }

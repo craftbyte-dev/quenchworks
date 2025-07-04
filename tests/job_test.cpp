@@ -102,6 +102,10 @@ TEST_CASE("requirements as they are written") {
     CHECK_FALSE(r.met(r.most + 1));
     CHECK(qw::parse_requirement("300-350 HB").str() == "300 to 350 HB");
     CHECK(std::isinf(qw::parse_requirement("58 HRC").most));
+    // what a requirement writes, it reads back
+    for (const char* text : {"at least 58 HRC", "28 to 34 HRC", "300 to 350 HB"}) {
+        CHECK(qw::parse_requirement(text).str() == text);
+    }
     CHECK_THROWS_AS(qw::parse_requirement("50-45 HRC"), qw::InputError);
     CHECK_THROWS_AS(qw::parse_requirement("45-50"), qw::InputError);
     CHECK_THROWS_AS(qw::parse_requirement("45-90 HRC"), qw::InputError);

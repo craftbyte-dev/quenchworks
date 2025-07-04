@@ -82,6 +82,10 @@ DepthRequirement parse_depth(std::string_view input) {
 
 Requirement parse_requirement(std::string_view input) {
     std::string t(text::trim(input));
+    // what str() writes for a least alone reads back
+    if (text::lower(t).rfind("at least ", 0) == 0) {
+        t = std::string(text::trim(t.substr(9)));
+    }
     std::size_t letters = t.find_first_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz");
     // "to" between the numbers is a separator, not the scale
     std::size_t to = t.find(" to ");

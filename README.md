@@ -59,6 +59,7 @@ depth mm  quenched HRC  tempered HRC
 | `heatup`, `tank` | furnace heat up, and quench tank sizing |
 | `grain`, `decarburize` | austenite grain growth, and decarburization and scale |
 | `survey`, `sat` | AMS 2750 temperature uniformity surveys and system accuracy tests |
+| `plan` | the quench and temper that bring a grade's part to the hardness wanted, as a job file |
 | `check`, `report` | a whole job file worked through, exiting 3 when anything falls short, and written up |
 | `batch` | whether several jobs can share one furnace load |
 | `traverse` | a microhardness traverse read for its case depth |

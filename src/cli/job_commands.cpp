@@ -6,6 +6,7 @@
 #include "quenchworks/hardness.hpp"
 #include "quenchworks/job.hpp"
 #include "quenchworks/nitride.hpp"
+#include "quenchworks/planner.hpp"
 #include "quenchworks/report.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/treat.hpp"
@@ -276,6 +277,41 @@ int batch_command(Args& args, Streams& io) {
         io.out << "- " << f << "\n";
     }
     return findings;
+}
+
+int plan_command(Args& args, Streams& io) {
+    cooling::Shape shape = shape_option(args);
+    auto size = args.quantity("size", Kind::length);
+    auto surface = args.option("surface");
+    auto core = args.option("core");
+    auto path = args.option("out");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!size || !surface) {
+        throw UsageError("give the part's --size and the --surface hardness wanted");
+    }
+    Requirement s = parse_requirement(*surface);
+    std::optional<Requirement> c;
+    if (core) {
+        c = parse_requirement(*core);
+    }
+    auto choice = planner::choose(words[0], shape, *size, s, c);
+    if (!choice) {
+        io.out << "no quench from still air to brine brings " << words[0] << " to " << s.str()
+               << (c ? " with a core of " + c->str() : std::string()) << " in a "
+               << units::show(*size, Kind::length) << " section\n";
+        return findings;
+    }
+    std::string text = planner::write(choice->job);
+    if (path) {
+        save(*path, text);
+        io.out << "wrote " << *path << "\n";
+    } else {
+        io.out << text;
+    }
+    io.out << (path ? "" : "\n") << "; the surface comes to "
+           << hardness::hrc_text(choice->surface, "under 20") << " HRC and the core to "
+           << hardness::hrc_text(choice->centre, "under 20") << " HRC\n";
+    return ok;
 }
 
 }  // namespace qw::cli

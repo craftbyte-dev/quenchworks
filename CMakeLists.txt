@@ -43,6 +43,7 @@ add_library(quenchworks_core
   src/kinetics.cpp
   src/martensite.cpp
   src/nitride.cpp
+  src/planner.cpp
   src/profile.cpp
   src/quench.cpp
   src/relief.cpp
