@@ -922,3 +922,27 @@ TEST_CASE("a plan from the command line") {
     CHECK(none.code == qw::cli::findings);
     CHECK(run({"plan", "4140", "--size", "40mm"}).code == qw::cli::usage);
 }
+
+TEST_CASE("four more drawings") {
+    auto drawn = [](std::vector<std::string> words, const std::string& title) {
+        std::string path = "quenchworks-test-drawing.svg";
+        words.push_back("--svg");
+        words.push_back(path);
+        Ran r = run(words);
+        std::ifstream in(path);
+        std::stringstream text;
+        text << in.rdbuf();
+        in.close();
+        std::remove(path.c_str());
+        CHECK_THAT(text.str(), StartsWith("<svg "));
+        CHECK_THAT(text.str(), ContainsSubstring(title));
+        return r.code;
+    };
+    std::string traverse = std::string(QUENCHWORKS_EXAMPLES) + "/ring-gear-traverse.csv";
+    CHECK(drawn({"cct", "4140"}, "4140 cooled at steady rates") == qw::cli::ok);
+    CHECK(drawn({"bar", "4340", "--size", "50mm"}, "half martensite") == qw::cli::ok);
+    CHECK(drawn({"carburize", "8620", "--at", "925C", "--for", "6h", "--potential", "0.9", "--size",
+                 "30mm", "--quench", "oil"},
+                "550 HV") == qw::cli::ok);
+    CHECK(drawn({"traverse", traverse}, "microhardness traverse") == qw::cli::ok);
+}

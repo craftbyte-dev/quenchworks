@@ -53,7 +53,7 @@ constexpr std::array<Command, 40> commands{{
     {"bar", "the hardness through a bar or plate as quenched",
      "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--quench MEDIUM] [--agitation "
      "HOW] [--bath TEMP] [--h W/m2K] [--from TEMP] [--surface HRC] [--core HRC] [--method "
-     "lamont|kinetics] [--json]",
+     "lamont|kinetics] [--json] [--svg FILE]",
      "Cools the section as cool does and reads, at eleven depths from its surface to its centre, "
      "the\n"
      "hardness the steel's Jominy curve shows where the bar cooled through 700 C as fast, which "
@@ -99,7 +99,7 @@ constexpr std::array<Command, 40> commands{{
      "left, and the effective case depth to 550 HV.",
      carburize_command},
     {"cct", "the phases and hardness at steady cooling rates",
-     "(GRADE | --analysis TEXT) [--grain N] [--from TEMP]",
+     "(GRADE | --analysis TEXT) [--grain N] [--from TEMP] [--svg FILE]",
      "Cools the steel from --from, 850 C unless given, at rates from 300 down to 0.05 degrees a\n"
      "second, follows each reaction by the additivity rule, and lists the share of ferrite, "
      "pearlite,\n"
@@ -373,7 +373,7 @@ constexpr std::array<Command, 40> commands{{
      "that convex cylinder is raised by to stand for a flat piece.",
      testpiece_command},
     {"traverse", "a microhardness traverse read for its case depth",
-     "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE]",
+     "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE] [--svg FILE]",
      "Reads a traverse with columns depth, in millimetres or with --us inches, and hv, and gives "
      "the\n"
      "surface and core hardness, the effective case depth where the hardness falls to "

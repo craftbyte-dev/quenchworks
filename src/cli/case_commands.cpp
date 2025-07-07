@@ -15,6 +15,7 @@
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/nitride.hpp"
 #include "quenchworks/profile.hpp"
+#include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/traverse.hpp"
 #include "quenchworks/units.hpp"
@@ -70,6 +71,7 @@ int carburize_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     double beta = args.number("beta").value_or(carburize::endothermic_beta);
     double depth = args.quantity("depth", Kind::length).value_or(0.003);
+    auto drawing = args.option("svg");
     std::optional<Section> section;
     if (auto size = args.option("size")) {
         args = Args([&] {
@@ -128,6 +130,31 @@ int carburize_command(Args& args, Streams& io) {
         }
         io.out << v.str();
         return ok;
+    }
+    if (drawing) {
+        svg::Chart c;
+        c.title = steel.name + " carburized";
+        c.x_label = std::string("depth, ") + units::unit_of(Kind::length);
+        c.y_label = hard ? "carbon % times 1000, and HV" : "carbon % times 1000";
+        c.x_min = 0;
+        c.x_max = units::express(depth, units::unit_of(Kind::length), Kind::length);
+        svg::Series carbon{"carbon", {}, {}, "#3d7a3d"};
+        svg::Series hv{"hardness", {}, {}, "#b0413e"};
+        for (std::size_t i = 0; i < p.depths.size(); ++i) {
+            double x = units::express(p.depths[i], units::unit_of(Kind::length), Kind::length);
+            carbon.x.push_back(x);
+            carbon.y.push_back(1000 * p.carbon[i]);
+            if (hard) {
+                hv.x.push_back(x);
+                hv.y.push_back(hard->hv[i]);
+            }
+        }
+        c.series.push_back(carbon);
+        if (hard) {
+            c.series.push_back(hv);
+            c.levels.push_back({550, "550 HV"});
+        }
+        save(*drawing, c.str());
     }
     io.out << steel.name << " carburized";
     for (std::size_t i = 0; i < stages.size(); ++i) {
@@ -465,6 +492,7 @@ int induction_command(Args& args, Streams& io) {
 
 int traverse_command(Args& args, Streams& io) {
     double threshold = args.number("threshold").value_or(550);
+    auto drawing = args.option("svg");
     auto wanted_case = args.option("case");
     auto wanted_surface = args.option("surface");
     std::vector<std::string> words = args.finish(1, 1);
@@ -472,6 +500,20 @@ int traverse_command(Args& args, Streams& io) {
     csv::Table table = csv::load(words[0]);
     traverse::Result r =
         traverse::evaluate(traverse::readings(table, us ? 0.0254 : 0.001), threshold);
+    if (drawing) {
+        svg::Chart c;
+        c.title = "microhardness traverse";
+        c.x_label = std::string("depth, ") + units::unit_of(Kind::length);
+        c.y_label = "HV";
+        svg::Series line{"readings", {}, {}, "#1f6f8b"};
+        for (const traverse::Reading& rd : r.readings) {
+            line.x.push_back(units::express(rd.depth, units::unit_of(Kind::length), Kind::length));
+            line.y.push_back(rd.hv);
+        }
+        c.series.push_back(line);
+        c.levels.push_back({threshold, text::fixed(threshold, 0) + " HV"});
+        save(*drawing, c.str());
+    }
     io.out << r.readings.size() << " readings from " << thin(r.readings.front().depth) << " to "
            << thin(r.readings.back().depth) << " " << units::unit_of(Kind::length) << "\n\n";
     io.out << "surface " << text::fixed(r.surface, 0) << " HV";

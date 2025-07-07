@@ -118,6 +118,7 @@ int cool_command(Args& args, Streams& io) {
 
 int bar_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    auto drawing = args.option("svg");
     Section sec = load_section(args);
     auto surface = args.number("surface");
     auto core = args.number("core");
@@ -169,6 +170,24 @@ int bar_command(Args& args, Streams& io) {
         t.row(row);
     }
     io.out << t.str() << "\n";
+    if (drawing) {
+        svg::Chart c;
+        c.title = steel.name + ", a " + units::show(sec.size, Kind::length) + " " +
+                  std::string(cooling::label(sec.shape)) + " in " + sec.described;
+        c.x_label = std::string("depth, ") + units::unit_of(Kind::length);
+        c.y_label = "HRC";
+        c.y_min = 10;
+        c.y_max = 70;
+        svg::Series line{"as quenched", {}, {}};
+        for (const ProfilePoint& pt : p.points) {
+            line.x.push_back(units::express(pt.depth, units::unit_of(Kind::length), Kind::length));
+            line.y.push_back(pt.hrc);
+        }
+        c.series.push_back(line);
+        c.levels.push_back(
+            {jominy::half_martensite_hrc(steel.composition.carbon()), "half martensite"});
+        save(*drawing, c.str());
+    }
     double half = jominy::half_martensite_hrc(steel.composition.carbon());
     if (auto d = p.depth_to(half)) {
         io.out << "half martensite, " << text::fixed(half, 1) << " HRC, reaches "

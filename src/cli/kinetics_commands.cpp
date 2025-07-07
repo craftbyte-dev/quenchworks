@@ -104,6 +104,9 @@ int ttt_command(Args& args, Streams& io) {
 
 int cct_command(Args& args, Streams& io) {
     double from = args.quantity("from", Kind::temperature).value_or(850);
+    auto drawing = args.option("svg");
+    svg::Series hard{"hardness, HV", {}, {}, "#b0413e"};
+    svg::Series mart{"martensite, % times 10", {}, {}, "#1f6f8b", true};
     Steel s = load_steel(args);
     io.out << s.name << " cooled from " << units::show(from, Kind::temperature)
            << " at steady rates\n\n";
@@ -113,6 +116,10 @@ int cct_command(Args& args, Streams& io) {
         kinetics::Phases p = kinetics::at_rate(s.composition, s.grain, rate, from);
         double hv = kinetics::hardness(s.composition, p, rate);
         auto hrc = hardness::from_vickers(hv, hardness::Scale::hrc);
+        hard.x.push_back(rate);
+        hard.y.push_back(hv);
+        mart.x.push_back(rate);
+        mart.y.push_back(1000 * p.martensite);
         t.row({text::fixed(units::express(rate, units::unit_of(Kind::rate), Kind::rate),
                            rate < 1 ? 2 : 0),
                share(p.ferrite), share(p.pearlite), share(p.bainite), share(p.martensite),
@@ -120,6 +127,17 @@ int cct_command(Args& args, Streams& io) {
     }
     io.out << t.str() << "\nphases by Li and others with the additivity rule; hardness by "
            << "Maynier, Jungmann and Dollet\n";
+    if (drawing) {
+        svg::Chart c;
+        c.title = s.name + " cooled at steady rates";
+        c.x_label = "cooling rate at 700 C, K/s";
+        c.y_label = "HV";
+        c.log_x = true;
+        c.y_min = 0;
+        c.y_max = 1000;
+        c.series = {hard, mart};
+        save(*drawing, c.str());
+    }
     return ok;
 }
 
