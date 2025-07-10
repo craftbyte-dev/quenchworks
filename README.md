@@ -108,6 +108,10 @@ cmake --build build
 ctest --test-dir build
 ```
 
+The presets in `CMakePresets.json` give the usual builds: `cmake --preset dev` for a debug build
+with warnings as errors, `sanitize` for the address and undefined behaviour sanitizers,
+`coverage` for gcovr, and `release`; `ctest --preset dev` runs the tests.
+
 `cmake --install build` installs the program, the library and its headers; another project then
 links it with `find_package(quenchworks)` and `quenchworks::quenchworks_core`.
 
