@@ -22,6 +22,7 @@ add_executable(quenchworks_tests
   critical_test.cpp
   csv_test.cpp
   distortion_test.cpp
+  edges_test.cpp
   examples_test.cpp
   furnace_test.cpp
   fuzz_test.cpp
