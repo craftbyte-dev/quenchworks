@@ -29,6 +29,7 @@ Section load_section(Args& args) {
     auto medium = args.option("quench");
     auto how = args.option("agitation");
     auto bath = args.quantity("bath", Kind::temperature);
+    auto concentration = args.number("concentration");
     s.start = args.quantity("from", Kind::temperature).value_or(850);
     if (h && (medium || how)) {
         throw UsageError("give --h or --quench, not both");
@@ -40,6 +41,13 @@ Section load_section(Args& args) {
         s.described = "h " + units::show(*h, Kind::coefficient);
     } else {
         s.quench = make_quench(medium.value_or("oil"), how.value_or("moderate"));
+        if (concentration) {
+            if (std::string_view(s.quench.medium->name) != "polymer") {
+                throw UsageError("--concentration is for a polymer quench");
+            }
+            s.quench.concentration = *concentration;
+            concentration_factor(*concentration);
+        }
         s.h = s.quench.h();
         s.described = s.quench.str();
     }

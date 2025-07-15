@@ -946,3 +946,13 @@ TEST_CASE("four more drawings") {
                 "550 HV") == qw::cli::ok);
     CHECK(drawn({"traverse", traverse}, "microhardness traverse") == qw::cli::ok);
 }
+
+TEST_CASE("a polymer's concentration on the command line") {
+    Ran r = run({"cool", "--size", "25mm", "--quench", "polymer", "--concentration", "25"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("in polymer at 25%, moderate, at 35 C"));
+    CHECK(run({"cool", "--size", "25mm", "--quench", "oil", "--concentration", "25"}).code ==
+          qw::cli::usage);
+    CHECK(run({"cool", "--size", "25mm", "--quench", "polymer", "--concentration", "50"}).code ==
+          qw::cli::failed);
+}

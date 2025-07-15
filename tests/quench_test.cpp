@@ -119,3 +119,23 @@ TEST_CASE("how far a load warms its tank") {
         CHECK((q.name == "air") == (q.density == 0));
     }
 }
+
+TEST_CASE("a polymer's concentration") {
+    CHECK(qw::concentration_factor(15) == 1);
+    CHECK(qw::concentration_factor(5) > 1);
+    CHECK(qw::concentration_factor(25) < 1);
+    CHECK_THROWS_AS(qw::concentration_factor(40), qw::InputError);
+    qw::Quench q = qw::make_quench("polymer", "moderate");
+    double usual = q.severity();
+    q.concentration = 25;
+    CHECK(q.severity() < usual);
+    CHECK(q.str() == "polymer at 25%, moderate, at 35 C");
+    // a weak solution quenches nearly as hard as water
+    q.concentration = 5;
+    CHECK(q.severity() > usual);
+    CHECK(q.severity() < qw::make_quench("water", "moderate").severity() * 1.5);
+    // the concentration means nothing to oil
+    qw::Quench oil = qw::make_quench("oil", "moderate");
+    oil.concentration = 25;
+    CHECK(oil.severity() == 0.37);
+}

@@ -1,6 +1,7 @@
 #include "quenchworks/quench.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 #include "quenchworks/error.hpp"
 #include "quenchworks/furnace.hpp"
@@ -133,11 +134,22 @@ double severity_of(double h) {
     return h * 0.0254 / (2 * austenite_conductivity);
 }
 
+double concentration_factor(double percent) {
+    if (!(percent >= 5 && percent <= 30)) {
+        throw InputError("a polymer quench runs from 5 to 30% in water, not " +
+                         text::fixed(percent, 1) + "%");
+    }
+    return std::pow(15 / percent, 0.6);
+}
+
 double Quench::severity() const {
     double s = medium->severity[static_cast<std::size_t>(agitation)];
     if (!(s > 0)) {
         throw InputError(std::string(medium->name) + " is not used with " +
                          std::string(label(agitation)) + " agitation");
+    }
+    if (std::string_view(medium->name) == "polymer") {
+        s *= concentration_factor(concentration);
     }
     return s;
 }
@@ -183,7 +195,11 @@ double litres_for(const Quenchant& q, double load, double from, double bath, dou
 }
 
 std::string Quench::str() const {
-    return std::string(medium->name) + ", " + std::string(label(agitation)) + ", at " +
+    std::string name(medium->name);
+    if (name == "polymer" && concentration != 15) {
+        name += " at " + text::fixed(concentration, 0) + "%";
+    }
+    return name + ", " + std::string(label(agitation)) + ", at " +
            units::show(bath, units::Kind::temperature);
 }
 

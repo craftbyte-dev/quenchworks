@@ -84,6 +84,9 @@ struct Quench {
     const Quenchant* medium;
     Agitation agitation;
     double bath;
+    /// A polymer's concentration, percent; the table is for 15%, and a stronger solution lays a
+    /// thicker film on the part and quenches more gently. Ignored for any other medium.
+    double concentration = 15;
 
     /// Grossmann's severity per inch; an InputError when the medium is not used at that
     /// agitation.
@@ -99,6 +102,11 @@ struct Quench {
     /// The quench in words, as "oil, moderate, at 60 C".
     std::string str() const;
 };
+
+/// What a polymer's concentration does to its severity against the table's 15%: (15 / c)^0.6,
+/// from the makers' cooling curves of polyalkylene glycol from 5 to 30%. An InputError outside
+/// that range.
+double concentration_factor(double percent);
 
 /// A quench in a named medium at an agitation, the bath at its usual temperature.
 Quench make_quench(std::string_view medium, std::string_view agitation = "none");

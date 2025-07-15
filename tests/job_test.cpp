@@ -193,3 +193,12 @@ TEST_CASE("a nitriding cycle in a job") {
                               "temperature = 925 C\ntime = 4 h\npotential = 1\n"),
                ContainsSubstring("carburizes or nitrides, not both"));
 }
+
+TEST_CASE("a polymer quench's concentration in a job") {
+    std::string base =
+        "[steel]\ngrade = 4140\n[part]\nsize = 30 mm\n[austenitize]\ntemperature = "
+        "845 C\n[quench]\nmedium = polymer\n";
+    qw::Job j = qw::read_job(base + "concentration = 20\n");
+    CHECK(j.quench.concentration == 20);
+    CHECK_THROWS_AS(qw::read_job(base + "concentration = lots\n"), qw::InputError);
+}

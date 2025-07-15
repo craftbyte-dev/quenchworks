@@ -200,7 +200,7 @@ Job read_job(std::string_view text, const std::string& source) {
                     job.soak = quantity(s, "time", Kind::time);
                 }
             } else if (n == "quench") {
-                s.only({"medium", "agitation", "bath", "delay"});
+                s.only({"medium", "agitation", "bath", "delay", "concentration"});
                 if (s.has("delay")) {
                     job.delay = quantity(s, "delay", Kind::time);
                     if (!(job.delay >= 0 && job.delay <= 600)) {
@@ -216,6 +216,13 @@ Job read_job(std::string_view text, const std::string& source) {
                 }
                 if (s.has("bath")) {
                     job.quench.bath = quantity(s, "bath", Kind::temperature);
+                }
+                if (s.has("concentration")) {
+                    auto c = text::number(s.get("concentration"));
+                    if (!c) {
+                        throw InputError("concentration is a percent", s.line("concentration"));
+                    }
+                    job.quench.concentration = *c;
                 }
             } else if (n == "temper") {
                 s.only({"temperature", "time"});
