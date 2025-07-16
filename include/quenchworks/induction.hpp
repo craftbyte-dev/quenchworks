@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "quenchworks/composition.hpp"
 
 namespace qw::induction {
@@ -46,5 +48,18 @@ struct Heating {
 /// each point's temperature, until the steel `depth` below the surface reaches Ac3 and 100
 /// degrees. Throws ProcessError when the power cannot get there in a minute.
 Heating heat(const Composition& k, double power, double frequency, double depth);
+
+/// One depth of an induction hardened part and its hardness, HV.
+struct Layer {
+    double depth;
+    double hv;
+};
+
+/// The hardness through an induction hardened skin as sprayed: the martensite hardness of the
+/// steel's carbon over the depth heated past its hardening temperature, then a transition a
+/// fifth as deep again in which it falls to the core's, and the core below. The spray quench of a
+/// thin skin over a cold core is fast enough to harden whatever was austenite.
+std::vector<Layer> hardness_profile(const Composition& k, const Heating& h, double core_hv,
+                                    int points = 16);
 
 }  // namespace qw::induction

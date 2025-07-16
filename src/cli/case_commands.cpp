@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <string>
@@ -453,6 +454,8 @@ int induction_command(Args& args, Streams& io) {
     auto freq = args.option("frequency");
     double power = args.number("power").value_or(1.0);
     auto coil = args.quantity("coil", Kind::length);
+    double core_hrc = args.number("core").value_or(25);
+    bool as_json = args.flag("json");
     Steel s = load_steel(args);
     if (!depth) {
         throw UsageError("give the --case depth wanted");
@@ -463,6 +466,23 @@ int induction_command(Args& args, Streams& io) {
     induction::Band band = induction::frequencies(*depth);
     double f = freq ? frequency_of(*freq) : std::sqrt(band.low * band.high);
     induction::Heating h = induction::heat(s.composition, power * 1e7, f, *depth);
+    double core_hv = hardness::to_vickers({std::clamp(core_hrc, 20.0, 68.0), hardness::Scale::hrc});
+    auto layers = induction::hardness_profile(s.composition, h, core_hv, 9);
+    if (as_json) {
+        json::Value v = document("induction");
+        v.put("steel", s.name).put("case_m", *depth).put("frequency_hz", f);
+        v.put("power_w_m2", power * 1e7).put("seconds", h.seconds).put("surface_c", h.surface);
+        v.put("hardened_m", h.hardened);
+        json::Value pts = json::Value::array();
+        for (const induction::Layer& l : layers) {
+            json::Value o = json::Value::object();
+            o.put("depth_m", l.depth).put("hv", l.hv);
+            pts.add(o);
+        }
+        v.put("hardness", pts);
+        io.out << v.str();
+        return h.surface > 1150 ? findings : ok;
+    }
     io.out << s.name << " hardened " << units::show(*depth, Kind::length) << " deep at "
            << text::fixed(f / 1000, 1) << " kHz and " << text::fixed(power, 2) << " kW/cm2\n\n";
     io.out << "a case this deep suits " << text::fixed(band.low / 1000, 0) << " to "
@@ -474,6 +494,11 @@ int induction_command(Args& args, Streams& io) {
            << units::show(h.surface, Kind::temperature) << " and the steel is over "
            << units::show(h.austenitize, Kind::temperature) << " to " << thin(h.hardened) << " "
            << units::unit_of(Kind::length) << "\n";
+    text::Table t({"depth " + std::string(units::unit_of(Kind::length)), "HV"});
+    for (const induction::Layer& l : layers) {
+        t.row({thin(l.depth), text::fixed(l.hv, 0)});
+    }
+    io.out << "\n" << t.str() << "\n";
     if (coil) {
         io.out << "a coil " << units::show(*coil, Kind::length) << " long scans at "
                << text::fixed(*coil / h.seconds * 1000, 1) << " mm/s\n";

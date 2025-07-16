@@ -219,7 +219,8 @@ constexpr std::array<Command, 40> commands{{
      "--count parts and the heat the load takes.",
      heatup_command},
     {"induction", "induction hardening: the frequency, the heating time and the depth",
-     "(GRADE | --analysis TEXT) --case LEN [--frequency F] [--power KW/CM2] [--coil LEN]",
+     "(GRADE | --analysis TEXT) --case LEN [--frequency F] [--power KW/CM2] [--coil LEN] [--core "
+     "HRC] [--json]",
      "Gives the frequencies that suit the --case depth, and heats the surface at --frequency, the\n"
      "middle of that band unless given, and --power kW/cm2, 1.0 unless given, until the depth "
      "reaches\n"

@@ -956,3 +956,12 @@ TEST_CASE("a polymer's concentration on the command line") {
     CHECK(run({"cool", "--size", "25mm", "--quench", "polymer", "--concentration", "50"}).code ==
           qw::cli::failed);
 }
+
+TEST_CASE("an induction hardened skin's hardness") {
+    Ran r = run({"induction", "1045", "--case", "2mm", "--core", "22"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("depth mm   HV"));
+    Ran j = run({"induction", "1045", "--case", "2mm", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"induction\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"hardness\": [\n    {\n      \"depth_m\": 0.0,"));
+}

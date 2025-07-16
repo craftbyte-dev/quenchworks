@@ -7,6 +7,8 @@
 #include "quenchworks/cooling.hpp"
 #include "quenchworks/critical.hpp"
 #include "quenchworks/error.hpp"
+#include "quenchworks/hardness.hpp"
+#include "quenchworks/jominy.hpp"
 #include "quenchworks/text.hpp"
 
 namespace qw::induction {
@@ -112,6 +114,31 @@ Heating heat(const Composition& k, double power, double frequency, double depth)
         }
     }
     return h;
+}
+
+std::vector<Layer> hardness_profile(const Composition& k, const Heating& h, double core_hv,
+                                    int points) {
+    if (points < 2) {
+        throw InputError("a profile wants two points at least");
+    }
+    double top = hardness::to_vickers(
+        {std::clamp(jominy::martensite_hrc(k.carbon()), 20.0, 68.0), hardness::Scale::hrc});
+    double hard = h.hardened;
+    double transition = hard / 5;
+    double deepest = 1.6 * hard;
+    std::vector<Layer> out;
+    for (int i = 0; i < points; ++i) {
+        double d = deepest * i / (points - 1);
+        double hv = top;
+        if (d > hard + transition) {
+            hv = core_hv;
+        } else if (d > hard) {
+            double f = (d - hard) / transition;
+            hv = top + f * (core_hv - top);
+        }
+        out.push_back({d, std::max(hv, core_hv)});
+    }
+    return out;
 }
 
 }  // namespace qw::induction

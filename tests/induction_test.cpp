@@ -58,3 +58,17 @@ TEST_CASE("heating a surface to harden it") {
     CHECK_THROWS_AS(in::heat(k, 0, 30000, 0.002), qw::InputError);
     CHECK_THROWS_AS(in::heat(k, 1e7, 30000, 0.05), qw::InputError);
 }
+
+TEST_CASE("the hardness through an induction hardened skin") {
+    qw::Composition k = qw::grade("1045").nominal();
+    in::Heating h = in::heat(k, 1e7, 30000, 0.002);
+    auto layers = in::hardness_profile(k, h, 250);
+    REQUIRE(layers.size() == 16);
+    CHECK(layers.front().depth == 0);
+    CHECK(layers.front().hv > 650);
+    CHECK(layers.back().hv == 250);
+    for (std::size_t i = 1; i < layers.size(); ++i) {
+        CHECK(layers[i].hv <= layers[i - 1].hv);
+    }
+    CHECK_THROWS_AS(in::hardness_profile(k, h, 250, 1), qw::InputError);
+}
