@@ -75,6 +75,10 @@ struct Section {
 /// with a coefficient --h given outright.
 Section load_section(Args& args);
 
+/// A thin depth to the places it is read to: hundredths of a millimetre, or ten thousandths of
+/// an inch in US units, without its unit.
+std::string thin(double metres);
+
 /// A hardness in HRC to a tenth, or "<20" under the scale, for a table.
 std::string hrc_figure(double hrc);
 

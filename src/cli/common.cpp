@@ -5,6 +5,7 @@
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
 #include "quenchworks/version.hpp"
 
 namespace qw::cli {
@@ -35,6 +36,11 @@ void save(const std::string& path, const std::string& text) {
     if (!out) {
         throw InputError("cannot write all of " + path);
     }
+}
+
+std::string thin(double metres) {
+    bool us = units::shown() == units::System::us;
+    return text::fixed(units::express(metres, us ? "in" : "mm", units::Kind::length), us ? 4 : 2);
 }
 
 std::string hrc_figure(double hrc) {

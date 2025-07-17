@@ -83,6 +83,7 @@ add_library(quenchworks_cli
   src/cli/reference_commands.cpp
   src/cli/section_commands.cpp
   src/cli/steel_commands.cpp
+  src/cli/surface_commands.cpp
   src/cli/temper_commands.cpp)
 add_library(quenchworks::cli ALIAS quenchworks_cli)
 target_link_libraries(quenchworks_cli PUBLIC quenchworks::core)
