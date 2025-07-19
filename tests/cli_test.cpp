@@ -965,3 +965,16 @@ TEST_CASE("an induction hardened skin's hardness") {
     CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"induction\""));
     CHECK_THAT(j.out, ContainsSubstring("\"hardness\": [\n    {\n      \"depth_m\": 0.0,"));
 }
+
+TEST_CASE("purging a furnace from the command line") {
+    Ran r = run({"purge", "--volume", "2m3", "--flow", "20m3/h"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("a 2.00 m3 chamber purged at 20.0 m3/h from 21.0% to 1.0%"));
+    CHECK_THAT(r.out, ContainsSubstring("3.0 volume changes"));
+    CHECK_THAT(r.out, ContainsSubstring("wants 10.0 m3/h"));
+    Ran cold = run({"purge", "--volume", "2m3", "--flow", "20m3/h", "--at", "650C"});
+    CHECK(cold.code == qw::cli::findings);
+    CHECK_THAT(cold.out, ContainsSubstring("too cool to let in endothermic gas"));
+    CHECK(run({"purge", "--volume", "2m3"}).code == qw::cli::usage);
+    CHECK(run({"purge", "--volume", "big", "--flow", "20m3/h"}).code == qw::cli::usage);
+}

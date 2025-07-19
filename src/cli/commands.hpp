@@ -116,6 +116,7 @@ int jominy_command(Args& args, Streams& io);
 int nitride_command(Args& args, Streams& io);
 int plan_command(Args& args, Streams& io);
 int potential_command(Args& args, Streams& io);
+int purge_command(Args& args, Streams& io);
 int quenchants_command(Args& args, Streams& io);
 int relieve_command(Args& args, Streams& io);
 int report_command(Args& args, Streams& io);

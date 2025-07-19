@@ -6,6 +6,7 @@
 #include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/furnace.hpp"
+#include "quenchworks/purge.hpp"
 #include "quenchworks/quench.hpp"
 #include "quenchworks/survey.hpp"
 #include "quenchworks/text.hpp"
@@ -253,6 +254,61 @@ int sat_command(Args& args, Streams& io) {
         io.out << "not good enough for class " << *wanted
                << "; recalibrate or replace the control "
                   "sensor\n";
+        return findings;
+    }
+    return ok;
+}
+
+namespace {
+
+// a volume in cubic metres, or a flow in cubic metres an hour, as "2.5 m3" or "20 m3/h"
+double cubic(const std::string& word, bool per_hour) {
+    std::string t = text::lower(word);
+    for (const char* unit : {"m3/h", "m3"}) {
+        std::string u(unit);
+        if (t.size() > u.size() && t.compare(t.size() - u.size(), u.size(), u) == 0) {
+            t = t.substr(0, t.size() - u.size());
+            break;
+        }
+    }
+    auto v = text::number(t);
+    if (!v || !(*v > 0)) {
+        throw UsageError(std::string(per_hour ? "a flow is m3/h" : "a volume is m3") + ", not " +
+                         word);
+    }
+    return per_hour ? *v / 3600 : *v;
+}
+
+}  // namespace
+
+int purge_command(Args& args, Streams& io) {
+    auto volume = args.option("volume");
+    auto flow = args.option("flow");
+    double from = args.number("from").value_or(21) / 100;
+    double to = args.number("to").value_or(1) / 100;
+    auto at = args.quantity("at", Kind::temperature);
+    args.finish(0, 0);
+    if (!volume || !flow) {
+        throw UsageError("give the chamber's --volume and the purge's --flow");
+    }
+    double v = cubic(*volume, false);
+    double q = cubic(*flow, true);
+    double t = purge::time_to(v, q, from, to);
+    io.out << "a " << text::fixed(v, 2) << " m3 chamber purged at " << text::fixed(q * 3600, 1)
+           << " m3/h from " << text::fixed(100 * from, 1) << "% to " << text::fixed(100 * to, 1)
+           << "%\n";
+    io.out << "takes " << units::duration(t) << ", "
+           << text::fixed(purge::volume_changes(v, q, t), 1)
+           << " volume changes, if the gas mixes well; allow half as long again for one that "
+              "does not\n";
+    io.out << "carrier gas at " << text::fixed(purge::changes_an_hour, 0)
+           << " volume changes an hour wants " << text::fixed(purge::changes_an_hour * v, 1)
+           << " m3/h\n";
+    if (at && *at < purge::safe_for_flammable) {
+        io.out << "\nat " << units::show(*at, Kind::temperature)
+               << " the furnace is too cool to let in endothermic gas; purge with nitrogen and "
+                  "wait until it is over "
+               << units::show(purge::safe_for_flammable, Kind::temperature) << "\n";
         return findings;
     }
     return ok;

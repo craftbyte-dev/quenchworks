@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 40> commands{{
+constexpr std::array<Command, 41> commands{{
     {"age", "age hardening 17-4 PH stainless steel", "(--condition NAME | --at TEMP [--for TIME])",
      "Gives the hardness and tensile strength 17-4 PH reaches aged at a --condition, H900 to "
      "H1150,\n"
@@ -277,6 +277,15 @@ constexpr std::array<Command, 40> commands{{
      "3\n"
      "when the gas is past saturation.",
      potential_command},
+    {"purge", "how long a furnace takes to purge, and when endothermic gas may go in",
+     "--volume M3 --flow M3/H [--from PCT] [--to PCT] [--at TEMP]",
+     "Gives how long a flow of nitrogen takes to dilute the oxygen in a well mixed chamber from\n"
+     "--from to --to percent, 21 to 1 unless given, and how many volume changes that is, and the "
+     "carrier\n"
+     "flow five volume changes an hour wants. With --at, exits 3 when the furnace is too cool to "
+     "let in\n"
+     "endothermic gas, under 760 C by NFPA 86.",
+     purge_command},
     {"quenchants", "the quenching media and how severely each quenches",
      "[--agitation NONE|MILD|MODERATE|GOOD|STRONG|VIOLENT]",
      "Lists Grossmann's severity H, per inch, of each medium at each agitation. With --agitation,\n"
@@ -413,7 +422,7 @@ constexpr std::array<Group, 6> groups{{
     {"tempering and hardness",
      {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
-    {"the furnace", {"heatup", "tank", "grain", "decarburize", "survey", "sat", "", ""}},
+    {"the furnace", {"heatup", "tank", "purge", "grain", "decarburize", "survey", "sat", ""}},
     {"jobs", {"plan", "check", "report", "batch", "traverse", "explain", "", ""}},
 }};
 

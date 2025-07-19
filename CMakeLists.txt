@@ -45,6 +45,7 @@ add_library(quenchworks_core
   src/nitride.cpp
   src/planner.cpp
   src/profile.cpp
+  src/purge.cpp
   src/quench.cpp
   src/relief.cpp
   src/report.cpp
