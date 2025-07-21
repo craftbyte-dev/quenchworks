@@ -1,9 +1,14 @@
+#include <cmath>
 #include <string>
 
 #include "commands.hpp"
 #include "quenchworks/cli.hpp"
+#include "quenchworks/csv.hpp"
+#include "quenchworks/error.hpp"
 #include "quenchworks/hardness.hpp"
+#include "quenchworks/job.hpp"
 #include "quenchworks/quench.hpp"
+#include "quenchworks/stats.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -100,6 +105,65 @@ int testpiece_command(Args& args, Streams& io) {
                << text::fixed(add, 1) << ": " << hardness::str(r.value + add, r.scale) << " flat\n";
     }
     return status;
+}
+
+int stats_command(Args& args, Streams& io) {
+    auto column = args.option("column");
+    auto range = args.option("range");
+    std::vector<std::string> words = args.finish(1, 1);
+    csv::Table table = csv::load(words[0]);
+    std::size_t col = column ? table.column(*column) : 0;
+    std::string name = table.heading()[col];
+    auto scale = hardness::scale(name);
+    if (!scale) {
+        throw InputError("the column " + name + " is not a hardness scale; name it hrc, hv or hb");
+    }
+    std::vector<double> readings;
+    for (std::size_t r = 0; r < table.size(); ++r) {
+        readings.push_back(table.number(r, col));
+    }
+    stats::Summary s = stats::summarize(readings);
+    std::string unit(hardness::name(*scale));
+    int places = *scale == hardness::Scale::hv || *scale == hardness::Scale::hb ? 0 : 1;
+    io.out << s.count << " readings of " << unit << ": mean " << text::fixed(s.mean, places + 1)
+           << ", standard deviation " << text::fixed(s.deviation, places + 2) << ", from "
+           << text::fixed(s.least, places) << " to " << text::fixed(s.most, places) << "\n";
+    if (!range) {
+        return ok;
+    }
+    Requirement need = parse_requirement(*range);
+    if (need.scale != *scale) {
+        throw UsageError("the --range is in " + std::string(hardness::name(need.scale)) +
+                         " and the readings in " + unit);
+    }
+    // the limits back on the readings' own scale
+    std::optional<double> low = hardness::from_vickers(need.least, *scale);
+    std::optional<double> high;
+    if (!std::isinf(need.most)) {
+        high = hardness::from_vickers(need.most, *scale);
+    }
+    int outside = 0;
+    for (double r : readings) {
+        outside += (low && r < *low - 1e-9) || (high && r > *high + 1e-9) ? 1 : 0;
+    }
+    auto c = stats::capability(s, low, high);
+    io.out << "against " << need.str() << ": ";
+    if (c) {
+        if (c->cp) {
+            io.out << "Cp " << text::fixed(*c->cp, 2) << ", ";
+        }
+        io.out << "Cpk " << text::fixed(c->cpk, 2);
+    } else {
+        io.out << "the readings do not vary";
+    }
+    io.out << "; " << outside << " outside\n";
+    bool short_of = (c && c->cpk < stats::wanted_cpk) || outside > 0;
+    if (short_of) {
+        io.out << "\nthe process is not capable of the range; a Cpk of "
+               << text::fixed(stats::wanted_cpk, 2) << " is wanted\n";
+        return findings;
+    }
+    return ok;
 }
 
 }  // namespace qw::cli

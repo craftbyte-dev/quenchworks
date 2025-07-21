@@ -978,3 +978,17 @@ TEST_CASE("purging a furnace from the command line") {
     CHECK(run({"purge", "--volume", "2m3"}).code == qw::cli::usage);
     CHECK(run({"purge", "--volume", "big", "--flow", "20m3/h"}).code == qw::cli::usage);
 }
+
+TEST_CASE("hardness readings summed up") {
+    std::string file = std::string(QUENCHWORKS_EXAMPLES) + "/shaft-hardness-checks.csv";
+    Ran r = run({"stats", file, "--column", "hrc", "--range", "28-36 HRC"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("20 readings of HRC: mean 31.55, standard deviation 0.6"));
+    CHECK_THAT(r.out, ContainsSubstring("against 28 to 36 HRC: Cp "));
+    CHECK_THAT(r.out, ContainsSubstring("; 0 outside"));
+    Ran tight = run({"stats", file, "--column", "hrc", "--range", "31-33 HRC"});
+    CHECK(tight.code == qw::cli::findings);
+    CHECK_THAT(tight.out, ContainsSubstring("not capable of the range"));
+    CHECK(run({"stats", file}).code == qw::cli::failed);
+    CHECK(run({"stats", file, "--column", "hrc", "--range", "300-350 HB"}).code == qw::cli::usage);
+}

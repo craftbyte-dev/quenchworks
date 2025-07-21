@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 41> commands{{
+constexpr std::array<Command, 42> commands{{
     {"age", "age hardening 17-4 PH stainless steel", "(--condition NAME | --at TEMP [--for TIME])",
      "Gives the hardness and tensile strength 17-4 PH reaches aged at a --condition, H900 to "
      "H1150,\n"
@@ -342,6 +342,16 @@ constexpr std::array<Command, 41> commands{{
      "whose\n"
      "leanest heat still brings the centre to --core HRC. Exits 3 when none does.",
      select_command},
+    {"stats", "hardness readings summed up, and how capable the process is",
+     "FILE.csv [--column NAME] [--range RANGE]",
+     "Reads a column of hardness readings, the first unless --column names one, whose heading is "
+     "its\n"
+     "scale, hrc, hv or hb, and gives their count, mean, standard deviation and spread. With a "
+     "--range\n"
+     "on the same scale, gives Cp and Cpk and how many readings fall outside, and exits 3 when any "
+     "does\n"
+     "or Cpk is under 1.33.",
+     stats_command},
     {"survey", "a temperature uniformity survey judged against AMS 2750",
      "FILE.csv --setpoint TEMP [--from MINUTE] [--class N]",
      "Reads a survey with a time column in minutes and a column for each sensor, in the units "
@@ -420,7 +430,7 @@ constexpr std::array<Group, 6> groups{{
     {"quenching",
      {"quenchants", "calibrate", "cool", "bar", "retained", "ttt", "cct", "austemper"}},
     {"tempering and hardness",
-     {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "", ""}},
+     {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "stats", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "tank", "purge", "grain", "decarburize", "survey", "sat", ""}},
     {"jobs", {"plan", "check", "report", "batch", "traverse", "explain", "", ""}},

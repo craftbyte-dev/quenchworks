@@ -50,6 +50,7 @@ add_library(quenchworks_core
   src/relief.cpp
   src/report.cpp
   src/select.cpp
+  src/stats.cpp
   src/survey.cpp
   src/svg.cpp
   src/tempering.cpp
