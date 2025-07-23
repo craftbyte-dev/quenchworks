@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 42> commands{{
+constexpr std::array<Command, 43> commands{{
     {"age", "age hardening 17-4 PH stainless steel", "(--condition NAME | --at TEMP [--for TIME])",
      "Gives the hardness and tensile strength 17-4 PH reaches aged at a --condition, H900 to "
      "H1150,\n"
@@ -243,6 +243,16 @@ constexpr std::array<Command, 42> commands{{
      "quenched\n"
      "end is softer.",
      jominy_command},
+    {"load", "how many round parts a basket holds, and their mass",
+     "--basket LxWxH --diameter LEN --length LEN [--gap LEN] [--fixture MASS] [--most MASS]",
+     "Fits round parts of --diameter and --length in a basket of length, width and height, stood "
+     "on\n"
+     "end or laid down, whichever holds more, with --gap between them and never less than a third "
+     "of\n"
+     "the diameter or 5 mm for the quench to flow. Gives the count, the mass each and of the load "
+     "with\n"
+     "the --fixture, and exits 3 when that is over the furnace's --most.",
+     load_command},
     {"nitride", "the case gas nitriding puts on",
      "(GRADE | --analysis TEXT) --for TIME (--kn KN | --dissociation PCT) [--at TEMP] [--core HRC] "
      "[--json]",
@@ -432,7 +442,7 @@ constexpr std::array<Group, 6> groups{{
     {"tempering and hardness",
      {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "stats", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
-    {"the furnace", {"heatup", "tank", "purge", "grain", "decarburize", "survey", "sat", ""}},
+    {"the furnace", {"heatup", "load", "tank", "purge", "grain", "decarburize", "survey", "sat"}},
     {"jobs", {"plan", "check", "report", "batch", "traverse", "explain", "", ""}},
 }};
 

@@ -15,6 +15,7 @@ add_executable(quenchworks_tests
   atmosphere_test.cpp
   austemper_test.cpp
   band_test.cpp
+  basket_test.cpp
   carburize_test.cpp
   cli_test.cpp
   composition_test.cpp

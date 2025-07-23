@@ -58,6 +58,7 @@ depth mm  quenched HRC  tempered HRC
 | `potential` | an atmosphere's carbon potential from its dew point, CO2 or probe |
 | `nitride`, `induction` | a nitrided case, and induction hardening |
 | `heatup`, `tank` | furnace heat up, and quench tank sizing |
+| `load` | how many round parts a basket holds with room for the quench, and their mass |
 | `purge` | the time to purge a furnace, its carrier flow, and when endothermic gas may go in |
 | `grain`, `decarburize` | austenite grain growth, and decarburization and scale |
 | `survey`, `sat` | AMS 2750 temperature uniformity surveys and system accuracy tests |

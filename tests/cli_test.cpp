@@ -992,3 +992,19 @@ TEST_CASE("hardness readings summed up") {
     CHECK(run({"stats", file}).code == qw::cli::failed);
     CHECK(run({"stats", file, "--column", "hrc", "--range", "300-350 HB"}).code == qw::cli::usage);
 }
+
+TEST_CASE("loading a basket from the command line") {
+    Ran r = run({"load", "--basket", "600x400x300mm", "--diameter", "30mm", "--length", "100mm",
+                 "--gap", "10mm", "--fixture", "40kg"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out,
+               StartsWith("350 parts, laid down: 10 across, 5 along, 7 high, 10.0 mm apart"));
+    CHECK_THAT(r.out, ContainsSubstring(" with the basket"));
+    Ran heavy = run({"load", "--basket", "600x400x300mm", "--diameter", "30mm", "--length", "100mm",
+                     "--most", "100kg"});
+    CHECK(heavy.code == qw::cli::findings);
+    CHECK_THAT(heavy.out, ContainsSubstring("load no more than "));
+    CHECK(run({"load", "--basket", "600x400"}).code == qw::cli::usage);
+    CHECK(run({"load", "--basket", "600x400mm", "--diameter", "30mm", "--length", "1"}).code ==
+          qw::cli::usage);
+}

@@ -113,6 +113,7 @@ int harris_command(Args& args, Streams& io);
 int heatup_command(Args& args, Streams& io);
 int induction_command(Args& args, Streams& io);
 int jominy_command(Args& args, Streams& io);
+int load_command(Args& args, Streams& io);
 int nitride_command(Args& args, Streams& io);
 int plan_command(Args& args, Streams& io);
 int potential_command(Args& args, Streams& io);

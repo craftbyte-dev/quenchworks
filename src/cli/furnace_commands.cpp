@@ -2,6 +2,7 @@
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/basket.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
@@ -309,6 +310,58 @@ int purge_command(Args& args, Streams& io) {
                << " the furnace is too cool to let in endothermic gas; purge with nitrogen and "
                   "wait until it is over "
                << units::show(purge::safe_for_flammable, Kind::temperature) << "\n";
+        return findings;
+    }
+    return ok;
+}
+
+int load_command(Args& args, Streams& io) {
+    auto basket = args.option("basket");
+    auto diameter = args.quantity("diameter", Kind::length);
+    auto length = args.quantity("length", Kind::length);
+    double gap = args.quantity("gap", Kind::length).value_or(0);
+    auto most = args.quantity("most", Kind::mass);
+    double fixture = args.quantity("fixture", Kind::mass).value_or(0);
+    args.finish(0, 0);
+    if (!basket || !diameter || !length) {
+        throw UsageError(
+            "give the --basket as LENxWIDTHxHEIGHT and the parts' --diameter and "
+            "--length");
+    }
+    std::vector<std::string> sides = text::split(*basket, 'x');
+    if (sides.size() != 3) {
+        throw UsageError("a --basket is LENGTHxWIDTHxHEIGHT, as 600x400x300mm, not " + *basket);
+    }
+    // the unit written once at the end serves all three
+    std::string unit;
+    std::size_t letters = sides[2].find_first_not_of("0123456789.");
+    if (letters != std::string::npos) {
+        unit = sides[2].substr(letters);
+    }
+    std::vector<double> b;
+    for (std::string side : sides) {
+        if (side.find_first_not_of("0123456789.") == std::string::npos) {
+            side += unit;
+        }
+        try {
+            b.push_back(units::parse(side, Kind::length));
+        } catch (const InputError& e) {
+            throw UsageError("--basket: " + e.detail());
+        }
+    }
+    basket::Fill f = basket::fill(b[0], b[1], b[2], *diameter, *length, gap);
+    double each = furnace::mass(cooling::Shape::round, *diameter, *length);
+    double total = each * f.count() + fixture;
+    io.out << f.count() << " parts, "
+           << (f.way == basket::Way::standing ? "stood on end" : "laid down") << ": " << f.across
+           << " across, " << f.along << " along, " << f.layers << " high, "
+           << units::show(std::max(gap, basket::least_gap(*diameter)), Kind::length) << " apart\n";
+    io.out << units::show(each, Kind::mass) << " each, " << units::show(total, Kind::mass)
+           << " with the basket\n";
+    if (most && total > *most) {
+        int fewer = static_cast<int>(std::floor((*most - fixture) / each));
+        io.out << "\nthat is over the furnace's " << units::show(*most, Kind::mass)
+               << "; load no more than " << std::max(fewer, 0) << " parts\n";
         return findings;
     }
     return ok;
