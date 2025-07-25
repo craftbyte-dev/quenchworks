@@ -191,7 +191,8 @@ constexpr std::array<Command, 43> commands{{
      "boron and grain size factors, and the ideal critical diameter they make: the largest bar\n"
      "that hardens to half martensite at its centre in a perfect quench.",
      hardenability_command},
-    {"hardness", "a hardness reading on every scale", "READING, as 45 HRC, 450 HV10 or 300 HB",
+    {"hardness", "a hardness reading on every scale",
+     "(READING [--json] | --table), a reading as 45 HRC, 450 HV10 or 300 HB",
      "Converts a reading between Rockwell C, Vickers, Brinell, Rockwell A and Rockwell B by the\n"
      "ASTM E140 tables for steel, and gives the tensile strength it stands for between 200 and 650 "
      "HV.\n"
@@ -381,8 +382,8 @@ constexpr std::array<Command, 43> commands{{
      "temperature its medium may run at.",
      tank_command},
     {"temper", "the hardness a temper leaves, or the temper for a hardness",
-     "(GRADE | --analysis TEXT) (--at TEMP | --hardness HRC) [--for TIME] [--times N] [--from HRC] "
-     "[--json]",
+     "(GRADE | --analysis TEXT) (--at TEMP | --hardness HRC | --table) [--for TIME] [--times N] "
+     "[--from HRC] [--json]",
      "Tempers the steel from --from HRC as quenched, its full martensite hardness unless given. "
      "With\n"
      "--at, tempers --for, two hours unless given, --times times, and gives Hollomon and Jaffe's\n"

@@ -15,6 +15,22 @@
 namespace qw::cli {
 
 int hardness_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    if (args.flag("table")) {
+        args.finish(0, 0);
+        text::Table t({"HRC", "HV", "HB", "HRA", "MPa"});
+        for (double hrc = 20; hrc <= 68 + 1e-9; hrc += 2) {
+            double hv = hardness::to_vickers({hrc, hardness::Scale::hrc});
+            auto hb = hardness::from_vickers(hv, hardness::Scale::hb);
+            auto hra = hardness::from_vickers(hv, hardness::Scale::hra);
+            t.row({text::fixed(hrc, 0), text::fixed(hv, 0), hb ? text::fixed(*hb, 0) : "",
+                   hra ? text::fixed(*hra, 1) : "",
+                   hv <= 650 ? text::fixed(hardness::tensile(hv) / 1e6, 0) : ""});
+        }
+        io.out << "ASTM E140 for steel, and the tensile strength each stands for to 650 HV\n\n"
+               << t.str();
+        return ok;
+    }
     std::vector<std::string> words = args.finish(1, 2);
     std::string reading = words[0];
     if (words.size() == 2) {
@@ -22,6 +38,21 @@ int hardness_command(Args& args, Streams& io) {
     }
     hardness::Reading r = hardness::parse(reading);
     double hv = hardness::to_vickers(r);
+    if (as_json) {
+        json::Value v = document("hardness");
+        v.put("reading", hardness::str(r.value, r.scale));
+        for (auto sc : {hardness::Scale::hrc, hardness::Scale::hv, hardness::Scale::hb,
+                        hardness::Scale::hra, hardness::Scale::hrb}) {
+            if (auto x = hardness::from_vickers(hv, sc)) {
+                v.put(text::lower(hardness::name(sc)), *x);
+            }
+        }
+        if (hv >= 200 && hv <= 650) {
+            v.put("tensile_pa", hardness::tensile(hv));
+        }
+        io.out << v.str();
+        return ok;
+    }
     text::Table t({"scale", "reading"});
     for (auto s : {hardness::Scale::hrc, hardness::Scale::hv, hardness::Scale::hb,
                    hardness::Scale::hra, hardness::Scale::hrb}) {

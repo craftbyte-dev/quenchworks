@@ -32,7 +32,35 @@ int temper_command(Args& args, Streams& io) {
     auto from = args.number("from");
     auto wanted = args.number("hardness");
     bool as_json = args.flag("json");
+    bool table = args.flag("table");
     Steel s = load_steel(args);
+    if (table) {
+        const Grade* g = find_grade(s.name);
+        auto curve = g ? toolsteel::find(g->name) : std::nullopt;
+        double q =
+            from.value_or(curve ? curve->quenched : jominy::martensite_hrc(s.composition.carbon()));
+        double quenched_hv = hardness::to_vickers({std::min(q, 68.0), hardness::Scale::hrc});
+        io.out << s.name << " from " << text::fixed(q, 1) << " HRC as quenched, HRC after\n\n";
+        std::vector<double> hours{0.5, 1, 2, 4, 8};
+        std::vector<std::string> head{units::unit_of(Kind::temperature)};
+        for (double h : hours) {
+            head.push_back(units::duration(h * 3600));
+        }
+        text::Table t(head);
+        for (double c = 150; c <= 650 + 1e-9; c += 50) {
+            std::vector<std::string> row{units::figure(c, Kind::temperature)};
+            for (double h : hours) {
+                double p = tempering::parameter(c, h * 3600);
+                double hv = curve ? hardness::to_vickers(
+                                        {toolsteel::tempered(*curve, p), hardness::Scale::hrc})
+                                  : tempering::tempered(s.composition, quenched_hv, p);
+                row.push_back(hardness::hrc_text(hv));
+            }
+            t.row(row);
+        }
+        io.out << t.str();
+        return ok;
+    }
     if (at.has_value() == wanted.has_value()) {
         throw UsageError("give the temperature --at, or the --hardness wanted");
     }

@@ -1008,3 +1008,27 @@ TEST_CASE("loading a basket from the command line") {
     CHECK(run({"load", "--basket", "600x400mm", "--diameter", "30mm", "--length", "1"}).code ==
           qw::cli::usage);
 }
+
+TEST_CASE("temper and hardness tables") {
+    Ran t = run({"temper", "4140", "--table"});
+    CHECK(t.code == qw::cli::ok);
+    CHECK_THAT(t.out, StartsWith("4140 from 56.3 HRC as quenched, HRC after"));
+    CHECK_THAT(t.out, ContainsSubstring("30 min"));
+    CHECK_THAT(t.out, ContainsSubstring("\n650"));
+    Ran tool = run({"temper", "D2", "--table"});
+    CHECK_THAT(tool.out, StartsWith("D2 from 63.0 HRC as quenched"));
+    Ran h = run({"hardness", "--table"});
+    CHECK(h.code == qw::cli::ok);
+    CHECK_THAT(h.out, ContainsSubstring("ASTM E140 for steel"));
+    CHECK_THAT(h.out, ContainsSubstring("50  513  481  75.9  1693"));
+    CHECK(run({"hardness", "--table", "50", "HRC"}).code == qw::cli::usage);
+}
+
+TEST_CASE("a hardness reading as JSON") {
+    Ran r = run({"hardness", "50", "HRC", "--json"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"reading\": \"50.0 HRC\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"hv\": 513.0"));
+    CHECK_THAT(r.out, ContainsSubstring("\"tensile_pa\": "));
+    CHECK(r.out.find("\"hrb\"") == std::string::npos);
+}
