@@ -146,6 +146,26 @@ std::string fixed(double value, int places) {
     return s;
 }
 
+std::string Table::csv() const {
+    std::string out;
+    for (const auto& row : rows_) {
+        for (std::size_t c = 0; c < row.size(); ++c) {
+            const std::string& cell = row[c];
+            if (cell.find_first_of(",\"") != std::string::npos) {
+                std::string quoted = "\"";
+                for (char ch : cell) {
+                    quoted += ch == '"' ? std::string("\"\"") : std::string(1, ch);
+                }
+                out += quoted + "\"";
+            } else {
+                out += cell;
+            }
+            out += c + 1 < row.size() ? "," : "\n";
+        }
+    }
+    return out;
+}
+
 Table::Table(std::vector<std::string> heading) {
     rows_.push_back(std::move(heading));
 }

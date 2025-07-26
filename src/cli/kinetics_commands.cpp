@@ -41,22 +41,29 @@ std::string share(double f) {
 int ttt_command(Args& args, Streams& io) {
     double step = args.quantity("step", Kind::difference).value_or(25);
     auto drawing = args.option("svg");
+    bool as_csv = args.flag("csv");
     Steel s = load_steel(args);
     if (!(step >= 5 && step <= 100)) {
         throw UsageError("--step runs from 5 to 100 degrees");
     }
     kinetics::Limits l = kinetics::limits(s.composition);
-    io.out << s.name << ", ASTM grain " << text::fixed(s.grain, 1) << ": Ae3 "
-           << units::show(l.ae3, Kind::temperature) << ", Ae1 "
-           << units::show(l.ae1, Kind::temperature) << ", Bs "
-           << units::show(l.bs, Kind::temperature) << ", Ms "
-           << units::show(l.ms, Kind::temperature) << "\n\n";
+    if (!as_csv) {
+        io.out << s.name << ", ASTM grain " << text::fixed(s.grain, 1) << ": Ae3 "
+               << units::show(l.ae3, Kind::temperature) << ", Ae1 "
+               << units::show(l.ae1, Kind::temperature) << ", Bs "
+               << units::show(l.bs, Kind::temperature) << ", Ms "
+               << units::show(l.ms, Kind::temperature) << "\n\n";
+    }
     text::Table t({units::unit_of(Kind::temperature), "ferrite starts", "pearlite starts",
                    "pearlite ends", "bainite starts", "bainite ends"});
     for (const kinetics::Row& r : kinetics::diagram(s.composition, s.grain, step)) {
         t.row({units::figure(r.celsius, Kind::temperature), seconds(r.start[0]),
                seconds(r.start[1]), seconds(r.finish[1]), seconds(r.start[2]),
                seconds(r.finish[2])});
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << t.str() << "\nstarts at 1% and ends at 99% of what each reaction can make\n";
     if (drawing) {
@@ -105,11 +112,14 @@ int ttt_command(Args& args, Streams& io) {
 int cct_command(Args& args, Streams& io) {
     double from = args.quantity("from", Kind::temperature).value_or(850);
     auto drawing = args.option("svg");
+    bool as_csv = args.flag("csv");
     svg::Series hard{"hardness, HV", {}, {}, "#b0413e"};
     svg::Series mart{"martensite, % times 10", {}, {}, "#1f6f8b", true};
     Steel s = load_steel(args);
-    io.out << s.name << " cooled from " << units::show(from, Kind::temperature)
-           << " at steady rates\n\n";
+    if (!as_csv) {
+        io.out << s.name << " cooled from " << units::show(from, Kind::temperature)
+               << " at steady rates\n\n";
+    }
     text::Table t({std::string(units::unit_of(Kind::rate)) + " at 700", "ferrite %", "pearlite %",
                    "bainite %", "martensite %", "austenite %", "HV", "HRC"});
     for (double rate : {300.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05}) {
@@ -124,6 +134,10 @@ int cct_command(Args& args, Streams& io) {
                            rate < 1 ? 2 : 0),
                share(p.ferrite), share(p.pearlite), share(p.bainite), share(p.martensite),
                share(p.austenite), text::fixed(hv, 0), hrc ? text::fixed(*hrc, 1) : "<20"});
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << t.str() << "\nphases by Li and others with the additivity rule; hardness by "
            << "Maynier, Jungmann and Dollet\n";

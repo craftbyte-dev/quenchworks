@@ -43,7 +43,7 @@ constexpr std::array<Command, 43> commands{{
      "hold too long.",
      austemper_command},
     {"band", "a grade's hardenability band, and where a heat sits in it",
-     "GRADE [--analysis HEAT] [--to LEN] [--step LEN] [--svg FILE]",
+     "GRADE [--analysis HEAT] [--to LEN] [--step LEN] [--csv] [--svg FILE]",
      "Gives the least and most hardness along a Jominy bar that a heat of the grade may show: the\n"
      "curve of its leanest chemistry at a fine grain and of its richest at a coarse one. With the\n"
      "--analysis of a heat, adds its own curve and names each element outside the grade, exiting "
@@ -99,7 +99,7 @@ constexpr std::array<Command, 43> commands{{
      "left, and the effective case depth to 550 HV.",
      carburize_command},
     {"cct", "the phases and hardness at steady cooling rates",
-     "(GRADE | --analysis TEXT) [--grain N] [--from TEMP] [--svg FILE]",
+     "(GRADE | --analysis TEXT) [--grain N] [--from TEMP] [--csv] [--svg FILE]",
      "Cools the steel from --from, 850 C unless given, at rates from 300 down to 0.05 degrees a\n"
      "second, follows each reaction by the additivity rule, and lists the share of ferrite, "
      "pearlite,\n"
@@ -233,7 +233,7 @@ constexpr std::array<Command, 43> commands{{
      induction_command},
     {"jominy", "the end quench hardenability curve",
      "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json] "
-     "[--svg FILE]",
+     "[--csv] [--svg FILE]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "
      "the\n"
      "quenched end, 2.5 mm unless given, to --to, 50 mm unless given; in US units every 1/8 in to "
@@ -413,7 +413,7 @@ constexpr std::array<Command, 43> commands{{
      "neighbours, and exits 3 for those or when the --case or --surface asked is not met.",
      traverse_command},
     {"ttt", "the isothermal transformation diagram",
-     "(GRADE | --analysis TEXT) [--grain N] [--step DIFF] [--svg FILE]",
+     "(GRADE | --analysis TEXT) [--grain N] [--step DIFF] [--csv] [--svg FILE]",
      "Lists, every --step degrees from Ae3 down to Ms, 25 unless given, the time held there for\n"
      "ferrite and pearlite to start and pearlite to end, and for bainite to start and end, by the\n"
      "model of Li, Niebuhr, Meekisho and Atteridge (1998).",

@@ -19,6 +19,7 @@ using units::Kind;
 
 int jominy_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool as_csv = args.flag("csv");
     auto drawing = args.option("svg");
     bool us = units::shown() == units::System::us;
     double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
@@ -64,12 +65,18 @@ int jominy_command(Args& args, Streams& io) {
             {jominy::half_martensite_hrc(s.composition.carbon()), "half martensite"});
         save(*drawing, c.str());
     }
-    io.out << s.name << ": " << s.composition.str() << ", ASTM grain " << text::fixed(s.grain, 1)
-           << "\n\n";
+    if (!as_csv) {
+        io.out << s.name << ": " << s.composition.str() << ", ASTM grain "
+               << text::fixed(s.grain, 1) << "\n\n";
+    }
     text::Table t({units::unit_of(Kind::length), "J 1/16 in", "HRC"});
     for (const jominy::Point& p : jominy::curve(s.composition, s.grain, to, step)) {
         t.row({units::figure(p.distance, Kind::length), text::fixed(p.distance / 0.0254 * 16, 1),
                hrc_figure(p.hrc)});
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << t.str() << "\n";
     double half = jominy::half_martensite_hrc(s.composition.carbon());
@@ -97,6 +104,7 @@ int jominy_command(Args& args, Streams& io) {
 }
 
 int band_command(Args& args, Streams& io) {
+    bool as_csv = args.flag("csv");
     bool us = units::shown() == units::System::us;
     double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
     double step = args.quantity("step", Kind::length).value_or(us ? 0.0254 / 8 : 0.0025);
@@ -112,10 +120,12 @@ int band_command(Args& args, Streams& io) {
     if (analysis) {
         heat = Composition::parse(*analysis);
     }
-    io.out << g.name << " hardenability band, grain " << text::fixed(b.grain_fine, 0) << " to "
-           << text::fixed(b.grain_coarse, 0) << "; ideal critical diameter "
-           << units::show(b.di_low, Kind::length) << " to " << units::show(b.di_high, Kind::length)
-           << "\n\n";
+    if (!as_csv) {
+        io.out << g.name << " hardenability band, grain " << text::fixed(b.grain_fine, 0) << " to "
+               << text::fixed(b.grain_coarse, 0) << "; ideal critical diameter "
+               << units::show(b.di_low, Kind::length) << " to "
+               << units::show(b.di_high, Kind::length) << "\n\n";
+    }
     std::vector<std::string> head{units::unit_of(Kind::length), "least HRC", "most HRC"};
     if (heat) {
         head.push_back("heat HRC");
@@ -128,6 +138,10 @@ int band_command(Args& args, Streams& io) {
             row.push_back(hrc_figure(jominy::hardness_at(*heat, g.grain, p.distance)));
         }
         t.row(row);
+    }
+    if (as_csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << t.str();
     if (drawing) {

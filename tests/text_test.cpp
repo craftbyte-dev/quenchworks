@@ -62,3 +62,10 @@ TEST_CASE("the distance between words, and the one nearest a word mistyped") {
     // two equally near say nothing rather than guess
     CHECK(tx::nearest("ab", {"aa", "bb"}) == std::nullopt);
 }
+
+TEST_CASE("a table as comma separated values") {
+    tx::Table t({"grade", "note"});
+    t.row({"4140", "oil, then temper"});
+    t.row({"D2", "say \"air\""});
+    CHECK(t.csv() == "grade,note\n4140,\"oil, then temper\"\nD2,\"say \"\"air\"\"\"\n");
+}

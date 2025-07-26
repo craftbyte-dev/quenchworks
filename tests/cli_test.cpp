@@ -1032,3 +1032,15 @@ TEST_CASE("a hardness reading as JSON") {
     CHECK_THAT(r.out, ContainsSubstring("\"tensile_pa\": "));
     CHECK(r.out.find("\"hrb\"") == std::string::npos);
 }
+
+TEST_CASE("tables for a spreadsheet") {
+    Ran j = run({"jominy", "4140", "--to", "5mm", "--csv"});
+    CHECK(j.code == qw::cli::ok);
+    CHECK_THAT(j.out, StartsWith("mm,J 1/16 in,HRC\n1.5,0.9,56.3\n"));
+    Ran b = run({"band", "4140", "--to", "5mm", "--csv"});
+    CHECK_THAT(b.out, StartsWith("mm,least HRC,most HRC\n"));
+    Ran t = run({"ttt", "4140", "--csv"});
+    CHECK_THAT(t.out, StartsWith("C,ferrite starts,pearlite starts"));
+    Ran c = run({"cct", "4140", "--csv"});
+    CHECK_THAT(c.out, StartsWith("C/s at 700,ferrite %,"));
+}

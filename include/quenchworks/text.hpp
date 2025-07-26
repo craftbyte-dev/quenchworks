@@ -39,6 +39,10 @@ class Table {
     void row(std::vector<std::string> cells);
     std::string str() const;
 
+    /// The table as comma separated values for a spreadsheet, the heading first; a cell holding a
+    /// comma or a quote is quoted, its quotes doubled.
+    std::string csv() const;
+
   private:
     std::vector<std::vector<std::string>> rows_;
 };
