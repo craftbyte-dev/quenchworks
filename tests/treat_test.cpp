@@ -237,3 +237,18 @@ TEST_CASE("a part out of its range is told how to put it right") {
     // in range: nothing to say
     CHECK(qw::treat(qw::read_job(base + "[require]\nsurface = 35-50 HRC\n")).suggestion.empty());
 }
+
+TEST_CASE("a job asks a grain and a retained austenite") {
+    std::string bearing =
+        "[steel]\ngrade = 52100\n[part]\nsize = 15 mm\n[austenitize]\n"
+        "temperature = 845 C\n[quench]\nmedium = oil\nagitation = good\n"
+        "[temper]\ntemperature = 175 C\n[temper]\ntemperature = 175 C\n";
+    qw::Treated loose = qw::treat(qw::read_job(bearing + "[require]\nretained = 50%\ngrain = 6\n"));
+    CHECK_FALSE(has(loose.findings, "austenite is retained"));
+    CHECK_FALSE(has(loose.findings, "coarser than"));
+    qw::Treated tight = qw::treat(qw::read_job(bearing + "[require]\nretained = 2\ngrain = 10\n"));
+    CHECK(has(tight.findings, "austenite is retained, more than the 2% asked"));
+    CHECK(has(tight.findings, "coarser than the 10.0 asked"));
+    CHECK_THROWS_AS(qw::read_job(bearing + "[require]\nretained = most\n"), qw::InputError);
+    CHECK_THROWS_AS(qw::read_job(bearing + "[require]\ngrain = 20\n"), qw::InputError);
+}

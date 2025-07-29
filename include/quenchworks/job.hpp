@@ -98,6 +98,9 @@ struct Job {
     /// The effective case depth to 550 HV the job asks, or for a nitrided job the depth of its
     /// diffusion zone.
     std::optional<DepthRequirement> case_depth;
+    /// The coarsest ASTM grain size the job allows, and the most retained austenite, as a share.
+    std::optional<double> grain_at_least;
+    std::optional<double> retained_at_most;
     /// The nitriding cycle after the tempers, when there is one.
     std::optional<NitrideCycle> nitride;
 };

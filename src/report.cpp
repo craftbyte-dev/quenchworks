@@ -121,6 +121,27 @@ std::string report(const Job& job, const Treated& t) {
             ".\n\n";
     }
 
+    std::vector<std::vector<std::string>> asked;
+    if (job.surface) {
+        asked.push_back({"surface", job.surface->str()});
+    }
+    if (job.core) {
+        asked.push_back({"core", job.core->str()});
+    }
+    if (job.case_depth) {
+        asked.push_back({job.nitride ? "diffusion zone" : "effective case", job.case_depth->str()});
+    }
+    if (job.grain_at_least) {
+        asked.push_back({"grain", "ASTM " + text::fixed(*job.grain_at_least, 1) + " or finer"});
+    }
+    if (job.retained_at_most) {
+        asked.push_back(
+            {"retained austenite", "at most " + text::fixed(100 * *job.retained_at_most, 0) + "%"});
+    }
+    if (!asked.empty()) {
+        out += "## What the job asks\n\n" + table({"of", "asked"}, asked) + "\n";
+    }
+
     out += "## Findings\n\n";
     if (t.findings.empty()) {
         out += "Nothing was found.\n";

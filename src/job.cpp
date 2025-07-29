@@ -277,7 +277,27 @@ Job read_job(std::string_view text, const std::string& source) {
                 need(s, "temperature");
                 job.cold = quantity(s, "temperature", Kind::temperature);
             } else if (n == "require") {
-                s.only({"surface", "core", "case"});
+                s.only({"surface", "core", "case", "grain", "retained"});
+                if (s.has("grain")) {
+                    auto g = text::number(s.get("grain"));
+                    if (!g || *g < 1 || *g > 12) {
+                        throw InputError("grain is the coarsest ASTM grain size allowed, 1 to 12",
+                                         s.line("grain"));
+                    }
+                    job.grain_at_least = *g;
+                }
+                if (s.has("retained")) {
+                    std::string r(text::trim(s.get("retained")));
+                    if (!r.empty() && r.back() == '%') {
+                        r.pop_back();
+                    }
+                    auto v = text::number(r);
+                    if (!v || *v < 0 || *v > 100) {
+                        throw InputError("retained is the most austenite allowed, in percent",
+                                         s.line("retained"));
+                    }
+                    job.retained_at_most = *v / 100;
+                }
                 if (s.has("case")) {
                     try {
                         job.case_depth = parse_depth(s.get("case"));

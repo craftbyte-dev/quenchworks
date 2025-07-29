@@ -334,6 +334,15 @@ Treated treat(const Job& job) {
     double kept =
         (job.cold ? t.martensite.retained_after_cold() : t.martensite.retained()) * hardened;
     t.growth = distortion::growth(job.composition.carbon(), hardened - kept, kept, t.parameter);
+    if (job.grain_at_least && t.grain < *job.grain_at_least - 0.05) {
+        out.push_back("the grain comes to ASTM " + text::fixed(t.grain, 1) + ", coarser than the " +
+                      text::fixed(*job.grain_at_least, 1) + " asked");
+    }
+    double left = job.cold ? t.martensite.retained_after_cold() : t.martensite.retained();
+    if (job.retained_at_most && left > *job.retained_at_most) {
+        out.push_back(text::fixed(100 * left, 0) + "% austenite is retained, more than the " +
+                      text::fixed(100 * *job.retained_at_most, 0) + "% asked");
+    }
     if (job.surface && !job.surface->met(t.surface())) {
         out.push_back("the surface comes to " + hrc_or_hv(t.surface(), job.surface->scale) +
                       ", outside the " + job.surface->str() + " asked");

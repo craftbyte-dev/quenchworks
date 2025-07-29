@@ -43,3 +43,22 @@ TEST_CASE("a carburized job has its case and a short job its findings") {
     CHECK_THAT(in_us, ContainsSubstring("| depth in |"));
     CHECK_THAT(in_us, ContainsSubstring("Austenitize at 1526 F"));
 }
+
+TEST_CASE("a report says what the job asks") {
+    qw::Job gear = qw::load_job(example("ring-gear.ini"));
+    std::string r = qw::report(gear, qw::treat(gear));
+    CHECK_THAT(r, ContainsSubstring("## What the job asks\n\n| of | asked |\n| --- | --- |\n"
+                                    "| surface | 56 to 63 HRC |\n| core | 25 to 45 HRC |\n"
+                                    "| effective case | 0.5 to 1.2 mm |\n"));
+    qw::Job asked = qw::read_job(
+        "[steel]\ngrade = 52100\n[part]\nsize = 15 mm\n[austenitize]\ntemperature = 845 C\n"
+        "[quench]\nmedium = oil\n[temper]\ntemperature = 175 C\n[require]\ngrain = 7\n"
+        "retained = 20%\n");
+    std::string a = qw::report(asked, qw::treat(asked));
+    CHECK_THAT(a, ContainsSubstring("| grain | ASTM 7.0 or finer |"));
+    CHECK_THAT(a, ContainsSubstring("| retained austenite | at most 20% |"));
+    qw::Job none = qw::read_job(
+        "[steel]\ngrade = 4140\n[part]\nsize = 30 mm\n[austenitize]\n"
+        "temperature = 845 C\n[quench]\nmedium = oil\n");
+    CHECK(qw::report(none, qw::treat(none)).find("## What the job asks") == std::string::npos);
+}
