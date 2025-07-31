@@ -252,3 +252,19 @@ TEST_CASE("a job asks a grain and a retained austenite") {
     CHECK_THROWS_AS(qw::read_job(bearing + "[require]\nretained = most\n"), qw::InputError);
     CHECK_THROWS_AS(qw::read_job(bearing + "[require]\ngrain = 20\n"), qw::InputError);
 }
+
+TEST_CASE("the spread from the leanest heat to the richest") {
+    std::string base =
+        "[steel]\ngrade = 4140\n[part]\nsize = 40 mm\n[austenitize]\ntemperature = "
+        "845 C\n[quench]\nmedium = oil\nagitation = good\n[temper]\ntemperature = "
+        "550 C\n";
+    qw::Spread sp = qw::spread(qw::read_job(base));
+    qw::Treated given = qw::treat(qw::read_job(base));
+    CHECK(sp.lean_centre < given.centre());
+    CHECK(sp.rich_centre > given.centre());
+    CHECK(sp.lean_surface <= sp.rich_surface);
+    CHECK_THROWS_AS(qw::spread(qw::read_job("[steel]\nanalysis = 0.4C 0.8Mn\n[part]\nsize = 40 mm\n"
+                                            "[austenitize]\ntemperature = 845 C\n[quench]\n"
+                                            "medium = oil\n")),
+                    qw::InputError);
+}

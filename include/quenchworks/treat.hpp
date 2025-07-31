@@ -61,6 +61,19 @@ struct Treated {
     double centre() const { return tempered.back(); }
 };
 
+/// What a job does to the leanest and the richest heats its grade allows, the finished hardness
+/// at the surface and the centre of each, HV: the spread a buyer may see from one heat to the next.
+struct Spread {
+    double lean_surface;
+    double lean_centre;
+    double rich_surface;
+    double rich_centre;
+};
+
+/// Works a job through for its grade's leanest heat at a grain finer and its richest at two
+/// coarser. Throws InputError for a job given by analysis alone, which has no range.
+Spread spread(const Job& job);
+
 /// Works a job through: its critical temperatures, how its section cools, the hardness through it
 /// as quenched by Lamont's method, the martensite and retained austenite, and the tempers. Then
 /// checks the austenitize against the steel's range, the soak against the section, the bath

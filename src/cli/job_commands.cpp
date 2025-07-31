@@ -98,6 +98,7 @@ int check_several(const std::vector<std::string>& paths, Streams& io) {
 
 int check_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool spreading = args.flag("spread");
     std::vector<std::string> words = args.finish(1, 64);
     if (words.size() > 1) {
         if (as_json) {
@@ -186,6 +187,26 @@ int check_command(Args& args, Streams& io) {
            << text::fixed(100 * t.growth, 3) << "%, "
            << text::fixed(units::express(t.growth * job.size, "mm", Kind::length) * 1000, 0)
            << " um on its " << units::show(job.size, Kind::length) << "\n";
+    if (spreading) {
+        Spread sp = spread(job);
+        text::Table st({"heat", "surface HRC", "core HRC"});
+        st.row(
+            {"leanest", hardness::hrc_text(sp.lean_surface), hardness::hrc_text(sp.lean_centre)});
+        st.row({"as given", hardness::hrc_text(t.surface()), hardness::hrc_text(t.centre())});
+        st.row(
+            {"richest", hardness::hrc_text(sp.rich_surface), hardness::hrc_text(sp.rich_centre)});
+        io.out << "\nfrom heat to heat of " << job.grade << ":\n" << st.str();
+        bool lean_short = (job.surface && !job.surface->met(sp.lean_surface)) ||
+                          (job.core && !job.core->met(sp.lean_centre));
+        bool rich_short = (job.surface && !job.surface->met(sp.rich_surface)) ||
+                          (job.core && !job.core->met(sp.rich_centre));
+        if (lean_short || rich_short) {
+            t.findings.push_back(std::string("the ") + (lean_short ? "leanest" : "richest") +
+                                 " heat the grade allows falls outside what the job asks; "
+                                 "order the steel to a narrower band");
+        }
+        io.out << "\n";
+    }
     if (t.findings.empty()) {
         io.out << "nothing found\n";
         return ok;

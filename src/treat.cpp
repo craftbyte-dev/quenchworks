@@ -6,6 +6,7 @@
 #include <string_view>
 
 #include "quenchworks/error.hpp"
+#include "quenchworks/grades.hpp"
 #include "quenchworks/grain.hpp"
 #include "quenchworks/hardenability.hpp"
 #include "quenchworks/hardness.hpp"
@@ -165,6 +166,22 @@ void suggest(const Job& job, Treated& t, const std::optional<toolsteel::Data>& t
 }
 
 }  // namespace
+
+Spread spread(const Job& job) {
+    if (job.grade.empty()) {
+        throw InputError("a job given by its analysis alone has no range to spread over");
+    }
+    const Grade& g = grade(job.grade);
+    Job lean = job;
+    lean.composition = g.minimum();
+    lean.grain = std::min(job.grain + 1, 12.0);
+    Job rich = job;
+    rich.composition = g.maximum();
+    rich.grain = std::max(job.grain - 2, 1.0);
+    Treated a = treat(lean);
+    Treated b = treat(rich);
+    return {a.surface(), a.centre(), b.surface(), b.centre()};
+}
 
 Treated treat(const Job& job) {
     Treated t{};

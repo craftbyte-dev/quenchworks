@@ -1044,3 +1044,14 @@ TEST_CASE("tables for a spreadsheet") {
     Ran c = run({"cct", "4140", "--csv"});
     CHECK_THAT(c.out, StartsWith("C/s at 700,ferrite %,"));
 }
+
+TEST_CASE("check over the spread of heats") {
+    std::string shafts = std::string(QUENCHWORKS_EXAMPLES) + "/pinion-shafts.ini";
+    Ran r = run({"check", shafts, "--spread"});
+    CHECK_THAT(r.out, ContainsSubstring("from heat to heat of 4140:"));
+    CHECK_THAT(r.out, ContainsSubstring("leanest"));
+    CHECK_THAT(r.out, ContainsSubstring("richest"));
+    std::string gear = std::string(QUENCHWORKS_EXAMPLES) + "/ring-gear.ini";
+    Ran g = run({"check", gear, "--spread"});
+    CHECK_THAT(g.out, ContainsSubstring("from heat to heat of 8620:"));
+}

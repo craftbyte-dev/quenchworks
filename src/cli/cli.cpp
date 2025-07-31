@@ -105,7 +105,8 @@ constexpr std::array<Command, 43> commands{{
      "pearlite,\n"
      "bainite, martensite and austenite left, and the hardness by Maynier, Jungmann and Dollet.",
      cct_command},
-    {"check", "work a job file through and say what falls short", "JOB [JOB...] [--json]",
+    {"check", "work a job file through and say what falls short",
+     "JOB [JOB...] [--json] [--spread]",
      "Reads the job file, cools its part in its quench, and lists the hardness through it as "
      "quenched\n"
      "and after its tempers, Ms and the austenite retained. Then lists what wants attention: an\n"
