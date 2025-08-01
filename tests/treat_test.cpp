@@ -268,3 +268,29 @@ TEST_CASE("the spread from the leanest heat to the richest") {
                                             "medium = oil\n")),
                     qw::InputError);
 }
+
+TEST_CASE("an austempered job finishes as bainite") {
+    std::string clip =
+        "[steel]\ngrade = 5160\n[part]\nshape = plate\nsize = 6 mm\n[austenitize]\n"
+        "temperature = 820 C\n[quench]\nmedium = salt\nagitation = good\nbath = "
+        "347 C\n";
+    qw::Treated t =
+        qw::treat(qw::read_job(clip + "[austemper]\ntemperature = 347 C\ntime = 2 h\n"));
+    CHECK(t.findings.empty());
+    CHECK(t.surface() == t.centre());
+    auto hrc = qw::hardness::from_vickers(t.surface(), qw::hardness::Scale::hrc);
+    REQUIRE(hrc.has_value());
+    CHECK(*hrc > 50);
+    CHECK(*hrc < 58);
+    // too short a hold leaves martensite to come
+    qw::Treated brief =
+        qw::treat(qw::read_job(clip + "[austemper]\ntemperature = 347 C\ntime = 10 min\n"));
+    CHECK(has(brief.findings, "too short for the bainite to finish"));
+    // under Ms it is a martemper gone wrong
+    qw::Treated under =
+        qw::treat(qw::read_job(clip + "[austemper]\ntemperature = 200 C\ntime = 2 h\n"));
+    CHECK(has(under.findings, "is under Ms"));
+    CHECK_THROWS_AS(qw::read_job(clip + "[austemper]\ntemperature = 347 C\ntime = 2 h\n[temper]\n"
+                                        "temperature = 400 C\n"),
+                    qw::InputError);
+}

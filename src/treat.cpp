@@ -5,6 +5,7 @@
 #include <optional>
 #include <string_view>
 
+#include "quenchworks/austemper.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/grain.hpp"
@@ -167,6 +168,38 @@ void suggest(const Job& job, Treated& t, const std::optional<toolsteel::Data>& t
 
 }  // namespace
 
+// a part quenched into salt above Ms and held: it is the bainite the bath makes, when the
+// section reaches the bath before pearlite and the hold lets the bainite finish
+void austempered(const Job& job, Treated& t, std::vector<std::string>& out) {
+    const AustemperHold& a = *job.austemper;
+    austemper::Plan p = austemper::plan(job.composition, t.grain, job.shape, job.size, a.celsius,
+                                        job.austenitize, job.quench.severity());
+    if (a.celsius <= p.ms) {
+        out.push_back("the austemper at " + temp(a.celsius) + " is under Ms, " + temp(p.ms) +
+                      "; the part makes martensite in the bath");
+    } else if (a.celsius >= p.bs) {
+        out.push_back("the austemper at " + temp(a.celsius) + " is over Bs, " + temp(p.bs) +
+                      "; no bainite forms there");
+    }
+    if (p.on_the_way > 0.05) {
+        out.push_back(text::fixed(100 * p.on_the_way, 0) +
+                      "% of the centre turns to ferrite and pearlite before it reaches the bath; "
+                      "the section is too heavy to austemper");
+    }
+    double held = a.seconds - p.equalized;
+    if (!(held >= p.bainite_ends)) {
+        out.push_back("the hold of " + units::duration(a.seconds) +
+                      " is too short for the bainite "
+                      "to finish, which takes " +
+                      units::duration(p.bainite_ends + p.equalized) +
+                      "; what is left turns to fresh martensite on cooling");
+    }
+    double hv = hardness::to_vickers({std::clamp(p.hardness, 20.0, 68.0), hardness::Scale::hrc});
+    for (double& v : t.tempered) {
+        v = hv;
+    }
+}
+
 Spread spread(const Job& job) {
     if (job.grade.empty()) {
         throw InputError("a job given by its analysis alone has no range to spread over");
@@ -287,6 +320,9 @@ Treated treat(const Job& job) {
     if (!job.carburize.empty()) {
         carburize_case(job, t, steps, out);
     }
+    if (job.austemper) {
+        austempered(job, t, out);
+    }
     if (job.nitride) {
         const NitrideCycle& n = *job.nitride;
         t.nitrided = nitride::run(job.composition, n.celsius, n.seconds, n.kn, t.tempered.front());
@@ -315,7 +351,7 @@ Treated treat(const Job& job) {
     for (const std::string& c : tempering::cautions(job.composition, steps)) {
         out.push_back(c);
     }
-    if (steps.empty() && job.composition.carbon() >= 0.3) {
+    if (steps.empty() && !job.austemper && job.composition.carbon() >= 0.3) {
         out.push_back("there is no temper; martensite of " +
                       text::fixed(job.composition.carbon(), 2) +
                       "% carbon is brittle as quenched and should be tempered at once");
@@ -330,6 +366,10 @@ Treated treat(const Job& job) {
     }
     t.cracking = distortion::cracking(job.composition, job.quench.severity(), t.martensite.ms,
                                       ideal_diameter(job.composition, t.grain).di, job.size);
+    // a part held in a bath above Ms makes no martensite there, so the quench cannot crack it
+    if (job.austemper || job.quench.bath > t.martensite.ms) {
+        t.cracking = {distortion::Risk::low, ""};
+    }
     if (t.cracking.risk == distortion::Risk::high) {
         out.push_back("the quench risks cracking the part: " + t.cracking.reason +
                       "; a slower quench or a martemper is safer");

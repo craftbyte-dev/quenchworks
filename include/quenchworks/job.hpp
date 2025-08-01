@@ -65,6 +65,12 @@ struct NitrideCycle {
     double kn;
 };
 
+/// An austemper: the part quenched into salt above Ms and held there until it is bainite.
+struct AustemperHold {
+    double celsius;
+    double seconds;
+};
+
 /// A heat treatment job as its file describes it.
 struct Job {
     std::string name;
@@ -101,6 +107,8 @@ struct Job {
     /// The coarsest ASTM grain size the job allows, and the most retained austenite, as a share.
     std::optional<double> grain_at_least;
     std::optional<double> retained_at_most;
+    /// The austemper the part is quenched into instead of hardening to martensite.
+    std::optional<AustemperHold> austemper;
     /// The nitriding cycle after the tempers, when there is one.
     std::optional<NitrideCycle> nitride;
 };

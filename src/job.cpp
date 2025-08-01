@@ -18,8 +18,9 @@ namespace {
 
 using units::Kind;
 
-const std::vector<std::string> sections{"job",    "steel", "part",      "austenitize", "quench",
-                                        "temper", "cold",  "carburize", "nitride",     "require"};
+const std::vector<std::string> sections{"job",     "steel",     "part",   "austenitize",
+                                        "quench",  "temper",    "cold",   "carburize",
+                                        "nitride", "austemper", "require"};
 
 // a value of a key, read as a quantity, with the line it came from on any mistake
 double quantity(const ini::Section& s, const std::string& key, Kind kind) {
@@ -272,6 +273,15 @@ Job read_job(std::string_view text, const std::string& source) {
                 }
                 job.nitride = NitrideCycle{quantity(s, "temperature", Kind::temperature),
                                            quantity(s, "time", Kind::time), kn};
+            } else if (n == "austemper") {
+                s.only({"temperature", "time"});
+                if (job.austemper) {
+                    throw InputError("[austemper] is given twice", s.line());
+                }
+                need(s, "temperature");
+                need(s, "time");
+                job.austemper = AustemperHold{quantity(s, "temperature", Kind::temperature),
+                                              quantity(s, "time", Kind::time)};
             } else if (n == "cold") {
                 s.only({"temperature"});
                 need(s, "temperature");
@@ -327,6 +337,9 @@ Job read_job(std::string_view text, const std::string& source) {
         }
         if (job.case_depth && job.carburize.empty() && !job.nitride) {
             throw InputError("the job asks a case depth but has no [carburize] or [nitride]");
+        }
+        if (job.austemper && (!job.tempers.empty() || job.cold)) {
+            throw InputError("an austempered part is bainite; it is not tempered or chilled");
         }
         if (job.nitride && !job.carburize.empty()) {
             throw InputError("a job carburizes or nitrides, not both");
