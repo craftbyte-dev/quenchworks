@@ -118,6 +118,16 @@ Decarburization decarburize(const Composition& k, double celsius, double seconds
 Cycle plan_vacuum(const Composition& k, double celsius, double surface, double depth,
                   double level = 0.40);
 
+/// The depth, metres, of the intergranular oxidation an endothermic gas leaves in a carburized
+/// skin: the gas's own oxygen takes manganese, chromium and silicon along the grain boundaries,
+/// growing as the root of the time spent under gas, faster hotter, and faster the more of those
+/// elements the steel holds. Fitted to 17 um on 8620 after 8 h at 925 C. A stage with no gas, or
+/// one held at saturation in vacuum, adds none.
+double oxidation_depth(const Composition& k, const std::vector<Stage>& stages, bool vacuum = false);
+
+/// The depth past which intergranular oxidation is taken to weaken a gear tooth's skin.
+inline constexpr double oxidation_limit = 20e-6;
+
 /// The hardness through a carburized case as quenched.
 struct CaseHardness {
     std::vector<double> depths;

@@ -228,3 +228,19 @@ TEST_CASE("a low pressure carburizing cycle") {
     CHECK_THROWS_AS(cz::plan_vacuum(k, 950, 0.15, 0.001), qw::ProcessError);
     CHECK_THROWS_AS(cz::plan_vacuum(k, 950, 1.8, 0.001), qw::ProcessError);
 }
+
+TEST_CASE("intergranular oxidation under endothermic gas") {
+    Composition k = qw::grade("8620").nominal();
+    double eight = cz::oxidation_depth(k, {{925, 8 * 3600, 1.0}});
+    CHECK_THAT(eight, WithinRel(17e-6, 0.05));
+    // four times as long goes twice as deep, and hotter goes deeper
+    CHECK_THAT(cz::oxidation_depth(k, {{925, 32 * 3600, 1.0}}), WithinRel(2 * eight, 1e-9));
+    CHECK(cz::oxidation_depth(k, {{955, 8 * 3600, 1.0}}) > eight);
+    // a diffuse with no gas and a vacuum cycle add none
+    CHECK_THAT(cz::oxidation_depth(k, {{925, 8 * 3600, 1.0}, {925, 4 * 3600, 0}}),
+               WithinRel(eight, 1e-12));
+    CHECK(cz::oxidation_depth(k, {{925, 8 * 3600, 1.0}}, true) == 0);
+    // more chromium and manganese oxidize deeper
+    CHECK(cz::oxidation_depth(Composition::parse("0.20C 1.2Mn 1.2Cr"), {{925, 8 * 3600, 1.0}}) >
+          eight);
+}

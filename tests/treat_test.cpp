@@ -294,3 +294,14 @@ TEST_CASE("an austempered job finishes as bainite") {
                                         "temperature = 400 C\n"),
                     qw::InputError);
 }
+
+TEST_CASE("a long carburize oxidizes the grain boundaries") {
+    std::string gear =
+        "[steel]\ngrade = 8620\n[part]\nshape = plate\nsize = 10 mm\n[carburize]\n"
+        "temperature = 925 C\ntime = 20 h\npotential = 1.0\n[austenitize]\n"
+        "temperature = 845 C\n[quench]\nmedium = fast oil\n[temper]\n"
+        "temperature = 165 C\n";
+    qw::Treated t = qw::treat(qw::read_job(gear));
+    CHECK(t.oxidation > qw::carburize::oxidation_limit);
+    CHECK(has(t.findings, "oxidizes the grain boundaries"));
+}

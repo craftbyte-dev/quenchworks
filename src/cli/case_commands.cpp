@@ -190,6 +190,11 @@ int carburize_command(Args& args, Streams& io) {
         io.out << "effective case depth to 550 HV " << units::show(hard->effective(), Kind::length)
                << ", quenched in " << section->described << "\n";
     }
+    if (!held) {
+        io.out << "the gas oxidizes the grain boundaries "
+               << text::fixed(carburize::oxidation_depth(steel.composition, stages) * 1e6, 0)
+               << " um deep\n";
+    }
     return ok;
 }
 

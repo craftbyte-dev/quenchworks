@@ -35,6 +35,7 @@ TEST_CASE("a carburized job has its case and a short job its findings") {
     CHECK_THAT(r, ContainsSubstring("1. Carburize 5.0 h at 925 C at 1.10% carbon potential."));
     CHECK_THAT(r, ContainsSubstring("## The case\n\n| depth mm | carbon % | finished HV |"));
     CHECK_THAT(r, ContainsSubstring("The effective case to 550 HV is "));
+    CHECK_THAT(r, ContainsSubstring("the carburizing gas oxidizes the grain boundaries "));
     qw::Job axle = qw::load_job(example("trailer-axle.ini"));
     std::string a = qw::report(axle, qw::treat(axle));
     CHECK_THAT(a, ContainsSubstring("## Findings\n\n- the core comes to "));

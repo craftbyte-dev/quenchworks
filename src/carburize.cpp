@@ -337,6 +337,26 @@ Cycle plan_vacuum(const Composition& k, double celsius, double surface, double d
     return c;
 }
 
+double oxidation_depth(const Composition& k, const std::vector<Stage>& stages, bool vacuum) {
+    if (vacuum) {
+        return 0;
+    }
+    // how much more oxidizable the steel is than 8620
+    double reactive =
+        (1 + 2 * k[E::Cr] + 1.5 * k[E::Mn] + 3 * k[E::Si]) / (1 + 2 * 0.5 + 1.5 * 0.8 + 3 * 0.25);
+    double squared = 0;
+    for (const Stage& s : stages) {
+        if (s.potential <= 0) {
+            continue;
+        }
+        // the root of the time, faster hotter by an activation of 150 kJ/mol
+        double rate = 6e-6 * std::exp(-150000 / units::gas_constant *
+                                      (1 / units::kelvin(s.celsius) - 1 / units::kelvin(925)));
+        squared += rate * rate * reactive * reactive * s.seconds / 3600;
+    }
+    return std::sqrt(squared);
+}
+
 double CaseHardness::effective(double threshold) const {
     if (hv.front() < threshold) {
         return 0;

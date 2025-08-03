@@ -96,6 +96,8 @@ TEST_CASE("a carburized job's case in check and in its document") {
     Ran j = run({"check", example("ring-gear.ini"), "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"case\": [\n    {\n      \"depth_m\": 0.0,"));
     CHECK_THAT(j.out, ContainsSubstring("\"effective_case_m\": "));
+    CHECK_THAT(j.out, ContainsSubstring("\"oxidation_m\": "));
+    CHECK_THAT(r.out, ContainsSubstring("grain boundaries oxidized "));
     Ran n = run({"check", example("spindle-nitrided.ini")});
     CHECK_THAT(n.out, ContainsSubstring("; nitride 30.0 h at 525 C, KN 2.00"));
     CHECK_THAT(n.out, ContainsSubstring("nitrided: gamma prime Fe4N at the surface"));

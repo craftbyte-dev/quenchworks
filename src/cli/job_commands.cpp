@@ -36,7 +36,8 @@ void print_case(const Treated& t, std::ostream& out) {
     }
     out << table.str() << "\neffective case to 550 HV "
         << units::show(t.effective_case, Kind::length) << "; surface carbon "
-        << text::fixed(t.carbon->surface(), 2) << "%\n\n";
+        << text::fixed(t.carbon->surface(), 2) << "%; grain boundaries oxidized "
+        << text::fixed(t.oxidation * 1e6, 0) << " um deep\n\n";
 }
 
 std::string describe_job(const Job& job) {
@@ -144,6 +145,7 @@ int check_command(Args& args, Streams& io) {
                 layers.add(l);
             }
             v.put("case", layers).put("effective_case_m", t.effective_case);
+            v.put("oxidation_m", t.oxidation);
         }
         v.put("findings", found);
         if (!t.suggestion.empty()) {

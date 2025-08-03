@@ -36,6 +36,8 @@ struct Treated {
     std::optional<carburize::CaseHardness> case_quenched;
     std::vector<double> case_tempered;
     double effective_case = 0;
+    /// The intergranular oxidation the carburizing gas leaves in the skin, metres.
+    double oxidation = 0;
     /// For a nitrided job, what the nitriding leaves on the tempered part.
     std::optional<nitride::Result> nitrided;
     /// The surface's temperature as it enters the quench, after the delay in the air.

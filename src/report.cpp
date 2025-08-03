@@ -118,7 +118,8 @@ std::string report(const Job& job, const Treated& t) {
             table({"depth " + std::string(units::unit_of(Kind::length)), "carbon %", "finished HV"},
                   layers) +
             "\nThe effective case to 550 HV is " + units::show(t.effective_case, Kind::length) +
-            ".\n\n";
+            ", and the carburizing gas oxidizes the grain boundaries " +
+            text::fixed(t.oxidation * 1e6, 0) + " um deep.\n\n";
     }
 
     std::vector<std::vector<std::string>> asked;

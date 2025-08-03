@@ -96,6 +96,12 @@ void carburize_case(const Job& job, Treated& t, const std::vector<tempering::Ste
     carburize::CaseHardness after = *t.case_quenched;
     after.hv = t.case_tempered;
     t.effective_case = after.effective();
+    t.oxidation = carburize::oxidation_depth(job.composition, stages);
+    if (t.oxidation > carburize::oxidation_limit) {
+        out.push_back("the gas oxidizes the grain boundaries " + text::fixed(t.oxidation * 1e6, 0) +
+                      " um deep, which weakens the skin; grind it off, shot peen, or carburize "
+                      "in vacuum");
+    }
     double surface_carbon = t.carbon->surface();
     if (surface_carbon > 0.95) {
         out.push_back("the case ends at " + text::fixed(surface_carbon, 2) +

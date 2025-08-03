@@ -342,6 +342,7 @@ TEST_CASE("the carbon and hardness through a carburized case") {
     CHECK(hard.code == qw::cli::ok);
     CHECK_THAT(hard.out, ContainsSubstring("austenite %"));
     CHECK_THAT(hard.out, ContainsSubstring("effective case depth to 550 HV "));
+    CHECK_THAT(hard.out, ContainsSubstring("the gas oxidizes the grain boundaries "));
     Ran vac =
         run({"carburize", "9310", "--stage", "950C,1h,1.2", "--stage", "950C,3h,0", "--held"});
     CHECK_THAT(vac.out, ContainsSubstring("3.0 h at 950 C with no gas"));
