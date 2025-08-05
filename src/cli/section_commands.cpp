@@ -4,6 +4,7 @@
 #include "commands.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/cooling.hpp"
+#include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/profile.hpp"
@@ -274,9 +275,29 @@ int calibrate_command(Args& args, Streams& io) {
     double to = args.quantity("to", Kind::temperature).value_or(300);
     auto took = args.quantity("took", Kind::time);
     bool surface = args.flag("surface");
+    auto file = args.option("file");
     args.finish(0, 0);
-    if (!size || !took) {
-        throw UsageError("give the probe's --size and the time it --took");
+    if (!size || took.has_value() == file.has_value()) {
+        throw UsageError("give the probe's --size, and the time it --took or its curve's --file");
+    }
+    if (file) {
+        // the curve's temperatures are in the units being shown
+        csv::Table table = csv::load(*file);
+        std::size_t tc = table.column("time");
+        std::size_t kc = table.column("temperature");
+        std::vector<double> times;
+        std::vector<double> temps;
+        for (std::size_t r = 0; r < table.size(); ++r) {
+            times.push_back(table.number(r, tc));
+            temps.push_back(units::parse(table.text(r, kc) + units::unit_of(Kind::temperature),
+                                         Kind::temperature));
+        }
+        cooling::Measured m = cooling::read_curve(times, temps, from, to);
+        took = m.to_time - m.from_time;
+        io.out << "the curve cools fastest at "
+               << text::fixed(units::express(m.fastest, units::unit_of(Kind::rate), Kind::rate), 0)
+               << " " << units::unit_of(Kind::rate) << " at "
+               << units::show(m.fastest_at, Kind::temperature) << "\n";
     }
     double h =
         cooling::fit_coefficient(shape, *size, start, bath, from, to, *took, surface ? 1 : 0);

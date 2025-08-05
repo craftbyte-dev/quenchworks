@@ -282,6 +282,38 @@ double fit_coefficient(Shape shape, double size, double start, double bath, doub
     return std::exp((lo + hi) / 2);
 }
 
+Measured read_curve(const std::vector<double>& seconds, const std::vector<double>& celsius,
+                    double from, double to) {
+    if (seconds.size() != celsius.size() || seconds.size() < 3) {
+        throw InputError("a cooling curve has a temperature at each of three moments or more");
+    }
+    Measured m{-1, -1, 0, 0};
+    for (std::size_t i = 1; i < seconds.size(); ++i) {
+        double dt = seconds[i] - seconds[i - 1];
+        if (!(dt > 0)) {
+            throw InputError("a cooling curve's times rise one after another");
+        }
+        double a = celsius[i - 1];
+        double b = celsius[i];
+        double rate = (a - b) / dt;
+        if (rate > m.fastest) {
+            m.fastest = rate;
+            m.fastest_at = (a + b) / 2;
+        }
+        auto cross = [&](double level, double& when) {
+            if (when < 0 && a > level && b <= level) {
+                when = seconds[i - 1] + (a - level) / (a - b) * dt;
+            }
+        };
+        cross(from, m.from_time);
+        cross(to, m.to_time);
+    }
+    if (m.from_time < 0 || m.to_time < 0) {
+        throw InputError("the cooling curve never falls through both temperatures");
+    }
+    return m;
+}
+
 EndQuench end_quench(double jet) {
     constexpr std::size_t n = 201;
     constexpr double length = 0.1;

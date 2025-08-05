@@ -1056,3 +1056,13 @@ TEST_CASE("check over the spread of heats") {
     Ran g = run({"check", gear, "--spread"});
     CHECK_THAT(g.out, ContainsSubstring("from heat to heat of 8620:"));
 }
+
+TEST_CASE("a quench calibrated from a logged curve") {
+    std::string file = std::string(QUENCHWORKS_EXAMPLES) + "/oil-probe-curve.csv";
+    Ran r = run({"calibrate", "--size", "12.5mm", "--file", file});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("the curve cools fastest at 10"));
+    CHECK_THAT(r.out, ContainsSubstring("a Grossmann severity of "));
+    CHECK(run({"calibrate", "--size", "12.5mm", "--file", file, "--took", "8s"}).code ==
+          qw::cli::usage);
+}

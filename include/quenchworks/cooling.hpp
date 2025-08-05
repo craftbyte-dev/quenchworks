@@ -94,6 +94,22 @@ Run cool_for(Shape shape, double size, double h, double start, double ambient, d
 double fit_coefficient(Shape shape, double size, double start, double bath, double from, double to,
                        double seconds, double where = 0);
 
+/// What a measured cooling curve shows: when it passed two temperatures, and its fastest rate and
+/// where it came, as an ISO 9950 probe test reads them.
+struct Measured {
+    double from_time;
+    double to_time;
+    /// Kelvin a second, and the temperature, degrees Celsius.
+    double fastest;
+    double fastest_at;
+};
+
+/// Reads a cooling curve of times, seconds, and temperatures, degrees Celsius, that falls through
+/// `from` and `to`. Throws InputError when it has fewer than three points, its times do not rise,
+/// or it never reaches one of the temperatures.
+Measured read_curve(const std::vector<double>& seconds, const std::vector<double>& celsius,
+                    double from, double to);
+
 /// The cooling of a Jominy bar: how fast each point along it passed 700 C.
 struct EndQuench {
     /// Distances from the quenched end, metres.

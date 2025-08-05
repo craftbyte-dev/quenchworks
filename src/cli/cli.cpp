@@ -73,8 +73,8 @@ constexpr std::array<Command, 43> commands{{
      "heaviest section wants. Exits 3 when they cannot share a load.",
      batch_command},
     {"calibrate", "a quench's severity from a probe's measured cooling",
-     "--size LEN --took TIME [--shape round|plate] [--start TEMP] [--bath TEMP] [--from TEMP] "
-     "[--to TEMP] [--surface]",
+     "--size LEN (--took TIME | --file CURVE.csv) [--shape round|plate] [--start TEMP] [--bath "
+     "TEMP] [--from TEMP] [--to TEMP] [--surface]",
      "Finds the steady coefficient under which a probe of --size, quenched from --start, 850 C "
      "unless\n"
      "given, into a bath at --bath, 40 C unless given, takes the time it --took to cool at its "

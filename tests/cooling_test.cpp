@@ -176,3 +176,17 @@ TEST_CASE("a quench's coefficient from a measured cooling") {
     CHECK_THROWS_AS(c::fit_coefficient(c::Shape::round, 0.0125, 850, 40, 700, 300, 1e-4),
                     qw::ProcessError);
 }
+
+TEST_CASE("a measured cooling curve read") {
+    // a straight fall of 100 degrees a second with a quicker stretch through 600
+    std::vector<double> t{0, 1, 2, 2.5, 3, 4, 5, 6};
+    std::vector<double> T{850, 750, 650, 550, 500, 400, 300, 200};
+    c::Measured m = c::read_curve(t, T, 700, 300);
+    CHECK_THAT(m.from_time, WithinAbs(1.5, 1e-12));
+    CHECK_THAT(m.to_time, WithinAbs(5, 1e-12));
+    CHECK_THAT(m.fastest, WithinAbs(200, 1e-12));
+    CHECK_THAT(m.fastest_at, WithinAbs(600, 1e-12));
+    CHECK_THROWS_AS(c::read_curve({0, 1}, {850, 700}, 700, 300), qw::InputError);
+    CHECK_THROWS_AS(c::read_curve({0, 1, 1}, {850, 700, 600}, 700, 300), qw::InputError);
+    CHECK_THROWS_AS(c::read_curve({0, 1, 2}, {850, 700, 600}, 700, 300), qw::InputError);
+}

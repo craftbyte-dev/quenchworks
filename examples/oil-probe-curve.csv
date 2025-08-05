@@ -1,0 +1,21 @@
+# Centre of a 12.5 mm probe quenched from 850 C into the line 2 oil tank, logged every half second
+time,temperature
+0.0,850
+0.5,846
+1.0,836
+1.5,818
+2.0,790
+2.5,752
+3.0,706
+3.5,655
+4.0,603
+4.5,556
+5.0,515
+5.5,480
+6.0,450
+7.0,402
+8.0,365
+9.0,336
+10.0,312
+11.0,293
+12.0,277
