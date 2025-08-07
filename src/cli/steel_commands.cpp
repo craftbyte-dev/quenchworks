@@ -79,10 +79,30 @@ int grades_command(Args& args, Streams& io) {
 }
 
 int grade_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(1, 1);
     const Grade& g = grade(words[0]);
     Composition lo = g.minimum();
     Composition hi = g.maximum();
+    if (as_json) {
+        Composition mid = g.nominal();
+        Critical c = critical(mid);
+        json::Value v = document("grade");
+        v.put("name", std::string(g.name)).put("description", std::string(g.description));
+        v.put("use", std::string(label(g.use))).put("grain", g.grain).put("price", g.price);
+        v.put("least", analysis(lo)).put("most", analysis(hi)).put("nominal", analysis(mid));
+        v.put("ac1_c", c.ac1)
+            .put(c.hypereutectoid ? "acm_c" : "ac3_c", c.hypereutectoid ? c.acm : c.ac3);
+        v.put("ms_c", c.ms).put("di_m", ideal_diameter(mid, g.grain).di);
+        if (auto data = toolsteel::find(g.name)) {
+            v.put("harden_from_c", data->low).put("harden_to_c", data->high);
+            v.put("quench", std::string(data->quench));
+        } else {
+            v.put("harden_from_c", c.austenitize_low()).put("harden_to_c", c.austenitize_high());
+        }
+        io.out << v.str();
+        return ok;
+    }
     Composition mid = g.nominal();
     io.out << g.name << ": " << g.description << " (" << label(g.use) << ")\n\n";
     text::Table t({"element", "least %", "most %", "taken as %"});
@@ -184,6 +204,7 @@ int hardenability_command(Args& args, Streams& io) {
 }
 
 int compare_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(2, 6);
     std::vector<const Grade*> chosen;
     for (const std::string& w : words) {
@@ -244,6 +265,22 @@ int compare_command(Args& args, Streams& io) {
         return v ? text::fixed(*v, 1) : std::string("<20");
     });
     row("price", [](const Grade& g) { return text::fixed(g.price, 2); });
+    if (as_json) {
+        json::Value v = document("compare");
+        json::Value list = json::Value::array();
+        for (const Grade* g : chosen) {
+            Composition k = g->nominal();
+            json::Value o = json::Value::object();
+            o.put("name", std::string(g->name)).put("nominal", analysis(k));
+            o.put("ms_c", critical(k).ms).put("di_m", ideal_diameter(k, g->grain).di);
+            o.put("jominy_10mm_hrc", jominy::hardness_at(k, g->grain, 0.010));
+            o.put("price", g->price);
+            list.add(o);
+        }
+        v.put("grades", list);
+        io.out << v.str();
+        return ok;
+    }
     io.out << t.str();
     return ok;
 }

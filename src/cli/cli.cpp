@@ -116,7 +116,7 @@ constexpr std::array<Command, 43> commands{{
      "hardness outside what the job asks. Exits 3 when anything is found. Given several jobs,\n"
      "gives a line for each and then every finding.",
      check_command},
-    {"compare", "grades side by side", "GRADE GRADE [GRADE ...]",
+    {"compare", "grades side by side", "GRADE GRADE [GRADE ...] [--json]",
      "Sets two to six grades side by side: their use and main elements, Ac1, Ac3 or Acm, Ms, the\n"
      "temperature each is hardened from, the ideal critical diameter, the hardness 10 mm along a "
      "Jominy\n"
@@ -166,7 +166,7 @@ constexpr std::array<Command, 43> commands{{
      "and from whose methods: hardenability, jominy, lamont, quench, tempering, kinetics,\n"
      "carburizing, potential, nitriding, grain, cracking and survey.",
      explain_command},
-    {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE",
+    {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE [--json]",
      "Prints the least and most of each element the grade's standard allows and the analysis "
      "taken\n"
      "for it, its critical temperatures, the range it is hardened from, and its ideal critical\n"
@@ -345,7 +345,7 @@ constexpr std::array<Command, 43> commands{{
      sat_command},
     {"select", "the cheapest grade that hardens a section's core",
      "--size LEN --core HRC [--uses KIND,KIND] [--shape round|plate] [--quench MEDIUM] "
-     "[--agitation HOW] [--bath TEMP] [--from TEMP]",
+     "[--agitation HOW] [--bath TEMP] [--from TEMP] [--json]",
      "Cools the section in its quench and weighs every grade of the --uses given, through "
      "hardening\n"
      "and spring steels unless given, by the hardness its nominal heat reaches at the surface and "

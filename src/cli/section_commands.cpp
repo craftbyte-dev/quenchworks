@@ -223,6 +223,7 @@ int bar_command(Args& args, Streams& io) {
 
 int select_command(Args& args, Streams& io) {
     auto core = args.number("core");
+    bool as_json = args.flag("json");
     std::string uses_word = text::lower(args.option("uses").value_or("through,spring"));
     Section sec = load_section(args);
     args.finish(0, 0);
@@ -247,6 +248,25 @@ int select_command(Args& args, Streams& io) {
     }
     cooling::Run run = cool_section(sec, std::max(100.0, sec.quench.bath + 20));
     std::vector<Candidate> list = candidates(run, *core, uses);
+    if (as_json) {
+        json::Value v = document("select");
+        v.put("size_m", sec.size).put("quench", sec.described).put("core_hrc", *core);
+        json::Value arr = json::Value::array();
+        for (const Candidate& c : list) {
+            json::Value o = json::Value::object();
+            o.put("grade", std::string(c.grade->name)).put("price", c.grade->price);
+            o.put("surface_hrc", c.surface).put("centre_hrc", c.centre);
+            o.put("leanest_centre_hrc", c.lean_centre).put("meets", c.meets);
+            arr.add(o);
+        }
+        v.put("candidates", arr);
+        const Candidate* pick = cheapest(list);
+        if (pick) {
+            v.put("cheapest", std::string(pick->grade->name));
+        }
+        io.out << v.str();
+        return pick ? ok : findings;
+    }
     io.out << "a " << units::show(sec.size, Kind::length) << " " << cooling::label(sec.shape)
            << (sec.shape == cooling::Shape::round ? " bar" : "") << " in " << sec.described
            << ", the centre at least " << text::fixed(*core, 1) << " HRC as quenched\n\n";

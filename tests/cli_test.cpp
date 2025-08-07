@@ -1066,3 +1066,21 @@ TEST_CASE("a quench calibrated from a logged curve") {
     CHECK(run({"calibrate", "--size", "12.5mm", "--file", file, "--took", "8s"}).code ==
           qw::cli::usage);
 }
+
+TEST_CASE("a grade, a comparison and a choice as JSON") {
+    Ran g = run({"grade", "D2", "--json"});
+    CHECK(g.code == qw::cli::ok);
+    CHECK_THAT(g.out, ContainsSubstring("\"kind\": \"grade\""));
+    CHECK_THAT(g.out, ContainsSubstring("\"harden_from_c\": 980.0"));
+    CHECK_THAT(g.out, ContainsSubstring("\"quench\": \"air\""));
+    Ran plain = run({"grade", "4140", "--json"});
+    CHECK_THAT(plain.out, ContainsSubstring("\"harden_from_c\": 795.0"));
+    Ran c = run({"compare", "4140", "4340", "--json"});
+    CHECK_THAT(c.out, ContainsSubstring("\"grades\": [\n    {\n      \"name\": \"4140\""));
+    Ran s = run({"select", "--size", "50mm", "--core", "35", "--quench", "oil", "--agitation",
+                 "good", "--json"});
+    CHECK(s.code == qw::cli::ok);
+    CHECK_THAT(s.out, ContainsSubstring("\"cheapest\": "));
+    Ran none = run({"select", "--size", "150mm", "--core", "60", "--json"});
+    CHECK(none.code == qw::cli::findings);
+}
