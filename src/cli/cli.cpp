@@ -12,7 +12,7 @@
 namespace qw::cli {
 namespace {
 
-constexpr std::array<Command, 43> commands{{
+constexpr std::array<Command, 44> commands{{
     {"age", "age hardening 17-4 PH stainless steel", "(--condition NAME | --at TEMP [--for TIME])",
      "Gives the hardness and tensile strength 17-4 PH reaches aged at a --condition, H900 to "
      "H1150,\n"
@@ -404,6 +404,15 @@ constexpr std::array<Command, 43> commands{{
      "reading on\n"
      "that convex cylinder is raised by to stand for a flat piece.",
      testpiece_command},
+    {"traveler", "a job as a route sheet for the shop floor", "JOB",
+     "Writes the job out as the steps the floor runs it by, each with a box to tick: receiving "
+     "the\n"
+     "steel, loading, each carburizing stage, the austenitize and soak, the quench and its delay, "
+     "any\n"
+     "austemper, cold treatment, tempers and nitriding, and the hardness and case checks with what "
+     "to\n"
+     "expect. Lists what check would find before it is run, and exits 3 when there is anything.",
+     traveler_command},
     {"traverse", "a microhardness traverse read for its case depth",
      "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE] [--svg FILE]",
      "Reads a traverse with columns depth, in millimetres or with --us inches, and hv, and gives "
@@ -445,7 +454,7 @@ constexpr std::array<Group, 6> groups{{
      {"temper", "relieve", "anneal", "age", "hardness", "testpiece", "stats", ""}},
     {"surfaces", {"carburize", "cycle", "harris", "potential", "nitride", "induction", "", ""}},
     {"the furnace", {"heatup", "load", "tank", "purge", "grain", "decarburize", "survey", "sat"}},
-    {"jobs", {"plan", "check", "report", "batch", "traverse", "explain", "", ""}},
+    {"jobs", {"plan", "check", "report", "traveler", "batch", "traverse", "explain", ""}},
 }};
 
 void overview(std::ostream& out) {

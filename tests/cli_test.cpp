@@ -1084,3 +1084,22 @@ TEST_CASE("a grade, a comparison and a choice as JSON") {
     Ran none = run({"select", "--size", "150mm", "--core", "60", "--json"});
     CHECK(none.code == qw::cli::findings);
 }
+
+TEST_CASE("a job as a route sheet") {
+    std::string gear = std::string(QUENCHWORKS_EXAMPLES) + "/ring-gear.ini";
+    Ran r = run({"traveler", gear});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out,
+               StartsWith("traveler: ring gear, 41 teeth\n\n[ ] 1. receive the steel as 8620"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("[ ] 3. carburize 5.0 h at 925 C at 1.10% carbon potential"));
+    CHECK_THAT(r.out, ContainsSubstring("temper 2.0 h at 165 C, within two hours of the quench"));
+    CHECK_THAT(r.out, ContainsSubstring("read a microhardness traverse for the case"));
+    CHECK_THAT(r.out, ContainsSubstring("sign off and file the furnace charts"));
+    std::string axle = std::string(QUENCHWORKS_EXAMPLES) + "/trailer-axle.ini";
+    Ran short_of = run({"traveler", axle});
+    CHECK(short_of.code == qw::cli::findings);
+    CHECK_THAT(short_of.out, ContainsSubstring("before running it:"));
+    std::string clips = std::string(QUENCHWORKS_EXAMPLES) + "/austempered-clips.ini";
+    CHECK_THAT(run({"traveler", clips}).out, ContainsSubstring("hold in the salt 2.0 h at 347 C"));
+}

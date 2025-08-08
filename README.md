@@ -64,6 +64,7 @@ depth mm  quenched HRC  tempered HRC
 | `survey`, `sat` | AMS 2750 temperature uniformity surveys and system accuracy tests |
 | `plan` | the quench and temper that bring a grade's part to the hardness wanted, as a job file |
 | `check`, `report` | a whole job file worked through, exiting 3 when anything falls short, and written up |
+| `traveler` | a job as a route sheet for the shop floor, a box to tick at each step |
 | `batch` | whether several jobs can share one furnace load |
 | `traverse` | a microhardness traverse read for its case depth |
 | `explain` | how the program works each thing out, in plain words |

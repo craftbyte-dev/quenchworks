@@ -129,6 +129,7 @@ int survey_command(Args& args, Streams& io);
 int tank_command(Args& args, Streams& io);
 int temper_command(Args& args, Streams& io);
 int testpiece_command(Args& args, Streams& io);
+int traveler_command(Args& args, Streams& io);
 int traverse_command(Args& args, Streams& io);
 int ttt_command(Args& args, Streams& io);
 

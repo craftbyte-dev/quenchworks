@@ -337,4 +337,67 @@ int plan_command(Args& args, Streams& io) {
     return ok;
 }
 
+int traveler_command(Args& args, Streams& io) {
+    std::vector<std::string> words = args.finish(1, 1);
+    Job job = load_job(words[0]);
+    Treated t = treat(job);
+    int n = 0;
+    auto step = [&](const std::string& what) { io.out << "[ ] " << ++n << ". " << what << "\n"; };
+    io.out << "traveler: " << job.name << "\n\n";
+    step("receive the steel" +
+         (job.grade.empty() ? std::string(" to the analysis on the job") : " as " + job.grade) +
+         " and file its mill certificate");
+    step("load the parts, " + units::show(job.size, Kind::length) + " " +
+         std::string(cooling::label(job.shape)) + ", with room between for the quench");
+    for (const CaseStage& c : job.carburize) {
+        step("carburize " + units::duration(c.seconds) + " at " +
+             units::show(c.celsius, Kind::temperature) +
+             (c.potential > 0 ? " at " + text::fixed(c.potential, 2) + "% carbon potential"
+                              : " with no gas"));
+    }
+    step("austenitize at " + units::show(job.austenitize, Kind::temperature) + ", soak " +
+         units::duration(job.soak) + " once the parts are at temperature");
+    step("quench in " + job.quench.str() +
+         (job.delay > 0 ? " within " + units::duration(job.delay) + " of the furnace door"
+                        : std::string()));
+    if (job.austemper) {
+        step("hold in the salt " + units::duration(job.austemper->seconds) + " at " +
+             units::show(job.austemper->celsius, Kind::temperature) + ", then cool in air");
+    }
+    if (job.cold) {
+        step("cold treat at " + units::show(*job.cold, Kind::temperature) +
+             " as soon as the parts are at room temperature");
+    }
+    for (std::size_t i = 0; i < job.tempers.size(); ++i) {
+        step("temper " + units::duration(job.tempers[i].seconds) + " at " +
+             units::show(job.tempers[i].celsius, Kind::temperature) +
+             (i == 0 ? ", within two hours of the quench" : std::string()));
+    }
+    if (job.nitride) {
+        step("nitride " + units::duration(job.nitride->seconds) + " at " +
+             units::show(job.nitride->celsius, Kind::temperature) + ", KN " +
+             text::fixed(job.nitride->kn, 2));
+    }
+    if (job.surface) {
+        step("check the surface hardness, " + job.surface->str() + "; expect about " +
+             hardness::hrc_text(t.surface(), "under 20") + " HRC");
+    }
+    if (job.core) {
+        step("check the core hardness on a test piece, " + job.core->str());
+    }
+    if (job.case_depth) {
+        step("section a test piece and read a microhardness traverse for the case, " +
+             job.case_depth->str());
+    }
+    step("sign off and file the furnace charts with the job");
+    if (!t.findings.empty()) {
+        io.out << "\nbefore running it:\n";
+        for (const std::string& f : t.findings) {
+            io.out << "- " << f << "\n";
+        }
+        return findings;
+    }
+    return ok;
+}
+
 }  // namespace qw::cli
