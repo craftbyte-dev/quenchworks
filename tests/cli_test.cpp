@@ -771,7 +771,8 @@ TEST_CASE("the program explains its methods") {
     CHECK_THAT(list.out, StartsWith("topics:\n  hardenability\n"));
     for (const char* topic :
          {"hardenability", "jominy", "lamont", "quench", "tempering", "kinetics", "carburizing",
-          "potential", "nitriding", "grain", "cracking", "survey"}) {
+          "potential", "nitriding", "grain", "cracking", "toolsteel", "austemper", "relief",
+          "induction", "statistics", "purge", "survey"}) {
         INFO(topic);
         Ran r = run({"explain", topic});
         CHECK(r.code == qw::cli::ok);
@@ -1102,4 +1103,22 @@ TEST_CASE("a job as a route sheet") {
     CHECK_THAT(short_of.out, ContainsSubstring("before running it:"));
     std::string clips = std::string(QUENCHWORKS_EXAMPLES) + "/austempered-clips.ini";
     CHECK_THAT(run({"traveler", clips}).out, ContainsSubstring("hold in the salt 2.0 h at 347 C"));
+}
+
+TEST_CASE("every topic at once") {
+    Ran r = run({"explain", "--all"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, StartsWith("hardenability\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\n\npurge\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\n\nsurvey\n\n"));
+    CHECK(run({"explain", "--all", "grain"}).code == qw::cli::usage);
+}
+
+TEST_CASE("every topic as JSON") {
+    Ran r = run({"explain", "--json"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"kind\": \"explain\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"toolsteel\": \"A tool steel keeps much of its carbon"));
+    CHECK(r.out.find("\\n") == std::string::npos);
+    CHECK(run({"explain", "--json", "grain"}).code == qw::cli::usage);
 }

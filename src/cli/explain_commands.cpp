@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <string>
 #include <string_view>
@@ -14,7 +15,7 @@ struct Topic {
     std::string_view text;
 };
 
-constexpr std::array<Topic, 12> topics{{
+constexpr std::array<Topic, 18> topics{{
     {"hardenability",
      "Grossmann's ideal critical diameter is the largest round bar whose centre turns to half\n"
      "martensite in a quench that takes the heat from its surface at once. ASTM A255 builds it\n"
@@ -77,6 +78,36 @@ constexpr std::array<Topic, 12> topics{{
      "What cracks a part in the quench is a quench far more severe than its steel needs: a\n"
      "steel that would harden through in oil, quenched in water, turns its skin to martensite\n"
      "first and then its core swells against it. High carbon and a late Ms add to the risk."},
+    {"toolsteel",
+     "A tool steel keeps much of its carbon in carbide that does not dissolve at its hardening\n"
+     "temperature, and molybdenum, vanadium and tungsten in it harden it again as it tempers.\n"
+     "Neither low alloy model holds for it, so its hardening range, quench, hardness and\n"
+     "tempering curve come from the figures its makers publish, read by Hollomon and Jaffe's\n"
+     "parameter for a temper of other times."},
+    {"austemper",
+     "An austemper quenches the part into salt held above Ms and keeps it there until the\n"
+     "austenite has turned to bainite, which is tough without a temper and keeps its size. The\n"
+     "section must reach the bath before pearlite starts, and the hold must outlast the bainite;\n"
+     "both come from the isothermal model. A martemper takes the part out before bainite starts\n"
+     "and lets it turn to martensite in air, all through at once."},
+    {"relief",
+     "Stress relief trades time against temperature as tempering does, by Larson and Miller's\n"
+     "parameter. The share of residual stress left falls on a logistic curve through the\n"
+     "published data, and the codes ask an hour for each 25 mm of thickness and limits on how\n"
+     "fast the part is heated and cooled above 425 C."},
+    {"induction",
+     "An induction coil's current flows in a skin as thick as its reference depth, 503 times the\n"
+     "root of the resistivity over the permeability and frequency. Below the Curie temperature\n"
+     "steel is magnetic and the skin is thin; above it the current spreads deeper. The heating is\n"
+     "worked by finite volumes with the heat put in falling away with depth."},
+    {"statistics",
+     "A sample of hardness readings is summed up by its mean and standard deviation. Against a\n"
+     "range, Cp is the spread the range allows over six deviations and Cpk the nearer limit's\n"
+     "distance from the mean over three; a production process is held to a Cpk of 1.33."},
+    {"purge",
+     "A flow of nitrogen through a well mixed chamber dilutes what was there as exp(-Q t / V),\n"
+     "so three volume changes take the air's 21% oxygen to about 1%. Endothermic gas burns in\n"
+     "air, so it is let into a furnace only over 760 C, where it burns as it meets any air left."},
     {"survey",
      "AMS 2750 sorts furnaces by how far their working zone may run from the setpoint, from\n"
      "plus or minus 3 degrees in class 1 to 28 in class 6. A uniformity survey reads sensors\n"
@@ -87,7 +118,34 @@ constexpr std::array<Topic, 12> topics{{
 }  // namespace
 
 int explain_command(Args& args, Streams& io) {
+    bool all = args.flag("all");
+    bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(0, 1);
+    if (as_json) {
+        if (!words.empty() || all) {
+            throw UsageError("--json gives every topic; it takes no topic of its own");
+        }
+        json::Value v = document("explain");
+        json::Value list = json::Value::object();
+        for (const Topic& t : topics) {
+            // the topic's text as one paragraph, its line breaks for the terminal taken out
+            std::string flat(t.text);
+            std::replace(flat.begin(), flat.end(), '\n', ' ');
+            list.put(std::string(t.name), flat);
+        }
+        v.put("topics", list);
+        io.out << v.str();
+        return ok;
+    }
+    if (all) {
+        if (!words.empty()) {
+            throw UsageError("give a topic or --all, not both");
+        }
+        for (std::size_t i = 0; i < topics.size(); ++i) {
+            io.out << (i ? "\n" : "") << topics[i].name << "\n\n" << topics[i].text << "\n";
+        }
+        return ok;
+    }
     if (words.empty()) {
         io.out << "topics:\n";
         for (const Topic& t : topics) {

@@ -160,11 +160,12 @@ constexpr std::array<Command, 44> commands{{
      "for a\n"
      "fully hard skin. Exits 3 when any of the skin is all ferrite.",
      decarburize_command},
-    {"explain", "how the program works each thing out", "[TOPIC]",
+    {"explain", "how the program works each thing out", "[TOPIC | --all | --json]",
      "With no topic, lists the topics; with one, tells in plain words how the program works it "
      "out\n"
      "and from whose methods: hardenability, jominy, lamont, quench, tempering, kinetics,\n"
-     "carburizing, potential, nitriding, grain, cracking and survey.",
+     "carburizing, potential, nitriding, grain, cracking, toolsteel, austemper,\n"
+     "relief, induction, statistics, purge and survey. --all gives every one.",
      explain_command},
     {"grade", "one grade's chemistry, critical temperatures and hardenability", "GRADE [--json]",
      "Prints the least and most of each element the grade's standard allows and the analysis "
