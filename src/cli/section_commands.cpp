@@ -82,8 +82,11 @@ int cool_command(Args& args, Streams& io) {
     io.out << "a " << units::show(s.size, Kind::length) << " " << cooling::label(s.shape)
            << (s.shape == cooling::Shape::round ? " bar" : "") << " from "
            << units::show(s.start, Kind::temperature) << " in " << s.described << "\n\n";
-    text::Table t({"where", "to 700 C", units::unit_of(Kind::rate) + std::string(" at 700"), "t8/5",
-                   "to 300 C", "Jominy " + std::string(units::unit_of(Kind::length))});
+    text::Table t(
+        {"where", "to " + units::show(700, Kind::temperature),
+         units::unit_of(Kind::rate) + std::string(" at ") + units::figure(700, Kind::temperature),
+         "t8/5", "to " + units::show(300, Kind::temperature),
+         "Jominy " + std::string(units::unit_of(Kind::length))});
     struct Where {
         const char* name;
         double fraction;

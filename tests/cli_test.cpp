@@ -1,6 +1,7 @@
 #include "quenchworks/cli.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -655,7 +656,7 @@ TEST_CASE("softening cycles from the command line") {
     Ran r = run({"anneal", "4140", "--size", "50mm"});
     CHECK(r.code == qw::cli::ok);
     CHECK_THAT(r.out, StartsWith("4140, a 50.0 mm round bar, full"));
-    CHECK_THAT(r.out, ContainsSubstring("cool in the furnace at 20 C an hour"));
+    CHECK_THAT(r.out, ContainsSubstring("cool in the furnace at 20 K an hour to 650 C"));
     CHECK_THAT(r.out, ContainsSubstring(" HB"));
     Ran sph = run({"anneal", "52100", "--size", "30mm", "--cycle", "spheroidize"});
     CHECK_THAT(sph.out, ContainsSubstring("spheroidize"));
@@ -1121,4 +1122,63 @@ TEST_CASE("every topic as JSON") {
     CHECK_THAT(r.out, ContainsSubstring("\"toolsteel\": \"A tool steel keeps much of its carbon"));
     CHECK(r.out.find("\\n") == std::string::npos);
     CHECK(run({"explain", "--json", "grain"}).code == qw::cli::usage);
+}
+
+TEST_CASE("every command speaks Fahrenheit and inches when asked") {
+    std::string dir = std::string(QUENCHWORKS_EXAMPLES) + "/";
+    auto us = [](std::vector<std::string> words) {
+        words.push_back("--us");
+        Ran r = run(words);
+        INFO(r.out << r.err);
+        CHECK(r.code != qw::cli::failed);
+        CHECK(r.code != qw::cli::usage);
+        // no temperature in Celsius and no length in millimetres slips through: a figure followed
+        // by C or mm and then no more letters
+        for (const std::string unit : {" C", " mm"}) {
+            for (std::size_t at = r.out.find(unit); at != std::string::npos;
+                 at = r.out.find(unit, at + 1)) {
+                bool figure = at > 0 && std::isdigit(static_cast<unsigned char>(r.out[at - 1]));
+                std::size_t next = at + unit.size();
+                bool word_ends =
+                    next >= r.out.size() || !std::isalpha(static_cast<unsigned char>(r.out[next]));
+                INFO(r.out.substr(at > 20 ? at - 20 : 0, 40));
+                CHECK_FALSE((figure && word_ends));
+            }
+        }
+        return r.out;
+    };
+    CHECK_THAT(us({"check", dir + "ring-gear.ini"}), ContainsSubstring("0.315 in plate"));
+    CHECK_THAT(us({"check", dir + "spindle-nitrided.ini"}), ContainsSubstring(" F"));
+    CHECK_THAT(us({"report", dir + "pinion-shafts.ini"}), ContainsSubstring("| depth in |"));
+    CHECK_THAT(us({"traveler", dir + "ring-gear.ini"}), ContainsSubstring("1697 F"));
+    CHECK_THAT(us({"anneal", "4140", "--size", "50mm"}),
+               ContainsSubstring("at 36 F an hour to 1202 F"));
+    CHECK_THAT(us({"nitride", "4140", "--for", "24h", "--kn", "3"}), ContainsSubstring("depth in"));
+    CHECK_THAT(us({"induction", "1045", "--case", "2mm"}), ContainsSubstring(" in "));
+    CHECK_THAT(us({"decarburize", "1080", "--at", "870C", "--for", "2h", "--atmosphere", "0.7"}),
+               ContainsSubstring("1598 F"));
+    CHECK_THAT(us({"relieve", "4140", "--thickness", "50mm"}), ContainsSubstring(" F an hour"));
+    CHECK_THAT(us({"heatup", "--size", "50mm", "--at", "845C"}), ContainsSubstring("1553 F"));
+    CHECK_THAT(us({"grain", "4140", "--at", "870C", "--for", "2h"}), ContainsSubstring("1598 F"));
+    CHECK_THAT(us({"cycle", "8620", "--case", "1mm"}), ContainsSubstring("0.039 in"));
+    CHECK_THAT(us({"austemper", "5160", "--size", "6mm", "--shape", "plate"}),
+               ContainsSubstring(" F"));
+    CHECK_THAT(us({"load", "--basket", "600x400x300mm", "--diameter", "30mm", "--length", "100mm"}),
+               ContainsSubstring(" lb"));
+    CHECK_THAT(us({"carburize", "8620", "--at", "925C", "--for", "6h", "--potential", "0.9"}),
+               ContainsSubstring("depth in"));
+    CHECK_THAT(us({"tank", "--load", "500kg", "--litres", "6000"}), ContainsSubstring("1102.3 lb"));
+    CHECK_THAT(us({"age", "--condition", "H1025"}), ContainsSubstring("1026 F"));
+    CHECK_THAT(us({"testpiece", "60", "HRC", "--thickness", "1mm"}), ContainsSubstring("0.039 in"));
+    CHECK_THAT(us({"bar", "4140", "--size", "2in", "--quench", "oil"}),
+               ContainsSubstring("depth in"));
+    CHECK_THAT(us({"cool", "--size", "2in", "--quench", "oil"}), ContainsSubstring("F/s at 1292"));
+    CHECK_THAT(us({"cct", "1045"}), ContainsSubstring("F/s at 1292"));
+    CHECK_THAT(us({"critical", "4140"}), ContainsSubstring("harden from 1463 F"));
+    CHECK_THAT(us({"jominy", "4140", "--to", "1in"}), ContainsSubstring(" in  J 1/16 in"));
+    CHECK_THAT(us({"select", "--size", "2in", "--core", "35"}),
+               ContainsSubstring("2.000 in round bar"));
+    CHECK_THAT(us({"temper", "4140", "--at", "1000F"}), ContainsSubstring("at 1000 F"));
+    CHECK_THAT(us({"retained", "52100"}), ContainsSubstring("quenched to 77 F"));
+    CHECK_THAT(us({"purge", "--volume", "2m3", "--flow", "20m3/h"}), ContainsSubstring("m3/h"));
 }

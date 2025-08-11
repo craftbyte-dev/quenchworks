@@ -9,11 +9,18 @@
 #include "quenchworks/kinetics.hpp"
 #include "quenchworks/quench.hpp"
 #include "quenchworks/text.hpp"
+#include "quenchworks/units.hpp"
 
 namespace qw::anneal {
 namespace {
 
 constexpr std::array<std::string_view, 4> names{"normalize", "full", "spheroidize", "subcritical"};
+
+// cooled in the furnace at 20 degrees an hour to 650 C, in the units being shown
+std::string furnace_cool() {
+    return "in the furnace at " + units::show(20, units::Kind::difference) + " an hour to " +
+           units::show(650, units::Kind::temperature) + ", then in air";
+}
 
 }  // namespace
 
@@ -50,13 +57,13 @@ Plan plan(const Composition& k, double grain, Cycle c, cooling::Shape shape, dou
         case Cycle::full:
             p.celsius = (cr.hypereutectoid ? cr.ac1 : cr.ac3) + 30;
             p.rate = 20.0 / 3600;
-            p.cooling = "in the furnace at 20 C an hour to 650 C, then in air";
+            p.cooling = furnace_cool();
             break;
         case Cycle::spheroidize:
             p.celsius = cr.ac1 - 20;
             p.hold = std::max(p.hold, 3600 * (8 + 16 * std::min(k.carbon(), 1.0)));
             p.rate = 20.0 / 3600;
-            p.cooling = "in the furnace at 20 C an hour to 650 C, then in air";
+            p.cooling = furnace_cool();
             break;
         case Cycle::subcritical:
             p.celsius = cr.ac1 - 50;

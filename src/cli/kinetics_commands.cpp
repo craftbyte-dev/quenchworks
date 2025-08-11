@@ -120,8 +120,9 @@ int cct_command(Args& args, Streams& io) {
         io.out << s.name << " cooled from " << units::show(from, Kind::temperature)
                << " at steady rates\n\n";
     }
-    text::Table t({std::string(units::unit_of(Kind::rate)) + " at 700", "ferrite %", "pearlite %",
-                   "bainite %", "martensite %", "austenite %", "HV", "HRC"});
+    text::Table t(
+        {std::string(units::unit_of(Kind::rate)) + " at " + units::figure(700, Kind::temperature),
+         "ferrite %", "pearlite %", "bainite %", "martensite %", "austenite %", "HV", "HRC"});
     for (double rate : {300.0, 100.0, 50.0, 20.0, 10.0, 5.0, 2.0, 1.0, 0.5, 0.2, 0.1, 0.05}) {
         kinetics::Phases p = kinetics::at_rate(s.composition, s.grain, rate, from);
         double hv = kinetics::hardness(s.composition, p, rate);
