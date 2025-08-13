@@ -63,3 +63,21 @@ TEST_CASE("a report says what the job asks") {
         "temperature = 845 C\n[quench]\nmedium = oil\n");
     CHECK(qw::report(none, qw::treat(none)).find("## What the job asks") == std::string::npos);
 }
+
+TEST_CASE("a report of a nitrided, an austempered and a too hard job") {
+    qw::Job spindle = qw::load_job(example("spindle-nitrided.ini"));
+    std::string n = qw::report(spindle, qw::treat(spindle));
+    CHECK_THAT(n,
+               ContainsSubstring("## The nitrided case\n\n| at the surface | compound layer um |"));
+    CHECK_THAT(n, ContainsSubstring("| gamma prime Fe4N |"));
+    qw::Job clips = qw::load_job(example("austempered-clips.ini"));
+    std::string a = qw::report(clips, qw::treat(clips));
+    CHECK_THAT(a, ContainsSubstring("The part is austempered 2.0 h at 347 C and finishes as lower "
+                                    "bainite."));
+    qw::Job hard = qw::read_job(
+        "[steel]\ngrade = 4140\n[part]\nsize = 30 mm\n[austenitize]\ntemperature = 845 C\n"
+        "[quench]\nmedium = oil\nagitation = good\n[temper]\ntemperature = 450 C\n[require]\n"
+        "surface = 28-32 HRC\n");
+    std::string h = qw::report(hard, qw::treat(hard));
+    CHECK_THAT(h, ContainsSubstring("## To put it right\n\ntemper it again for 2.0 h at "));
+}

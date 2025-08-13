@@ -183,6 +183,42 @@ jobs:
           $bin carburize 8620 --at 925C --for 6h --potential 0.9 --json > out/8620-carburize.json
           $bin nitride 4140 --for 24h --kn 3 --json > out/4140-nitride.json
           $bin temper 4140 --at 550C --json > out/4140-temper.json
+          $bin explain
+          $bin explain lamont
+          $bin explain --all
+          $bin explain --json > out/explain.json
+          $bin plan 4140 --size 40mm --surface 28-34HRC --core 25HRC --out out/plan.ini
+          $bin check out/plan.ini
+          $bin traveler examples/ring-gear.ini
+          $bin calibrate --size 12.5mm --took 9s
+          $bin calibrate --size 12.5mm --file examples/oil-probe-curve.csv
+          $bin cycle 8620 --case 1mm --at 950C --vacuum
+          $bin potential --probe 1080 --carrier methanol
+          $bin age --condition H1025
+          $bin age --at 565C
+          $bin heatup --size 50mm --at 845C --length 1m --count 40 --power 60kW --price 0.15
+          $bin tank --load 500kg --litres 6000 --loads-per-hour 2 --cooler 150kW
+          $bin purge --volume 2m3 --flow 20m3/h
+          $bin load --basket 600x400x300mm --diameter 30mm --length 100mm --gap 10mm
+          $bin stats examples/shaft-hardness-checks.csv --column hrc --range 28-36HRC
+          $bin temper 4140 --table
+          $bin hardness --table
+          $bin cool --size 25mm --quench polymer --concentration 25
+          $bin induction 1045 --case 2mm --json > out/1045-induction.json
+          $bin jominy 4140 --csv > out/4140-jominy.csv
+          $bin cct 4140 --csv > out/4140-cct.csv
+          $bin cct 4140 --svg out/4140-cct.svg
+          $bin bar 4340 --size 50mm --svg out/4340-bar.svg
+          $bin traverse examples/ring-gear-traverse.csv --svg out/traverse.svg
+          $bin grades --json > out/grades.json
+          $bin grade D2 --json > out/d2.json
+          $bin compare 4140 4340 --json > out/compare.json
+          $bin check examples/pinion-shafts.ini --spread || [ $? -eq 3 ]
+          $bin check examples/austempered-clips.ini
+          expect 3 $bin batch examples/pinion-shafts.ini examples/ring-gear.ini
+          expect 3 $bin stats examples/shaft-hardness-checks.csv --column hrc --range 31-33HRC
+          expect 3 $bin purge --volume 2m3 --flow 20m3/h --at 650C
+          expect 3 $bin traveler examples/trailer-axle.ini
           expect 3 $bin survey examples/furnace-4-survey.csv --setpoint 845C --class 1
           expect 3 $bin select --size 150mm --core 60
           expect 3 $bin austemper 1080 --size 60mm

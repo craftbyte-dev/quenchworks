@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0
+
+- A planner that chooses the gentlest quench and the temper for a part and writes the job file,
+  a route sheet for the floor, and a check of a job over every heat its grade allows.
+- Austempering, nitriding and grain size and retained austenite requirements in job files, the
+  grain boundary oxidation of a gas carburized skin, and low pressure carburizing.
+- Quench calibration from a probe's time or its logged curve, polymer concentration, a furnace's
+  power and the cost of its heat, quench tanks through a shift, purging, and basket loading.
+- 17-4 PH age hardening, hardness statistics with Cp and Cpk, tables of tempered hardness and of
+  hardness equivalents, and ten more grades.
+- Tables for a spreadsheet, more JSON documents and drawings, and plain accounts of each method.
+- Every table heading follows the units shown; two had said Celsius in Fahrenheit.
+- Presets for the usual builds and a clang-tidy setup.
+
 ## 0.3.0
 
 - Tool steels hardened and tempered by their makers' data, with secondary hardening, in the

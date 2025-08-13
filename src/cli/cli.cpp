@@ -528,6 +528,13 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
         return ok;
     }
     if (name == "--version" || name == "version") {
+        if (words.size() == 2 && words[1] == "--json") {
+            json::Value v = document("version");
+            v.put("version", std::string(version))
+                .put("commands", static_cast<int>(commands.size()));
+            out << v.str();
+            return ok;
+        }
         out << "quenchworks " << version << "\n";
         return ok;
     }

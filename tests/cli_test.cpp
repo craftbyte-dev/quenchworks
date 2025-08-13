@@ -1182,3 +1182,11 @@ TEST_CASE("every command speaks Fahrenheit and inches when asked") {
     CHECK_THAT(us({"retained", "52100"}), ContainsSubstring("quenched to 77 F"));
     CHECK_THAT(us({"purge", "--volume", "2m3", "--flow", "20m3/h"}), ContainsSubstring("m3/h"));
 }
+
+TEST_CASE("the version as JSON") {
+    Ran r = run({"--version", "--json"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring(std::string("\"version\": \"") + qw::version + "\""));
+    CHECK_THAT(r.out, ContainsSubstring("\"commands\": " +
+                                        std::to_string(qw::cli::all_commands().size())));
+}

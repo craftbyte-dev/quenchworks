@@ -1,6 +1,7 @@
 #include "quenchworks/report.hpp"
 
 #include "quenchworks/hardness.hpp"
+#include "quenchworks/nitride.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 #include "quenchworks/version.hpp"
@@ -122,6 +123,19 @@ std::string report(const Job& job, const Treated& t) {
             text::fixed(t.oxidation * 1e6, 0) + " um deep.\n\n";
     }
 
+    if (t.nitrided) {
+        const nitride::Result& nr = *t.nitrided;
+        out += "## The nitrided case\n\n";
+        out += table({"at the surface", "compound layer um",
+                      "diffusion zone " + std::string(units::unit_of(Kind::length)), "surface HV"},
+                     {{std::string(nitride::label(nr.surface)), text::fixed(nr.compound * 1e6, 0),
+                       units::figure(nr.diffusion, Kind::length), text::fixed(nr.surface_hv, 0)}}) +
+               "\n";
+    }
+    if (job.austemper) {
+        out += "The part is austempered " + units::duration(job.austemper->seconds) + " at " +
+               temp(job.austemper->celsius) + " and finishes as lower bainite.\n\n";
+    }
     std::vector<std::vector<std::string>> asked;
     if (job.surface) {
         asked.push_back({"surface", job.surface->str()});
@@ -149,6 +163,9 @@ std::string report(const Job& job, const Treated& t) {
     }
     for (const std::string& f : t.findings) {
         out += "- " + f + "\n";
+    }
+    if (!t.suggestion.empty()) {
+        out += "\n## To put it right\n\n" + t.suggestion + ".\n";
     }
     out += "\n---\nWorked by quenchworks " + std::string(version) + ".\n";
     return out;
