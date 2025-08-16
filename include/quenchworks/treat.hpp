@@ -36,6 +36,8 @@ struct Treated {
     std::optional<carburize::CaseHardness> case_quenched;
     std::vector<double> case_tempered;
     double effective_case = 0;
+    /// For a carbonitrided job, the nitrogen through the case, which hardens with the carbon.
+    std::optional<carburize::Profile> nitrogen;
     /// The intergranular oxidation the carburizing gas leaves in the skin, metres.
     double oxidation = 0;
     /// For a nitrided job, what the nitriding leaves on the tempered part.

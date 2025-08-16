@@ -128,6 +128,10 @@ double oxidation_depth(const Composition& k, const std::vector<Stage>& stages, b
 /// The depth past which intergranular oxidation is taken to weaken a gear tooth's skin.
 inline constexpr double oxidation_limit = 20e-6;
 
+/// The nitrogen, percent, a carbonitriding gas holds at the surface: 0.06% for each percent of
+/// ammonia at 870 C, more in a cooler furnace where less of it cracks, held at 0.5%.
+double nitrogen_potential(double celsius, double ammonia);
+
 /// The hardness through a carburized case as quenched.
 struct CaseHardness {
     std::vector<double> depths;

@@ -55,6 +55,8 @@ struct CaseStage {
     double seconds;
     /// The carbon potential, percent; 0 for a diffuse with no gas.
     double potential;
+    /// Ammonia added to the gas, percent, which carbonitrides; 0 for none.
+    double ammonia = 0;
 };
 
 /// A gas nitriding cycle run on the hardened and tempered part.

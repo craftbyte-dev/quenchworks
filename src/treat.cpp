@@ -79,9 +79,34 @@ void carburize_case(const Job& job, Treated& t, const std::vector<tempering::Ste
     double deepest = job.case_depth ? job.case_depth->most : 0.0015;
     double room = std::min(std::max(0.003, 3 * deepest), job.size / 2);
     t.carbon = carburize::run(job.composition, stages, {carburize::endothermic_beta}, room);
+    // nitrogen spreads in austenite much as carbon does, and in the martensite counts as carbon
+    // for hardness and for Ms
+    carburize::Profile hardening = *t.carbon;
+    bool ammonia = false;
+    for (const CaseStage& c : job.carburize) {
+        ammonia = ammonia || c.ammonia > 0;
+    }
+    if (ammonia) {
+        Composition none = job.composition;
+        none.set(Element::C, 0);
+        std::vector<carburize::Stage> nitriding;
+        for (const CaseStage& c : job.carburize) {
+            nitriding.push_back(
+                {c.celsius, c.seconds, carburize::nitrogen_potential(c.celsius, c.ammonia)});
+        }
+        t.nitrogen = carburize::run(none, nitriding, {carburize::endothermic_beta}, room);
+        for (std::size_t i = 0; i < hardening.carbon.size(); ++i) {
+            hardening.carbon[i] += t.nitrogen->carbon[i];
+        }
+        if (t.nitrogen->surface() > 0.4) {
+            out.push_back("the case holds " + text::fixed(t.nitrogen->surface(), 2) +
+                          "% nitrogen at the surface; over 0.4% it turns porous and keeps "
+                          "austenite");
+        }
+    }
     double j = t.quenched.points.front().jominy;
     double settled = martensite::settles_at(job.quench.bath);
-    t.case_quenched = carburize::harden(job.composition, t.grain, *t.carbon, j,
+    t.case_quenched = carburize::harden(job.composition, t.grain, hardening, j,
                                         std::min(settled, job.cold.value_or(settled)));
     t.case_tempered.clear();
     for (std::size_t i = 0; i < t.case_quenched->hv.size(); ++i) {

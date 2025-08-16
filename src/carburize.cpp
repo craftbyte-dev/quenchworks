@@ -357,6 +357,13 @@ double oxidation_depth(const Composition& k, const std::vector<Stage>& stages, b
     return std::sqrt(squared);
 }
 
+double nitrogen_potential(double celsius, double ammonia) {
+    if (!(ammonia >= 0)) {
+        throw InputError("a gas holds no less than no ammonia");
+    }
+    return std::min(0.06 * ammonia * std::exp((870 - celsius) / 100), 0.5);
+}
+
 double CaseHardness::effective(double threshold) const {
     if (hv.front() < threshold) {
         return 0;

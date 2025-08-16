@@ -244,3 +244,11 @@ TEST_CASE("intergranular oxidation under endothermic gas") {
     CHECK(cz::oxidation_depth(Composition::parse("0.20C 1.2Mn 1.2Cr"), {{925, 8 * 3600, 1.0}}) >
           eight);
 }
+
+TEST_CASE("the nitrogen a carbonitriding gas holds") {
+    CHECK_THAT(cz::nitrogen_potential(870, 5), WithinAbs(0.30, 1e-12));
+    CHECK(cz::nitrogen_potential(820, 5) > cz::nitrogen_potential(870, 5));
+    CHECK(cz::nitrogen_potential(870, 0) == 0);
+    CHECK(cz::nitrogen_potential(800, 15) == 0.5);
+    CHECK_THROWS_AS(cz::nitrogen_potential(870, -1), qw::InputError);
+}

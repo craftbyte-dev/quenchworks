@@ -305,3 +305,24 @@ TEST_CASE("a long carburize oxidizes the grain boundaries") {
     CHECK(t.oxidation > qw::carburize::oxidation_limit);
     CHECK(has(t.findings, "oxidizes the grain boundaries"));
 }
+
+TEST_CASE("carbonitriding hardens a shallow case with nitrogen") {
+    std::string base =
+        "[steel]\ngrade = 1018\n[part]\nshape = plate\nsize = 6 mm\n[carburize]\n"
+        "temperature = 850 C\ntime = 3 h\npotential = 0.85\n";
+    std::string rest =
+        "[austenitize]\ntemperature = 850 C\n[quench]\nmedium = oil\nagitation = "
+        "good\n[temper]\ntemperature = 175 C\n";
+    qw::Treated carb = qw::treat(qw::read_job(base + rest));
+    qw::Treated cn = qw::treat(qw::read_job(base + "ammonia = 5%\n" + rest));
+    REQUIRE(cn.nitrogen.has_value());
+    CHECK_FALSE(carb.nitrogen.has_value());
+    CHECK(cn.nitrogen->surface() > 0.2);
+    CHECK(cn.nitrogen->surface() < 0.4);
+    // the nitrogen keeps more austenite at the surface
+    CHECK(cn.case_quenched->retained.front() > carb.case_quenched->retained.front());
+    // too much ammonia makes a porous case
+    qw::Treated rich = qw::treat(qw::read_job(base + "ammonia = 12\n" + rest));
+    CHECK(has(rich.findings, "turns porous"));
+    CHECK_THROWS_AS(qw::read_job(base + "ammonia = 30%\n" + rest), qw::InputError);
+}

@@ -235,7 +235,7 @@ Job read_job(std::string_view text, const std::string& source) {
                 }
                 job.tempers.push_back(t);
             } else if (n == "carburize") {
-                s.only({"temperature", "time", "potential"});
+                s.only({"temperature", "time", "potential", "ammonia"});
                 need(s, "temperature");
                 need(s, "time");
                 need(s, "potential");
@@ -244,8 +244,21 @@ Job read_job(std::string_view text, const std::string& source) {
                     throw InputError("potential is a carbon percent from 0 to 2",
                                      s.line("potential"));
                 }
+                double ammonia = 0;
+                if (s.has("ammonia")) {
+                    std::string a(text::trim(s.get("ammonia")));
+                    if (!a.empty() && a.back() == '%') {
+                        a.pop_back();
+                    }
+                    auto v = text::number(a);
+                    if (!v || *v < 0 || *v > 15) {
+                        throw InputError("ammonia is a percent of the gas from 0 to 15",
+                                         s.line("ammonia"));
+                    }
+                    ammonia = *v;
+                }
                 job.carburize.push_back({quantity(s, "temperature", Kind::temperature),
-                                         quantity(s, "time", Kind::time), *c});
+                                         quantity(s, "time", Kind::time), *c, ammonia});
             } else if (n == "nitride") {
                 s.only({"temperature", "time", "kn", "dissociation"});
                 if (job.nitride) {
