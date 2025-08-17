@@ -8,6 +8,7 @@
 #include "quenchworks/cooling.hpp"
 #include "quenchworks/critical.hpp"
 #include "quenchworks/distortion.hpp"
+#include "quenchworks/induction.hpp"
 #include "quenchworks/job.hpp"
 #include "quenchworks/martensite.hpp"
 #include "quenchworks/nitride.hpp"
@@ -40,6 +41,9 @@ struct Treated {
     std::optional<carburize::Profile> nitrogen;
     /// The intergranular oxidation the carburizing gas leaves in the skin, metres.
     double oxidation = 0;
+    /// For an induction hardened job, how the skin heated and the hardness through it.
+    std::optional<induction::Heating> heated;
+    std::vector<induction::Layer> skin;
     /// For a nitrided job, what the nitriding leaves on the tempered part.
     std::optional<nitride::Result> nitrided;
     /// The surface's temperature as it enters the quench, after the delay in the air.
@@ -59,6 +63,9 @@ struct Treated {
     double surface() const {
         if (nitrided) {
             return nitrided->surface_hv;
+        }
+        if (!skin.empty()) {
+            return skin.front().hv;
         }
         return case_tempered.empty() ? tempered.front() : case_tempered.front();
     }

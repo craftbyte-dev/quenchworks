@@ -73,6 +73,14 @@ struct AustemperHold {
     double seconds;
 };
 
+/// An induction hardening of the skin after the part is hardened and tempered through.
+struct InductionPass {
+    /// Hertz, watts a square metre, and the depth to harden, metres.
+    double frequency;
+    double power;
+    double depth;
+};
+
 /// A heat treatment job as its file describes it.
 struct Job {
     std::string name;
@@ -109,6 +117,8 @@ struct Job {
     /// The coarsest ASTM grain size the job allows, and the most retained austenite, as a share.
     std::optional<double> grain_at_least;
     std::optional<double> retained_at_most;
+    /// The induction hardening of the skin after the tempers, when there is one.
+    std::optional<InductionPass> induction;
     /// The austemper the part is quenched into instead of hardening to martensite.
     std::optional<AustemperHold> austemper;
     /// The nitriding cycle after the tempers, when there is one.

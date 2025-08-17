@@ -18,9 +18,9 @@ namespace {
 
 using units::Kind;
 
-const std::vector<std::string> sections{"job",     "steel",     "part",   "austenitize",
-                                        "quench",  "temper",    "cold",   "carburize",
-                                        "nitride", "austemper", "require"};
+const std::vector<std::string> sections{"job",     "steel",     "part",      "austenitize",
+                                        "quench",  "temper",    "cold",      "carburize",
+                                        "nitride", "austemper", "induction", "require"};
 
 // a value of a key, read as a quantity, with the line it came from on any mistake
 double quantity(const ini::Section& s, const std::string& key, Kind kind) {
@@ -286,6 +286,32 @@ Job read_job(std::string_view text, const std::string& source) {
                 }
                 job.nitride = NitrideCycle{quantity(s, "temperature", Kind::temperature),
                                            quantity(s, "time", Kind::time), kn};
+            } else if (n == "induction") {
+                s.only({"frequency", "power", "depth"});
+                need(s, "frequency");
+                need(s, "depth");
+                std::string f = text::lower(text::trim(s.get("frequency")));
+                double scale = 1000;
+                if (f.size() > 3 && f.compare(f.size() - 3, 3, "khz") == 0) {
+                    f = f.substr(0, f.size() - 3);
+                } else if (f.size() > 2 && f.compare(f.size() - 2, 2, "hz") == 0) {
+                    f = f.substr(0, f.size() - 2);
+                    scale = 1;
+                }
+                auto hz = text::number(f);
+                if (!hz || *hz <= 0) {
+                    throw InputError("frequency is in kHz or Hz", s.line("frequency"));
+                }
+                double kw = 1.0;
+                if (s.has("power")) {
+                    auto p = text::number(s.get("power"));
+                    if (!p || *p <= 0 || *p > 10) {
+                        throw InputError("power is kW/cm2 from 0 to 10", s.line("power"));
+                    }
+                    kw = *p;
+                }
+                job.induction =
+                    InductionPass{*hz * scale, kw * 1e7, quantity(s, "depth", Kind::length)};
             } else if (n == "austemper") {
                 s.only({"temperature", "time"});
                 if (job.austemper) {
@@ -348,7 +374,7 @@ Job read_job(std::string_view text, const std::string& source) {
                 throw InputError(std::string("a job needs a [") + name + "] section");
             }
         }
-        if (job.case_depth && job.carburize.empty() && !job.nitride) {
+        if (job.case_depth && job.carburize.empty() && !job.nitride && !job.induction) {
             throw InputError("the job asks a case depth but has no [carburize] or [nitride]");
         }
         if (job.austemper && (!job.tempers.empty() || job.cold)) {

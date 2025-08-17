@@ -379,6 +379,20 @@ Treated treat(const Job& job) {
                           job.case_depth->str() + " asked");
         }
     }
+    if (job.induction) {
+        const InductionPass& ip = *job.induction;
+        t.heated = induction::heat(job.composition, ip.power, ip.frequency, ip.depth);
+        t.skin = induction::hardness_profile(job.composition, *t.heated, t.tempered.front());
+        if (t.heated->surface > 1150) {
+            out.push_back("the induction pass overheats the surface to " + temp(t.heated->surface) +
+                          "; take less power or a lower frequency");
+        }
+        if (job.case_depth && !job.case_depth->met(t.heated->hardened)) {
+            out.push_back("the induction hardened depth comes to " +
+                          units::show(t.heated->hardened, Kind::length) + ", outside the " +
+                          job.case_depth->str() + " asked");
+        }
+    }
     for (const std::string& c : tempering::cautions(job.composition, steps)) {
         out.push_back(c);
     }

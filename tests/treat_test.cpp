@@ -326,3 +326,21 @@ TEST_CASE("carbonitriding hardens a shallow case with nitrogen") {
     CHECK(has(rich.findings, "turns porous"));
     CHECK_THROWS_AS(qw::read_job(base + "ammonia = 30%\n" + rest), qw::InputError);
 }
+
+TEST_CASE("an induction hardened skin over a tempered core") {
+    std::string axle =
+        "[steel]\ngrade = 1050\n[part]\nsize = 40 mm\n[austenitize]\ntemperature = "
+        "830 C\n[quench]\nmedium = polymer\nagitation = good\n[temper]\n"
+        "temperature = 550 C\n";
+    qw::Treated t = qw::treat(qw::read_job(axle + "[induction]\nfrequency = 30 kHz\ndepth = 2 mm\n"
+                                                  "[require]\ncase = 1.8-2.8 mm\n"));
+    REQUIRE(t.heated.has_value());
+    CHECK(t.surface() == t.skin.front().hv);
+    CHECK(t.surface() > t.centre() + 200);
+    CHECK(t.findings.empty());
+    qw::Treated hot = qw::treat(qw::read_job(axle + "[induction]\nfrequency = 30 kHz\npower = 6\n"
+                                                    "depth = 4 mm\n"));
+    CHECK(has(hot.findings, "overheats the surface"));
+    CHECK_THROWS_AS(qw::read_job(axle + "[induction]\nfrequency = fast\ndepth = 2 mm\n"),
+                    qw::InputError);
+}
