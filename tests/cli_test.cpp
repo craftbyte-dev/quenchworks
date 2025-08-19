@@ -1190,3 +1190,19 @@ TEST_CASE("the version as JSON") {
     CHECK_THAT(r.out, ContainsSubstring("\"commands\": " +
                                         std::to_string(qw::cli::all_commands().size())));
 }
+
+TEST_CASE("check by the kinetics") {
+    std::string path = "quenchworks-test-kinetics.ini";
+    {
+        std::ofstream out(path);
+        out << "[steel]\ngrade = 4340\n[part]\nsize = 50 mm\nmethod = kinetics\n[austenitize]\n"
+               "temperature = 830 C\n[quench]\nmedium = oil\nagitation = good\n[temper]\n"
+               "temperature = 540 C\n";
+    }
+    Ran r = run({"check", path});
+    std::remove(path.c_str());
+    CHECK_THAT(r.out, ContainsSubstring("martensite %"));
+    CHECK_THAT(r.out, ContainsSubstring("hardness from the transformation kinetics"));
+    std::string shafts = std::string(QUENCHWORKS_EXAMPLES) + "/pinion-shafts.ini";
+    CHECK_THAT(run({"check", shafts, "--json"}).out, ContainsSubstring("\"method\": \"lamont\""));
+}

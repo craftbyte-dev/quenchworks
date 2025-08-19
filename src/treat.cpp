@@ -304,7 +304,8 @@ Treated treat(const Job& job) {
     t.run = cooling::cool(
         job.shape, job.size, [q = job.quench](double surface) { return q.h_at(surface); },
         job.austenitize, job.quench.bath, end);
-    t.quenched = as_quenched(job.composition, t.grain, t.run);
+    t.quenched = job.kinetics ? by_kinetics(job.composition, t.grain, t.run)
+                              : as_quenched(job.composition, t.grain, t.run);
     if (tool) {
         // an air hardening tool steel hardens through any section a die is made of; the rest
         // follow their Jominy curve but never pass the hardness their makers give

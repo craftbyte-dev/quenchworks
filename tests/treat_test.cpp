@@ -1,5 +1,7 @@
 #include "quenchworks/treat.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -7,6 +9,7 @@
 #include "quenchworks/error.hpp"
 #include "quenchworks/grain.hpp"
 #include "quenchworks/hardness.hpp"
+#include "quenchworks/report.hpp"
 #include "quenchworks/tempering.hpp"
 
 using Catch::Matchers::ContainsSubstring;
@@ -343,4 +346,22 @@ TEST_CASE("an induction hardened skin over a tempered core") {
     CHECK(has(hot.findings, "overheats the surface"));
     CHECK_THROWS_AS(qw::read_job(axle + "[induction]\nfrequency = fast\ndepth = 2 mm\n"),
                     qw::InputError);
+}
+
+TEST_CASE("a job worked by the kinetics") {
+    std::string base = "[steel]\ngrade = 4340\n[part]\nsize = 50 mm\n";
+    std::string rest =
+        "[austenitize]\ntemperature = 830 C\n[quench]\nmedium = oil\nagitation = "
+        "good\n[temper]\ntemperature = 540 C\n";
+    qw::Treated lamont = qw::treat(qw::read_job(base + rest));
+    qw::Treated kinetic = qw::treat(qw::read_job(base + "method = kinetics\n" + rest));
+    CHECK(std::isnan(lamont.quenched.points.front().martensite));
+    CHECK(kinetic.quenched.points.front().martensite > 0.5);
+    CHECK(kinetic.quenched.points.front().hrc != lamont.quenched.points.front().hrc);
+    CHECK_THROWS_AS(qw::read_job(base + "method = guess\n" + rest), qw::InputError);
+    // the method is named in the report
+    qw::Job job = qw::read_job(base + "method = kinetics\n" + rest);
+    CHECK(job.kinetics);
+    CHECK(qw::report(job, kinetic).find("from the transformation kinetics") != std::string::npos);
+    CHECK_FALSE(qw::read_job(base + "method = lamont\n" + rest).kinetics);
 }

@@ -119,6 +119,7 @@ int check_command(Args& args, Streams& io) {
               job.cold ? t.martensite.retained_after_cold() : t.martensite.retained());
         v.put("parameter", t.parameter);
         v.put("entering_c", t.entering);
+        v.put("method", job.kinetics ? "kinetics" : "lamont");
         v.put("cracking_risk", std::string(distortion::label(t.cracking.risk)));
         v.put("growth", t.growth);
         json::Value points = json::Value::array();
@@ -159,14 +160,27 @@ int check_command(Args& args, Streams& io) {
            << cooling::label(job.shape) << (job.shape == cooling::Shape::round ? " bar" : "")
            << "\n"
            << describe_job(job) << "\n\n";
-    text::Table table({"depth " + std::string(units::unit_of(Kind::length)), "quenched HRC",
-                       job.tempers.empty() ? "final HRC" : "tempered HRC"});
+    std::vector<std::string> head{"depth " + std::string(units::unit_of(Kind::length)),
+                                  "quenched HRC",
+                                  job.tempers.empty() ? "final HRC" : "tempered HRC"};
+    if (job.kinetics) {
+        head.push_back("martensite %");
+    }
+    text::Table table(head);
     for (std::size_t i = 0; i < t.tempered.size(); ++i) {
         const ProfilePoint& p = t.quenched.points[i];
-        table.row({units::figure(p.depth, Kind::length), p.hrc < 20 ? "<20" : text::fixed(p.hrc, 1),
-                   hardness::hrc_text(t.tempered[i])});
+        std::vector<std::string> row{units::figure(p.depth, Kind::length),
+                                     p.hrc < 20 ? "<20" : text::fixed(p.hrc, 1),
+                                     hardness::hrc_text(t.tempered[i])};
+        if (job.kinetics) {
+            row.push_back(text::fixed(100 * p.martensite, 0));
+        }
+        table.row(row);
     }
     io.out << table.str() << "\n";
+    if (job.kinetics) {
+        io.out << "hardness from the transformation kinetics and Maynier's formulas\n\n";
+    }
     if (t.carbon) {
         print_case(t, io.out);
     }

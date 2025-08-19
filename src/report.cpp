@@ -97,6 +97,10 @@ std::string report(const Job& job, const Treated& t) {
                   "finished HRC"},
                  rows) +
            "\n";
+    out += std::string(
+        job.kinetics ? "The hardness is worked from the transformation kinetics and Maynier's "
+                       "formulas.\n\n"
+                     : "The hardness is read off the Jominy curve by Lamont's method.\n\n");
     out += "The austenite grain is ASTM " + text::fixed(t.grain, 1) + " at the quench, and " +
            text::fixed(
                100 * (job.cold ? t.martensite.retained_after_cold() : t.martensite.retained()), 0) +

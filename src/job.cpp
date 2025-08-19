@@ -177,7 +177,15 @@ Job read_job(std::string_view text, const std::string& source) {
                     job.grain = *g;
                 }
             } else if (n == "part") {
-                s.only({"shape", "size", "length"});
+                s.only({"shape", "size", "length", "method"});
+                if (s.has("method")) {
+                    std::string m = text::lower(text::trim(s.get("method")));
+                    if (m != "lamont" && m != "kinetics") {
+                        throw InputError("method is lamont or kinetics, not " + m,
+                                         s.line("method"));
+                    }
+                    job.kinetics = m == "kinetics";
+                }
                 part = true;
                 auto shape = cooling::shape_named(s.get("shape", "round"));
                 if (!shape) {

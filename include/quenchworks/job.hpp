@@ -95,6 +95,9 @@ struct Job {
     double size;
     /// Its length, metres, or 0 when not given.
     double length;
+    /// Whether its hardness is worked from the transformation kinetics rather than by Lamont's
+    /// method from the Jominy curve.
+    bool kinetics = false;
     double austenitize;
     /// The soak at temperature, seconds.
     double soak;

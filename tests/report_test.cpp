@@ -25,6 +25,7 @@ TEST_CASE("a through hardened job written up") {
                                     "at 60 C.\n3. Temper 2.0 h at 540 C.\n"));
     CHECK_THAT(r, ContainsSubstring("| depth mm | as quenched HRC | finished HRC |"));
     CHECK_THAT(r, ContainsSubstring("Nothing was found."));
+    CHECK_THAT(r, ContainsSubstring("read off the Jominy curve by Lamont's method"));
     CHECK_THAT(r, ContainsSubstring("Worked by quenchworks "));
     CHECK(r.find("## The case") == std::string::npos);
 }
