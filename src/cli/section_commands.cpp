@@ -75,10 +75,29 @@ cooling::Run cool_section(const Section& s, double end) {
 
 int cool_command(Args& args, Streams& io) {
     auto drawing = args.option("svg");
+    bool as_json = args.flag("json");
     Section s = load_section(args);
     args.finish(0, 0);
     double end = std::max(100.0, s.quench.bath + 20);
     cooling::Run run = cool_section(s, end);
+    if (as_json) {
+        json::Value v = document("cool");
+        v.put("size_m", s.size).put("shape", std::string(cooling::label(s.shape)));
+        v.put("quench", s.described).put("from_c", s.start);
+        json::Value pts = json::Value::array();
+        for (double fraction : {1.0, 0.75, 0.5, 0.0}) {
+            std::size_t node = run.node_at(fraction);
+            double rate = run.rate_at(node, 700);
+            json::Value o = json::Value::object();
+            o.put("from_centre", fraction).put("to_700_s", run.time_to(node, 700));
+            o.put("rate_700_k_s", rate).put("t85_s", run.t85(node));
+            o.put("jominy_m", cooling::equivalent_distance(rate));
+            pts.add(o);
+        }
+        v.put("points", pts);
+        io.out << v.str();
+        return ok;
+    }
     io.out << "a " << units::show(s.size, Kind::length) << " " << cooling::label(s.shape)
            << (s.shape == cooling::Shape::round ? " bar" : "") << " from "
            << units::show(s.start, Kind::temperature) << " in " << s.described << "\n\n";

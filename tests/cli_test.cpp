@@ -1206,3 +1206,26 @@ TEST_CASE("check by the kinetics") {
     std::string shafts = std::string(QUENCHWORKS_EXAMPLES) + "/pinion-shafts.ini";
     CHECK_THAT(run({"check", shafts, "--json"}).out, ContainsSubstring("\"method\": \"lamont\""));
 }
+
+TEST_CASE("quenchants, retained austenite and cooling as JSON") {
+    Ran q = run({"quenchants", "--json"});
+    CHECK_THAT(q.out, ContainsSubstring("\"name\": \"oil\""));
+    CHECK_THAT(q.out, ContainsSubstring("\"moderate\": 0.37"));
+    Ran r = run({"retained", "52100", "--cold", "-80C", "--json"});
+    CHECK_THAT(r.out, ContainsSubstring("\"retained_after_cold\": "));
+    Ran d2 = run({"retained", "D2", "--austenitize", "1010C", "--json"});
+    CHECK(d2.code == qw::cli::findings);
+    Ran c = run({"cool", "--size", "25mm", "--quench", "water", "--json"});
+    CHECK_THAT(c.out, ContainsSubstring("\"kind\": \"cool\""));
+    CHECK_THAT(c.out, ContainsSubstring("\"from_centre\": 1.0"));
+    CHECK_THAT(c.out, ContainsSubstring("\"from_centre\": 0.0"));
+    CHECK_THAT(c.out, ContainsSubstring("\"rate_700_k_s\": "));
+    CHECK_THAT(c.out, ContainsSubstring("\"jominy_m\": "));
+    CHECK_THAT(q.out, ContainsSubstring("\"name\": \"caustic\""));
+    CHECK_THAT(q.out, ContainsSubstring("\"hottest_c\": 90.0"));
+    CHECK_THAT(r.out, ContainsSubstring("\"ms_c\": "));
+    CHECK_THAT(r.out, ContainsSubstring("\"cold_c\": -80.0"));
+    Ran plain = run({"retained", "4140", "--json"});
+    CHECK(plain.code == qw::cli::ok);
+    CHECK(plain.out.find("cold_c") == std::string::npos);
+}

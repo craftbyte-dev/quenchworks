@@ -194,11 +194,24 @@ int retained_command(Args& args, Streams& io) {
     auto austenitize = args.quantity("austenitize", Kind::temperature);
     double quench_to = args.quantity("quench-to", Kind::temperature).value_or(25);
     auto cold = args.quantity("cold", Kind::temperature);
+    bool as_json = args.flag("json");
     Steel s = load_steel(args);
     Critical c = critical(s.composition);
     double from = austenitize.value_or(c.austenitize_low());
     martensite::Outcome o =
         martensite::transform(s.composition, from, quench_to, cold.value_or(quench_to));
+    if (as_json) {
+        json::Value v = document("retained");
+        v.put("steel", s.name).put("austenitize_c", from);
+        v.put("dissolved_carbon_pct", martensite::dissolved_carbon(s.composition, from));
+        v.put("ms_c", o.ms).put("quench_to_c", quench_to).put("martensite", o.quenched);
+        v.put("retained", o.retained());
+        if (cold) {
+            v.put("cold_c", *cold).put("retained_after_cold", o.retained_after_cold());
+        }
+        io.out << v.str();
+        return (cold ? o.retained_after_cold() : o.retained()) > 0.15 ? findings : ok;
+    }
     io.out << s.name << " austenitized at " << units::show(from, Kind::temperature) << "\n\n";
     double dissolved = martensite::dissolved_carbon(s.composition, from);
     io.out << "carbon in the austenite " << text::fixed(dissolved, 2) << "% of "

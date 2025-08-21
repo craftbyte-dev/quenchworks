@@ -71,7 +71,26 @@ int hardness_command(Args& args, Streams& io) {
 
 int quenchants_command(Args& args, Streams& io) {
     auto how = args.option("agitation");
+    bool as_json = args.flag("json");
     args.finish(0, 0);
+    if (as_json) {
+        json::Value v = document("quenchants");
+        json::Value list = json::Value::array();
+        for (const Quenchant& q : quenchants()) {
+            json::Value o = json::Value::object();
+            o.put("name", std::string(q.name)).put("description", std::string(q.description));
+            json::Value sev = json::Value::object();
+            for (int i = 0; i < 6; ++i) {
+                sev.put(std::string(label(static_cast<Agitation>(i))),
+                        q.severity[static_cast<std::size_t>(i)]);
+            }
+            o.put("severity_per_inch", sev).put("bath_c", q.bath).put("hottest_c", q.hottest);
+            list.add(o);
+        }
+        v.put("quenchants", list);
+        io.out << v.str();
+        return ok;
+    }
     if (how) {
         Agitation a = agitation(*how);
         text::Table t({"quenchant", "H per in", "h W/m2K",

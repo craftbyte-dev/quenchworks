@@ -124,7 +124,7 @@ constexpr std::array<Command, 44> commands{{
      compare_command},
     {"cool", "how a bar or plate cools in its quench",
      "--size LEN [--shape round|plate] [--quench MEDIUM] [--agitation HOW] [--bath TEMP] [--h "
-     "W/m2K] [--from TEMP] [--svg FILE]",
+     "W/m2K] [--from TEMP] [--json] [--svg FILE]",
      "Cools the section by finite volumes from --from, 850 C unless given, and gives at its "
      "surface,\n"
      "three quarters of the way out, half way and its centre: when it reaches 700 C, how fast it "
@@ -300,7 +300,7 @@ constexpr std::array<Command, 44> commands{{
      "endothermic gas, under 760 C by NFPA 86.",
      purge_command},
     {"quenchants", "the quenching media and how severely each quenches",
-     "[--agitation NONE|MILD|MODERATE|GOOD|STRONG|VIOLENT]",
+     "[--agitation NONE|MILD|MODERATE|GOOD|STRONG|VIOLENT] [--json]",
      "Lists Grossmann's severity H, per inch, of each medium at each agitation. With --agitation,\n"
      "lists the media at that one with the heat transfer coefficient H stands for, taking H as h / "
      "2k\n"
@@ -327,7 +327,7 @@ constexpr std::array<Command, 44> commands{{
      "Exits 3 when anything is found.",
      report_command},
     {"retained", "the martensite a quench makes and the austenite it leaves",
-     "(GRADE | --analysis TEXT) [--austenitize TEMP] [--quench-to TEMP] [--cold TEMP]",
+     "(GRADE | --analysis TEXT) [--austenitize TEMP] [--quench-to TEMP] [--cold TEMP] [--json]",
      "Works out the carbon dissolved at --austenitize, the lowest hardening temperature unless "
      "given,\n"
      "the Ms of that austenite, and by Koistinen and Marburger the share turned to martensite on\n"
