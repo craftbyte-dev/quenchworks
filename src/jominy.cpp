@@ -101,6 +101,26 @@ std::vector<Point> curve(const Composition& k, double grain, double to, double s
     return out;
 }
 
+Comparison compare(const Composition& k, double grain, const std::vector<Point>& measured) {
+    if (measured.size() < 3) {
+        throw InputError("a measured curve needs three readings at least");
+    }
+    Comparison c{};
+    c.measured = measured;
+    double sum = 0;
+    double squares = 0;
+    for (const Point& p : measured) {
+        double predicted = hardness_at(k, grain, p.distance);
+        c.predicted.push_back(predicted);
+        sum += p.hrc - predicted;
+        squares += (p.hrc - predicted) * (p.hrc - predicted);
+    }
+    auto n = static_cast<double>(measured.size());
+    c.bias = sum / n;
+    c.rms = std::sqrt(squares / n);
+    return c;
+}
+
 std::optional<double> distance_to(const Composition& k, double grain, double hrc, double longest) {
     if (hardness_at(k, grain, first) < hrc) {
         return std::nullopt;

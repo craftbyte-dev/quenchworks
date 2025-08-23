@@ -39,6 +39,20 @@ std::vector<Point> curve(const Composition& k, double grain, double to = 0.050,
 std::optional<double> distance_to(const Composition& k, double grain, double hrc,
                                   double longest = 0.080);
 
+/// How a heat's measured end quench readings stand against the prediction for its analysis.
+struct Comparison {
+    /// Each reading's distance, metres, measured and predicted hardness, HRC.
+    std::vector<Point> measured;
+    std::vector<double> predicted;
+    /// The mean of measured less predicted, and the root mean square of it, HRC.
+    double bias;
+    double rms;
+};
+
+/// Compares measured readings with the curve predicted for a composition; an InputError for
+/// fewer than three readings.
+Comparison compare(const Composition& k, double grain, const std::vector<Point>& measured);
+
 /// The distance of the quenched end's first reading.
 inline constexpr double first = 0.0015;
 

@@ -5,6 +5,7 @@
 #include "quenchworks/band.hpp"
 #include "quenchworks/cli.hpp"
 #include "quenchworks/critical.hpp"
+#include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/jominy.hpp"
@@ -25,7 +26,29 @@ int jominy_command(Args& args, Streams& io) {
     double to = args.quantity("to", Kind::length).value_or(us ? 2 * 0.0254 : 0.050);
     double step = args.quantity("step", Kind::length).value_or(us ? 0.0254 / 8 : 0.0025);
     auto wanted = args.number("hardness");
+    auto measured_file = args.option("file");
     Steel s = load_steel(args);
+    if (measured_file) {
+        csv::Table table = csv::load(*measured_file);
+        std::size_t dc = table.column("distance");
+        std::size_t hc = table.column("hrc");
+        std::vector<jominy::Point> readings;
+        for (std::size_t r = 0; r < table.size(); ++r) {
+            readings.push_back({table.number(r, dc) * (us ? 0.0254 : 0.001), table.number(r, hc)});
+        }
+        jominy::Comparison c = jominy::compare(s.composition, s.grain, readings);
+        io.out << s.name << ": " << c.measured.size() << " readings against Just's regression\n\n";
+        text::Table t({units::unit_of(Kind::length), "measured HRC", "predicted HRC", "off"});
+        for (std::size_t i = 0; i < c.measured.size(); ++i) {
+            t.row({units::figure(c.measured[i].distance, Kind::length),
+                   text::fixed(c.measured[i].hrc, 1), hrc_figure(c.predicted[i]),
+                   text::fixed(c.measured[i].hrc - c.predicted[i], 1)});
+        }
+        io.out << t.str() << "\nthe heat reads " << text::fixed(std::abs(c.bias), 1) << " HRC "
+               << (c.bias >= 0 ? "harder" : "softer") << " than predicted on average, "
+               << text::fixed(c.rms, 1) << " HRC root mean square\n";
+        return std::abs(c.bias) > 5 ? findings : ok;
+    }
     if (!(to > jominy::first && to <= 0.1)) {
         throw UsageError("--to runs from 1.5 mm to 100 mm along the bar");
     }

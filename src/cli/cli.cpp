@@ -235,7 +235,7 @@ constexpr std::array<Command, 44> commands{{
      induction_command},
     {"jominy", "the end quench hardenability curve",
      "(GRADE | --analysis TEXT) [--grain N] [--to LEN] [--step LEN] [--hardness HRC] [--json] "
-     "[--csv] [--svg FILE]",
+     "[--csv] [--svg FILE] [--file MEASURED.csv]",
      "Predicts the Jominy end quench curve by Just's regression: the hardness every --step from "
      "the\n"
      "quenched end, 2.5 mm unless given, to --to, 50 mm unless given; in US units every 1/8 in to "

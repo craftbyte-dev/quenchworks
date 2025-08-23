@@ -86,3 +86,22 @@ TEST_CASE("where the curve falls to a hardness") {
     REQUIRE(deep.has_value());
     CHECK(*deep > *d);
 }
+
+TEST_CASE("a measured curve against the prediction") {
+    Composition k = qw::grade("4140").nominal();
+    std::vector<j::Point> exact;
+    for (double d : {0.0015, 0.005, 0.010, 0.020}) {
+        exact.push_back({d, j::hardness_at(k, 7, d)});
+    }
+    j::Comparison same = j::compare(k, 7, exact);
+    CHECK_THAT(same.bias, WithinAbs(0, 1e-12));
+    CHECK_THAT(same.rms, WithinAbs(0, 1e-12));
+    std::vector<j::Point> harder = exact;
+    for (j::Point& p : harder) {
+        p.hrc += 4;
+    }
+    j::Comparison up = j::compare(k, 7, harder);
+    CHECK_THAT(up.bias, WithinAbs(4, 1e-9));
+    CHECK_THAT(up.rms, WithinAbs(4, 1e-9));
+    CHECK_THROWS_AS(j::compare(k, 7, {{0.002, 55}}), qw::InputError);
+}

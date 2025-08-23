@@ -1229,3 +1229,14 @@ TEST_CASE("quenchants, retained austenite and cooling as JSON") {
     CHECK(plain.code == qw::cli::ok);
     CHECK(plain.out.find("cold_c") == std::string::npos);
 }
+
+TEST_CASE("a heat's measured end quench against the prediction") {
+    std::string file = std::string(QUENCHWORKS_EXAMPLES) + "/heat-4471-jominy.csv";
+    Ran r =
+        run({"jominy", "4140", "--analysis", "0.41C 0.88Mn 0.24Si 0.98Cr 0.21Mo", "--file", file});
+    CHECK(r.code != qw::cli::failed);
+    CHECK_THAT(r.out, StartsWith("4140: 11 readings against Just's regression"));
+    CHECK_THAT(r.out, ContainsSubstring("measured HRC  predicted HRC"));
+    CHECK_THAT(r.out, ContainsSubstring(" than predicted on average, "));
+    CHECK(run({"jominy", "4140", "--file", "no-such.csv"}).code == qw::cli::failed);
+}
