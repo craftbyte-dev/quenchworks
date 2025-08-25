@@ -41,6 +41,7 @@ add_executable(quenchworks_tests
   nitride_test.cpp
   planner_test.cpp
   profile_test.cpp
+  properties_more_test.cpp
   properties_test.cpp
   purge_test.cpp
   quench_test.cpp
