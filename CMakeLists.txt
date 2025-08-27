@@ -59,6 +59,7 @@ add_library(quenchworks_core
   src/toolsteel.cpp
   src/traverse.cpp
   src/treat.cpp
+  src/treat_steps.cpp
   src/units.cpp)
 add_library(quenchworks::core ALIAS quenchworks_core)
 configure_file(cmake/templates/version.hpp.in
