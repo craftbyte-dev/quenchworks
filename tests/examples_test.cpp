@@ -23,11 +23,11 @@ std::string example(const std::string& name) {
 TEST_CASE("every example job reads and works through as it says") {
     // the axle is there to show a job that falls short; the rest are sound
     const std::map<std::string, bool> sound{
-        {"austempered-clips.ini", true}, {"axle-induction.ini", true},
-        {"bearing-races.ini", true},     {"blanking-die.ini", true},
-        {"leaf-spring.ini", true},       {"pinion-shafts.ini", true},
-        {"ring-gear.ini", true},         {"spindle-nitrided.ini", true},
-        {"trailer-axle.ini", false}};
+        {"austempered-clips.ini", true},  {"axle-induction.ini", true},
+        {"bearing-races.ini", true},      {"blanking-die.ini", true},
+        {"carbonitrided-pins.ini", true}, {"leaf-spring.ini", true},
+        {"pinion-shafts.ini", true},      {"ring-gear.ini", true},
+        {"spindle-nitrided.ini", true},   {"trailer-axle.ini", false}};
     std::size_t seen = 0;
     for (const auto& entry : fs::directory_iterator(QUENCHWORKS_EXAMPLES)) {
         if (entry.path().extension() != ".ini") {
@@ -71,5 +71,6 @@ TEST_CASE("check over every example at once") {
     CHECK_THAT(out.str(), ContainsSubstring("- trailer axle beam: the core comes to"));
     words.push_back("--json");
     std::ostringstream again;
-    CHECK(qw::cli::run(words, in, again, err) == qw::cli::usage);
+    CHECK(qw::cli::run(words, in, again, err) == qw::cli::findings);
+    CHECK_THAT(again.str(), ContainsSubstring("\"kind\": \"check\""));
 }

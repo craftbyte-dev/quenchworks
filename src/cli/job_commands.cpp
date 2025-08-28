@@ -69,6 +69,32 @@ std::string describe_job(const Job& job) {
 }
 
 // one line for each job: its final surface and core, and how many findings
+// a document with a summary of each job: its final surface and core and what was found
+int check_several_json(const std::vector<std::string>& paths, Streams& io) {
+    json::Value v = document("check");
+    json::Value list = json::Value::array();
+    int status = ok;
+    for (const std::string& path : paths) {
+        Job job = load_job(path);
+        Treated t = treat(job);
+        json::Value o = json::Value::object();
+        o.put("job", job.name).put("file", path).put("surface_hv", t.surface());
+        o.put("centre_hv", t.centre());
+        json::Value found = json::Value::array();
+        for (const std::string& f : t.findings) {
+            found.add(f);
+        }
+        o.put("findings", found);
+        list.add(o);
+        if (!t.findings.empty()) {
+            status = findings;
+        }
+    }
+    v.put("jobs", list);
+    io.out << v.str();
+    return status;
+}
+
 int check_several(const std::vector<std::string>& paths, Streams& io) {
     text::Table table({"job", "surface HRC", "core HRC", "findings"});
     std::vector<std::string> notes;
@@ -102,10 +128,7 @@ int check_command(Args& args, Streams& io) {
     bool spreading = args.flag("spread");
     std::vector<std::string> words = args.finish(1, 64);
     if (words.size() > 1) {
-        if (as_json) {
-            throw UsageError("--json takes one job at a time");
-        }
-        return check_several(words, io);
+        return as_json ? check_several_json(words, io) : check_several(words, io);
     }
     Job job = load_job(words[0]);
     Treated t = treat(job);
@@ -253,6 +276,7 @@ int report_command(Args& args, Streams& io) {
 }
 
 int batch_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(2, 32);
     std::vector<Job> jobs;
     for (const std::string& w : words) {
@@ -305,6 +329,21 @@ int batch_command(Args& args, Streams& io) {
     }
     io.out << "soak the load " << units::duration(soak_for(thickest)) << ", for its heaviest "
            << "section, " << units::show(thickest, Kind::length) << "\n";
+    if (as_json) {
+        json::Value v = document("batch");
+        json::Value names = json::Value::array();
+        for (const Job& job : jobs) {
+            names.add(job.name);
+        }
+        v.put("jobs", names).put("soak_s", soak_for(thickest)).put("share", found.empty());
+        json::Value why = json::Value::array();
+        for (const std::string& f : found) {
+            why.add(f);
+        }
+        v.put("findings", why);
+        io.out << v.str();
+        return found.empty() ? ok : findings;
+    }
     if (found.empty()) {
         io.out << "the jobs can share a load\n";
         return ok;

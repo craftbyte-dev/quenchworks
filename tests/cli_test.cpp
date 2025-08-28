@@ -1240,3 +1240,21 @@ TEST_CASE("a heat's measured end quench against the prediction") {
     CHECK_THAT(r.out, ContainsSubstring(" than predicted on average, "));
     CHECK(run({"jominy", "4140", "--file", "no-such.csv"}).code == qw::cli::failed);
 }
+
+TEST_CASE("several jobs and a batch as JSON") {
+    std::string dir = std::string(QUENCHWORKS_EXAMPLES) + "/";
+    Ran several = run({"check", dir + "pinion-shafts.ini", dir + "trailer-axle.ini", "--json"});
+    CHECK(several.code == qw::cli::findings);
+    CHECK_THAT(
+        several.out,
+        ContainsSubstring("\"jobs\": [\n    {\n      \"job\": \"pinion shafts, order 4471\""));
+    CHECK_THAT(several.out, ContainsSubstring("the core comes to"));
+    Ran batch = run({"batch", dir + "pinion-shafts.ini", dir + "ring-gear.ini", "--json"});
+    CHECK(batch.code == qw::cli::findings);
+    CHECK_THAT(batch.out, ContainsSubstring("\"share\": false"));
+    CHECK_THAT(batch.out, ContainsSubstring("\"soak_s\": "));
+    CHECK_THAT(several.out, ContainsSubstring("\"surface_hv\": "));
+    CHECK_THAT(several.out, ContainsSubstring("\"file\": \"" + dir + "trailer-axle.ini\""));
+    Ran pins = run({"check", dir + "carbonitrided-pins.ini"});
+    CHECK(pins.code == qw::cli::ok);
+}
