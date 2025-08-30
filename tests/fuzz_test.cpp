@@ -1,10 +1,16 @@
 // Every reader is fed random text, some of it close to what it takes, and must either read it or
 // refuse it with an InputError: never crash, never throw anything else, never hang.
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
 #include <random>
+#include <sstream>
 #include <string>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "quenchworks/cli.hpp"
 #include "quenchworks/composition.hpp"
 #include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
@@ -135,4 +141,81 @@ TEST_CASE("a whole job read from noise either works or is refused") {
         }
     }
     SUCCEED("forty random jobs worked through or were refused");
+}
+
+TEST_CASE("job files with every kind of section") {
+    survives([](const std::string& t) { qw::treat(qw::read_job(t)); },
+             {"[steel]\ngrade = 4140\n",
+              "[steel]\ngrade = 1018\n",
+              "[part]\nsize = 20 mm\n",
+              "method = kinetics\n",
+              "[austenitize]\ntemperature = 845 C\n",
+              "[quench]\nmedium = polymer\n",
+              "concentration = 20\n",
+              "delay = 5 s\n",
+              "[temper]\ntemperature = 550 C\n",
+              "[carburize]\ntemperature = 925 C\n",
+              "time = 4 h\n",
+              "potential = 0.9\n",
+              "ammonia = 3%\n",
+              "[nitride]\n",
+              "kn = 2\n",
+              "temperature = 520 C\n",
+              "[austemper]\n",
+              "[induction]\n",
+              "frequency = 30 kHz\n",
+              "depth = 2 mm\n",
+              "[require]\n",
+              "grain = 6\n",
+              "retained = 20%\n",
+              "=",
+              "\n"},
+             38108, 16);
+}
+
+TEST_CASE("comma separated commands fed random tables") {
+    std::mt19937 rng(38109);
+    std::vector<std::string> cells{"0", "0.5", "845", "850", "700",
+                                   "x", "",    "-1",  "1e9", "\"a,b\""};
+    std::uniform_int_distribution<std::size_t> pick(0, cells.size() - 1);
+    std::string path = "quenchworks-test-noise.csv";
+    for (int i = 0; i < 30; ++i) {
+        for (const char* head : {"time,a,b\n", "depth,hv\n", "hrc\n", "distance,hrc\n"}) {
+            {
+                std::ofstream out(path);
+                out << head;
+                int columns = static_cast<int>(std::count(head, head + std::strlen(head), ',')) + 1;
+                for (int r = 0; r < 6; ++r) {
+                    for (int c = 0; c < columns; ++c) {
+                        out << (c ? "," : "") << cells[pick(rng)];
+                    }
+                    out << "\n";
+                }
+            }
+            std::vector<std::vector<std::string>> commands{
+                {"survey", path, "--setpoint", "845C"},
+                {"traverse", path},
+                {"stats", path},
+                {"jominy", "4140", "--file", path},
+                {"calibrate", "--size", "12mm", "--file", path}};
+            for (auto words : commands) {
+                std::istringstream in;
+                std::ostringstream out;
+                std::ostringstream err;
+                int code = qw::cli::run(words, in, out, err);
+                CHECK(code >= 0);
+                CHECK(code <= 3);
+            }
+        }
+    }
+    // and a good table among them still reads
+    {
+        std::ofstream out(path);
+        out << "depth,hv\n0.1,700\n0.3,650\n0.6,560\n1.0,450\n1.5,400\n2.0,395\n";
+    }
+    std::istringstream in;
+    std::ostringstream out;
+    std::ostringstream err;
+    CHECK(qw::cli::run({"traverse", path}, in, out, err) == qw::cli::ok);
+    std::remove(path.c_str());
 }
