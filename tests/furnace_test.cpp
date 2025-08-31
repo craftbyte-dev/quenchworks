@@ -59,3 +59,10 @@ TEST_CASE("a furnace's power sets a heavy load's heat up") {
     CHECK_THROWS_AS(fu::power_limited(1e8, 0), qw::InputError);
     CHECK_THROWS_AS(fu::power_limited(1e8, 1e5, 1.5), qw::InputError);
 }
+
+TEST_CASE("the heat up's run is kept to draw") {
+    fu::HeatUp h = fu::heat_up(Shape::round, 0.050, 845);
+    REQUIRE(h.run.times.size() > 10);
+    CHECK(h.run.temps.front()[h.run.centre()] == 20);
+    CHECK(h.run.temps.back()[h.run.centre()] >= 835 - 1e-9);
+}

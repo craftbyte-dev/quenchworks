@@ -22,6 +22,8 @@ struct HeatUp {
     /// The time in the furnace: the surface's time and the soak, and never less than a quarter
     /// of an hour past the centre's.
     double total;
+    /// How the section heated, to draw.
+    cooling::Run run;
 };
 
 /// Heats a section from `start` in a furnace at `furnace` by radiation, the steel at `emissivity`,

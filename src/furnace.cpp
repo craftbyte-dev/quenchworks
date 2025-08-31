@@ -36,6 +36,7 @@ HeatUp heat_up(cooling::Shape shape, double size, double furnace_c, double start
     h.centre = run.reached(run.centre(), target);
     h.soak = soak_for(size);
     h.total = std::max(h.surface + h.soak, h.centre + 900);
+    h.run = run;
     return h;
 }
 

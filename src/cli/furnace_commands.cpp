@@ -10,6 +10,7 @@
 #include "quenchworks/purge.hpp"
 #include "quenchworks/quench.hpp"
 #include "quenchworks/survey.hpp"
+#include "quenchworks/svg.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -29,6 +30,7 @@ int heatup_command(Args& args, Streams& io) {
     auto power = args.quantity("power", Kind::power);
     auto price = args.number("price");
     bool as_json = args.flag("json");
+    auto drawing = args.option("svg");
     args.finish(0, 0);
     if (!size || !at) {
         throw UsageError("give the part's --size and the furnace's temperature --at");
@@ -53,6 +55,34 @@ int heatup_command(Args& args, Streams& io) {
         joules = load * (furnace::heat_per_kilogram(from, *at) + furnace::transformation_heat);
     }
     double by_power = power && length ? furnace::power_limited(joules, *power) : 0;
+    if (drawing) {
+        svg::Chart c;
+        c.title = "a " + units::show(*size, Kind::length) + " " +
+                  std::string(cooling::label(shape)) + " into a furnace at " +
+                  units::show(*at, Kind::temperature);
+        c.x_label = "minutes";
+        c.y_label = std::string("temperature, ") + units::unit_of(Kind::temperature);
+        svg::Series surface{"surface", {}, {}, "#b0413e"};
+        svg::Series centre{"centre", {}, {}, "#1f6f8b"};
+        for (std::size_t m = 0; m < h.run.times.size(); ++m) {
+            double minutes = h.run.times[m] / 60;
+            surface.x.push_back(minutes);
+            surface.y.push_back(units::express(h.run.temps[m][h.run.surface()],
+                                               units::unit_of(Kind::temperature),
+                                               Kind::temperature));
+            centre.x.push_back(minutes);
+            centre.y.push_back(units::express(h.run.temps[m][h.run.centre()],
+                                              units::unit_of(Kind::temperature),
+                                              Kind::temperature));
+        }
+        c.series = {surface, centre};
+        c.x_min = 0;
+        c.y_min = 0;
+        c.y_max = units::express(*at + 30, units::unit_of(Kind::temperature), Kind::temperature);
+        c.levels.push_back(
+            {units::express(*at, units::unit_of(Kind::temperature), Kind::temperature), "furnace"});
+        save(*drawing, c.str());
+    }
     if (as_json) {
         json::Value v = document("heatup");
         v.put("size_m", *size).put("shape", std::string(cooling::label(shape))).put("at_c", *at);
@@ -64,6 +94,17 @@ int heatup_command(Args& args, Streams& io) {
         if (by_power > 0) {
             v.put("power_limited_s", by_power);
         }
+        // the curves, about forty points along them so the document stays short
+        json::Value curve = json::Value::array();
+        std::size_t every = std::max<std::size_t>(h.run.times.size() / 40, 1);
+        for (std::size_t m = 0; m < h.run.times.size(); m += every) {
+            json::Value o = json::Value::object();
+            o.put("seconds", h.run.times[m]);
+            o.put("surface_c", h.run.temps[m][h.run.surface()]);
+            o.put("centre_c", h.run.temps[m][h.run.centre()]);
+            curve.add(o);
+        }
+        v.put("curve", curve);
         io.out << v.str();
         return ok;
     }

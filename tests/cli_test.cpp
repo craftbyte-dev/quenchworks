@@ -1258,3 +1258,30 @@ TEST_CASE("several jobs and a batch as JSON") {
     Ran pins = run({"check", dir + "carbonitrided-pins.ini"});
     CHECK(pins.code == qw::cli::ok);
 }
+
+TEST_CASE("heat up curves drawn") {
+    std::string path = "quenchworks-test-heatup.svg";
+    Ran r = run({"heatup", "--size", "50mm", "--at", "845C", "--svg", path});
+    CHECK(r.code == qw::cli::ok);
+    std::ifstream in(path);
+    std::stringstream text;
+    text << in.rdbuf();
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(text.str(), ContainsSubstring("into a furnace at 845 C"));
+    CHECK_THAT(text.str(), ContainsSubstring(">centre</text>"));
+    CHECK_THAT(text.str(), ContainsSubstring(">furnace</text>"));
+    Ran j = run({"heatup", "--size", "50mm", "--at", "845C", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"curve\": [\n    {\n      \"seconds\": 0.0,"));
+    CHECK_THAT(j.out, ContainsSubstring("\"centre_c\": 20.0"));
+    CHECK_THAT(j.out, ContainsSubstring("\"surface_c\": "));
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"heatup\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"soak_s\": 7200.0"));
+    std::size_t points = 0;
+    for (std::size_t at = j.out.find("\"seconds\""); at != std::string::npos;
+         at = j.out.find("\"seconds\"", at + 1)) {
+        ++points;
+    }
+    CHECK(points >= 20);
+    CHECK(points <= 90);
+}
