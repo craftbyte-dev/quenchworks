@@ -348,11 +348,7 @@ int batch_command(Args& args, Streams& io) {
         io.out << "the jobs can share a load\n";
         return ok;
     }
-    io.out << "\n";
-    for (const std::string& f : found) {
-        io.out << "- " << f << "\n";
-    }
-    return findings;
+    return tell(found, io.out, "- ");
 }
 
 int plan_command(Args& args, Streams& io) {
@@ -443,14 +439,7 @@ int traveler_command(Args& args, Streams& io) {
              job.case_depth->str());
     }
     step("sign off and file the furnace charts with the job");
-    if (!t.findings.empty()) {
-        io.out << "\nbefore running it:\n";
-        for (const std::string& f : t.findings) {
-            io.out << "- " << f << "\n";
-        }
-        return findings;
-    }
-    return ok;
+    return tell(t.findings, io.out, "- ", "before running it:");
 }
 
 }  // namespace qw::cli

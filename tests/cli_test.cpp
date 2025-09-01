@@ -9,6 +9,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
+#include "commands.hpp"
 #include "quenchworks/version.hpp"
 
 using Catch::Matchers::ContainsSubstring;
@@ -1284,4 +1285,16 @@ TEST_CASE("heat up curves drawn") {
     }
     CHECK(points >= 20);
     CHECK(points <= 90);
+}
+
+TEST_CASE("what was found, told") {
+    std::ostringstream none;
+    CHECK(qw::cli::tell({}, none) == qw::cli::ok);
+    CHECK(none.str().empty());
+    std::ostringstream some;
+    CHECK(qw::cli::tell({"one", "two"}, some, "- ", "before running it:") == qw::cli::findings);
+    CHECK(some.str() == "\nbefore running it:\n- one\n- two\n");
+    std::ostringstream tight;
+    qw::cli::tell({"one"}, tight, "", "", false);
+    CHECK(tight.str() == "one\n");
 }

@@ -146,11 +146,7 @@ int temper_command(Args& args, Streams& io) {
         std::vector<tempering::Step> steps(static_cast<std::size_t>(times), {*at, seconds});
         std::vector<std::string> found = tempering::cautions(s.composition, steps);
         if (!found.empty()) {
-            io.out << "\n";
-            for (const std::string& f : found) {
-                io.out << f << "\n";
-            }
-            return findings;
+            return tell(found, io.out);
         }
     }
     if (tool) {
@@ -199,14 +195,7 @@ int relieve_command(Args& args, Streams& io) {
                         units::show(*tempered_at, Kind::temperature) +
                         "; the part will soften, so relieve it cooler");
     }
-    if (found.empty()) {
-        return ok;
-    }
-    io.out << "\n";
-    for (const std::string& f : found) {
-        io.out << f << "\n";
-    }
-    return findings;
+    return tell(found, io.out);
 }
 
 int anneal_command(Args& args, Streams& io) {

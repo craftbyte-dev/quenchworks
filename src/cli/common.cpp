@@ -2,6 +2,7 @@
 #include <string>
 
 #include "commands.hpp"
+#include "quenchworks/cli.hpp"
 #include "quenchworks/error.hpp"
 #include "quenchworks/grades.hpp"
 #include "quenchworks/text.hpp"
@@ -36,6 +37,23 @@ void save(const std::string& path, const std::string& text) {
     if (!out) {
         throw InputError("cannot write all of " + path);
     }
+}
+
+int tell(const std::vector<std::string>& found, std::ostream& out, std::string_view bullet,
+         std::string_view heading, bool space) {
+    if (found.empty()) {
+        return ok;
+    }
+    if (space) {
+        out << "\n";
+    }
+    if (!heading.empty()) {
+        out << heading << "\n";
+    }
+    for (const std::string& f : found) {
+        out << bullet << f << "\n";
+    }
+    return findings;
 }
 
 std::string thin(double metres) {

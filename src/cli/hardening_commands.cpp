@@ -207,10 +207,7 @@ int band_command(Args& args, Streams& io) {
                << "% of the way up the band at " << units::show(0.010, Kind::length) << "\n";
         return ok;
     }
-    for (const std::string& f : found) {
-        io.out << f << "\n";
-    }
-    return findings;
+    return tell(found, io.out, "", "", false);
 }
 
 int retained_command(Args& args, Streams& io) {

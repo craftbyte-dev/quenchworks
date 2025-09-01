@@ -204,14 +204,7 @@ int austemper_command(Args& args, Streams& io) {
             found.push_back("bainite takes more than a day to finish at the bath");
         }
     }
-    if (found.empty()) {
-        return ok;
-    }
-    io.out << "\n";
-    for (const std::string& f : found) {
-        io.out << f << "\n";
-    }
-    return findings;
+    return tell(found, io.out);
 }
 
 }  // namespace qw::cli

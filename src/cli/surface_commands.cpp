@@ -248,14 +248,7 @@ int traverse_command(Args& args, Streams& io) {
             found.push_back("the surface is outside the " + need.str() + " asked");
         }
     }
-    if (found.empty()) {
-        return ok;
-    }
-    io.out << "\n";
-    for (const std::string& f : found) {
-        io.out << f << "\n";
-    }
-    return findings;
+    return tell(found, io.out);
 }
 
 }  // namespace qw::cli

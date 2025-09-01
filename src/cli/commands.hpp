@@ -75,6 +75,12 @@ struct Section {
 /// with a coefficient --h given outright.
 Section load_section(Args& args);
 
+/// Prints what was found, one to a line with `bullet` before each, after a blank line unless
+/// `space` is false and after `heading` when there is one, and gives the status: findings when
+/// anything was found, ok when nothing was.
+int tell(const std::vector<std::string>& found, std::ostream& out, std::string_view bullet = "",
+         std::string_view heading = "", bool space = true);
+
 /// A thin depth to the places it is read to: hundredths of a millimetre, or ten thousandths of
 /// an inch in US units, without its unit.
 std::string thin(double metres);
