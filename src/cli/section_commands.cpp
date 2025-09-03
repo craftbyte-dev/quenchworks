@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -6,11 +7,13 @@
 #include "quenchworks/cooling.hpp"
 #include "quenchworks/csv.hpp"
 #include "quenchworks/error.hpp"
+#include "quenchworks/hardness.hpp"
 #include "quenchworks/jominy.hpp"
 #include "quenchworks/profile.hpp"
 #include "quenchworks/quench.hpp"
 #include "quenchworks/select.hpp"
 #include "quenchworks/svg.hpp"
+#include "quenchworks/tempering.hpp"
 #include "quenchworks/text.hpp"
 #include "quenchworks/units.hpp"
 
@@ -158,11 +161,33 @@ int bar_command(Args& args, Streams& io) {
         throw UsageError("--method is lamont or kinetics, not " + method);
     }
     bool kinetic = method == "kinetics";
+    auto temper_at = args.quantity("temper", Kind::temperature);
+    double temper_for = args.quantity("temper-for", Kind::time).value_or(7200);
     Steel steel = load_steel(args);
     double end = std::max(100.0, sec.quench.bath + 20);
     cooling::Run run = cool_section(sec, end);
     Profile p = kinetic ? by_kinetics(steel.composition, steel.grain, run)
                         : as_quenched(steel.composition, steel.grain, run);
+    // the hardness each point tempers to, when a temper is asked
+    std::vector<double> tempered;
+    if (temper_at) {
+        double param = tempering::parameter(*temper_at, temper_for);
+        for (const ProfilePoint& pt : p.points) {
+            double hv =
+                hardness::to_vickers({std::clamp(pt.hrc, 20.0, 68.0), hardness::Scale::hrc});
+            tempered.push_back(tempering::tempered(steel.composition, hv, param));
+        }
+    }
+    // what the requirements are judged on: the hardness tempered when a temper is asked
+    auto final_hrc = [&](std::size_t i) {
+        if (tempered.empty()) {
+            return p.points[i].hrc;
+        }
+        auto v = hardness::from_vickers(tempered[i], hardness::Scale::hrc);
+        return v ? *v : 20 * tempered[i] / hardness::to_vickers({20, hardness::Scale::hrc});
+    };
+    double final_surface = final_hrc(0);
+    double final_core = final_hrc(p.points.size() - 1);
     if (as_json) {
         json::Value v = document("bar");
         v.put("method", kinetic ? "kinetics" : "lamont");
@@ -170,16 +195,21 @@ int bar_command(Args& args, Streams& io) {
         v.put("size_m", sec.size).put("quench", sec.described).put("h_w_m2k", sec.h);
         v.put("from_c", sec.start);
         json::Value points = json::Value::array();
+        std::size_t points_done = 0;
         for (const ProfilePoint& pt : p.points) {
             json::Value o = json::Value::object();
             o.put("depth_m", pt.depth).put("rate_700_k_s", pt.rate).put("jominy_m", pt.jominy);
             o.put("hrc", pt.hrc);
+            if (!tempered.empty()) {
+                o.put("tempered_hv", tempered[points_done]);
+            }
+            ++points_done;
             points.add(o);
         }
         v.put("points", points);
         io.out << v.str();
-        bool short_surface = surface && p.surface() < *surface;
-        bool short_core = core && p.centre() < *core;
+        bool short_surface = surface && final_surface < *surface;
+        bool short_core = core && final_core < *core;
         return short_surface || short_core ? findings : ok;
     }
     io.out << steel.name << ", a " << units::show(sec.size, Kind::length) << " "
@@ -191,12 +221,19 @@ int bar_command(Args& args, Streams& io) {
     if (kinetic) {
         head.push_back("martensite %");
     }
+    if (temper_at) {
+        head.push_back("tempered HRC");
+    }
     text::Table t(head);
-    for (const ProfilePoint& pt : p.points) {
+    for (std::size_t i = 0; i < p.points.size(); ++i) {
+        const ProfilePoint& pt = p.points[i];
         std::vector<std::string> row{units::figure(pt.depth, Kind::length),
                                      units::figure(pt.jominy, Kind::length), hrc_figure(pt.hrc)};
         if (kinetic) {
             row.push_back(text::fixed(100 * pt.martensite, 0));
+        }
+        if (temper_at) {
+            row.push_back(hardness::hrc_text(tempered[i]));
         }
         t.row(row);
     }
@@ -215,6 +252,15 @@ int bar_command(Args& args, Streams& io) {
             line.y.push_back(pt.hrc);
         }
         c.series.push_back(line);
+        if (!tempered.empty()) {
+            svg::Series cooler{"tempered", {}, {}, "#b0413e", true};
+            for (std::size_t n = 0; n < p.points.size(); ++n) {
+                cooler.x.push_back(
+                    units::express(p.points[n].depth, units::unit_of(Kind::length), Kind::length));
+                cooler.y.push_back(final_hrc(n));
+            }
+            c.series.push_back(cooler);
+        }
         c.levels.push_back(
             {jominy::half_martensite_hrc(steel.composition.carbon()), "half martensite"});
         save(*drawing, c.str());
@@ -230,14 +276,15 @@ int bar_command(Args& args, Streams& io) {
                << " HRC\n";
     }
     int status = ok;
-    if (surface && p.surface() < *surface) {
-        io.out << "the surface comes to " << text::fixed(p.surface(), 1) << " HRC, short of "
-               << text::fixed(*surface, 1) << "\n";
+    std::string after = temper_at ? " after the temper" : "";
+    if (surface && final_surface < *surface) {
+        io.out << "the surface comes to " << text::fixed(final_surface, 1) << " HRC" << after
+               << ", short of " << text::fixed(*surface, 1) << "\n";
         status = findings;
     }
-    if (core && p.centre() < *core) {
-        io.out << "the centre comes to " << text::fixed(p.centre(), 1) << " HRC, short of "
-               << text::fixed(*core, 1) << "\n";
+    if (core && final_core < *core) {
+        io.out << "the centre comes to " << text::fixed(final_core, 1) << " HRC" << after
+               << ", short of " << text::fixed(*core, 1) << "\n";
         status = findings;
     }
     return status;

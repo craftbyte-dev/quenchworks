@@ -53,7 +53,7 @@ constexpr std::array<Command, 44> commands{{
     {"bar", "the hardness through a bar or plate as quenched",
      "(GRADE | --analysis TEXT) --size LEN [--shape round|plate] [--quench MEDIUM] [--agitation "
      "HOW] [--bath TEMP] [--h W/m2K] [--from TEMP] [--surface HRC] [--core HRC] [--method "
-     "lamont|kinetics] [--json] [--svg FILE]",
+     "lamont|kinetics] [--temper TEMP [--temper-for TIME]] [--json] [--svg FILE]",
      "Cools the section as cool does and reads, at eleven depths from its surface to its centre, "
      "the\n"
      "hardness the steel's Jominy curve shows where the bar cooled through 700 C as fast, which "

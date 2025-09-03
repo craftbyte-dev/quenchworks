@@ -1298,3 +1298,29 @@ TEST_CASE("what was found, told") {
     qw::cli::tell({"one"}, tight, "", "", false);
     CHECK(tight.str() == "one\n");
 }
+
+TEST_CASE("a bar's hardness tempered") {
+    Ran r = run({"bar", "4140", "--size", "40mm", "--quench", "oil", "--agitation", "good",
+                 "--temper", "550C"});
+    CHECK(r.code == qw::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("tempered HRC"));
+    Ran j =
+        run({"bar", "4140", "--size", "40mm", "--temper", "550C", "--temper-for", "4h", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"tempered_hv\": "));
+    Ran plain = run({"bar", "4140", "--size", "40mm", "--json"});
+    CHECK(plain.out.find("tempered_hv") == std::string::npos);
+    // a core met as quenched may fall short once tempered
+    Ran hard = run({"bar", "4340", "--size", "40mm", "--core", "45"});
+    Ran soft = run({"bar", "4340", "--size", "40mm", "--core", "45", "--temper", "600C"});
+    CHECK(hard.code == qw::cli::ok);
+    CHECK(soft.code == qw::cli::findings);
+    CHECK_THAT(soft.out, ContainsSubstring("HRC after the temper, short of 45.0"));
+    std::string path = "quenchworks-test-bar.svg";
+    run({"bar", "4140", "--size", "40mm", "--temper", "550C", "--svg", path});
+    std::ifstream in(path);
+    std::stringstream text;
+    text << in.rdbuf();
+    in.close();
+    std::remove(path.c_str());
+    CHECK_THAT(text.str(), ContainsSubstring(">tempered</text>"));
+}
