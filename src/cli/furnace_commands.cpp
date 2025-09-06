@@ -218,6 +218,7 @@ int tank_command(Args& args, Streams& io) {
 }
 
 int survey_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     auto setpoint = args.quantity("setpoint", Kind::temperature);
     double from = args.number("from").value_or(0);
     auto wanted = args.whole("class", 1, 6);
@@ -232,6 +233,43 @@ int survey_command(Args& args, Streams& io) {
         table, us ? units::express(*setpoint, "F", Kind::temperature) : *setpoint, from);
     double scale = us ? 5.0 / 9.0 : 1.0;
     std::string unit = units::unit_of(Kind::temperature);
+    // the classes' tolerances are in kelvin; in Fahrenheit the deviations are scaled to compare
+    double worst = std::max(r.hot - r.setpoint, r.setpoint - r.cold) * scale;
+    int achieved = 0;
+    for (const survey::FurnaceClass& c : survey::classes()) {
+        if (worst <= c.uniformity + 1e-9) {
+            achieved = c.number;
+            break;
+        }
+    }
+    if (as_json) {
+        auto celsius = [us](double t) { return us ? (t - 32) * 5 / 9 : t; };
+        json::Value v = document("survey");
+        v.put("setpoint_c", *setpoint).put("from_minute", from);
+        v.put("readings", static_cast<int>(r.readings));
+        json::Value sensors = json::Value::array();
+        for (const survey::Sensor& sn : r.sensors) {
+            json::Value o = json::Value::object();
+            o.put("sensor", sn.name)
+                .put("least_c", celsius(sn.least))
+                .put("most_c", celsius(sn.most));
+            sensors.add(o);
+        }
+        v.put("sensors", sensors);
+        v.put("hottest_c", celsius(r.hot)).put("hottest_sensor", r.hot_sensor);
+        v.put("coldest_c", celsius(r.cold)).put("coldest_sensor", r.cold_sensor);
+        v.put("worst_deviation_k", worst).put("class", achieved);
+        json::Value found = json::Value::array();
+        if (achieved == 0) {
+            found.add("the furnace meets no AMS 2750 class");
+        } else if (wanted && achieved > *wanted) {
+            found.add("it does not meet class " + std::to_string(*wanted));
+        }
+        bool short_of = achieved == 0 || (wanted && achieved > *wanted);
+        v.put("findings", found);
+        io.out << v.str();
+        return short_of ? findings : ok;
+    }
     io.out << "survey at " << units::show(*setpoint, Kind::temperature) << ", " << r.readings
            << " readings from minute " << text::fixed(from, 0) << "\n\n";
     text::Table t({"sensor", "least " + unit, "most " + unit});
@@ -242,15 +280,6 @@ int survey_command(Args& args, Streams& io) {
     io.out << "hottest " << text::fixed(r.hot, 1) << " " << unit << " at " << r.hot_sensor
            << ", coldest " << text::fixed(r.cold, 1) << " " << unit << " at " << r.cold_sensor
            << "\n";
-    // the classes' tolerances are in kelvin; in Fahrenheit the deviations are scaled to compare
-    double worst = std::max(r.hot - r.setpoint, r.setpoint - r.cold) * scale;
-    int achieved = 0;
-    for (const survey::FurnaceClass& c : survey::classes()) {
-        if (worst <= c.uniformity + 1e-9) {
-            achieved = c.number;
-            break;
-        }
-    }
     if (achieved == 0) {
         io.out << "the furnace meets no AMS 2750 class\n";
         return findings;

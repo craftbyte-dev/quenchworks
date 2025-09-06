@@ -215,6 +215,30 @@ jobs:
           $bin compare 4140 4340 --json > out/compare.json
           $bin check examples/pinion-shafts.ini --spread || [ $? -eq 3 ]
           $bin check examples/austempered-clips.ini
+          for job in examples/*.ini; do
+            $bin report $job --out out/$(basename $job .ini).md || [ $? -eq 3 ]
+            $bin traveler $job > out/$(basename $job .ini)-traveler.txt || [ $? -eq 3 ]
+          done
+          $bin check examples/carbonitrided-pins.ini
+          $bin check examples/axle-induction.ini
+          $bin check examples/*.ini --json > out/all-jobs.json || [ $? -eq 3 ]
+          $bin batch examples/pinion-shafts.ini examples/ring-gear.ini --json > out/batch.json || [ $? -eq 3 ]
+          $bin jominy 4140 --analysis "0.41C 0.88Mn 0.24Si 0.98Cr 0.21Mo" --file examples/heat-4471-jominy.csv
+          $bin bar 4140 --size 40mm --quench oil --agitation good --temper 550C
+          $bin bar 4140 --size 40mm --temper 550C --svg out/4140-bar-tempered.svg
+          $bin heatup --size 75mm --at 860C --svg out/heatup.svg
+          $bin heatup --size 75mm --at 860C --json > out/heatup.json
+          $bin quenchants --json > out/quenchants.json
+          $bin retained 52100 --cold -80C --json > out/52100-retained.json
+          $bin cool --size 25mm --quench water --json > out/25mm-water.json
+          $bin --version --json
+          $bin survey examples/furnace-4-survey.csv --setpoint 845C --from 6 --json > out/survey.json
+          $bin traverse examples/ring-gear-traverse.csv --case 0.8-1.2mm --json > out/traverse.json
+          $bin calibrate --size 12.5mm --file examples/oil-probe-curve.csv --json > out/probe.json
+          $bin stats examples/shaft-hardness-checks.csv --column hrc --range 28-36HRC --json > out/stats.json
+          $bin jominy 4140 --file examples/heat-4471-jominy.csv --json > out/heat-4471.json
+          expect 3 $bin stats examples/shaft-hardness-checks.csv --column hrc --range 31-33HRC --json
+          expect 3 $bin bar 4340 --size 40mm --core 45 --temper 600C
           expect 3 $bin batch examples/pinion-shafts.ini examples/ring-gear.ini
           expect 3 $bin stats examples/shaft-hardness-checks.csv --column hrc --range 31-33HRC
           expect 3 $bin purge --volume 2m3 --flow 20m3/h --at 650C

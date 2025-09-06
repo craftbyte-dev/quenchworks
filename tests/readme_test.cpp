@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -73,4 +74,16 @@ TEST_CASE("the README's job file reads") {
     CHECK(job.grade == "4140");
     CHECK(job.tempers.size() == 1);
     CHECK(job.surface.has_value());
+}
+
+TEST_CASE("the README names every example") {
+    std::string text = readme();
+    std::size_t seen = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(QUENCHWORKS_EXAMPLES)) {
+        std::string name = entry.path().filename().string();
+        INFO(name);
+        CHECK(text.find("`" + name + "`") != std::string::npos);
+        ++seen;
+    }
+    CHECK(seen >= 15);
 }

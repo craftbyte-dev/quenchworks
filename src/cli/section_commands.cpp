@@ -365,10 +365,12 @@ int calibrate_command(Args& args, Streams& io) {
     auto took = args.quantity("took", Kind::time);
     bool surface = args.flag("surface");
     auto file = args.option("file");
+    bool as_json = args.flag("json");
     args.finish(0, 0);
     if (!size || took.has_value() == file.has_value()) {
         throw UsageError("give the probe's --size, and the time it --took or its curve's --file");
     }
+    std::optional<cooling::Measured> measured;
     if (file) {
         // the curve's temperatures are in the units being shown
         csv::Table table = csv::load(*file);
@@ -383,19 +385,18 @@ int calibrate_command(Args& args, Streams& io) {
         }
         cooling::Measured m = cooling::read_curve(times, temps, from, to);
         took = m.to_time - m.from_time;
-        io.out << "the curve cools fastest at "
-               << text::fixed(units::express(m.fastest, units::unit_of(Kind::rate), Kind::rate), 0)
-               << " " << units::unit_of(Kind::rate) << " at "
-               << units::show(m.fastest_at, Kind::temperature) << "\n";
+        measured = m;
+        // in JSON the curve is told with the coefficient
+        if (!as_json) {
+            io.out << "the curve cools fastest at "
+                   << text::fixed(units::express(m.fastest, units::unit_of(Kind::rate), Kind::rate),
+                                  0)
+                   << " " << units::unit_of(Kind::rate) << " at "
+                   << units::show(m.fastest_at, Kind::temperature) << "\n";
+        }
     }
     double h =
         cooling::fit_coefficient(shape, *size, start, bath, from, to, *took, surface ? 1 : 0);
-    io.out << "a " << units::show(*size, Kind::length) << " " << cooling::label(shape)
-           << " probe whose " << (surface ? "surface" : "centre") << " took "
-           << units::duration(*took) << " from " << units::show(from, Kind::temperature) << " to "
-           << units::show(to, Kind::temperature) << "\n";
-    io.out << "cools as a steady " << units::show(h, Kind::coefficient)
-           << ", a Grossmann severity of " << text::fixed(severity_of(h), 2) << " per inch\n";
     // the medium and agitation whose table value comes nearest
     const Quenchant* best = nullptr;
     int best_agitation = 0;
@@ -411,6 +412,29 @@ int calibrate_command(Args& args, Streams& io) {
             }
         }
     }
+    if (as_json) {
+        json::Value v = document("calibrate");
+        v.put("shape", std::string(cooling::label(shape))).put("size_m", *size);
+        v.put("measured_at", surface ? "surface" : "centre").put("start_c", start);
+        v.put("bath_c", bath).put("from_c", from).put("to_c", to).put("took_s", *took);
+        if (measured) {
+            v.put("fastest_k_per_s", measured->fastest);
+            v.put("fastest_at_c", measured->fastest_at);
+        }
+        v.put("coefficient_w_m2k", h).put("severity_per_inch", severity_of(h));
+        json::Value near = json::Value::object();
+        near.put("quenchant", std::string(best->name));
+        near.put("agitation", std::string(label(static_cast<Agitation>(best_agitation))));
+        v.put("nearest", near);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "a " << units::show(*size, Kind::length) << " " << cooling::label(shape)
+           << " probe whose " << (surface ? "surface" : "centre") << " took "
+           << units::duration(*took) << " from " << units::show(from, Kind::temperature) << " to "
+           << units::show(to, Kind::temperature) << "\n";
+    io.out << "cools as a steady " << units::show(h, Kind::coefficient)
+           << ", a Grossmann severity of " << text::fixed(severity_of(h), 2) << " per inch\n";
     io.out << "nearest in Grossmann's table: " << best->name << " with "
            << label(static_cast<Agitation>(best_agitation)) << " agitation\n";
     return ok;

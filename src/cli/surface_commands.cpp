@@ -198,6 +198,7 @@ int induction_command(Args& args, Streams& io) {
 }
 
 int traverse_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     double threshold = args.number("threshold").value_or(550);
     auto drawing = args.option("svg");
     auto wanted_case = args.option("case");
@@ -221,16 +222,6 @@ int traverse_command(Args& args, Streams& io) {
         c.levels.push_back({threshold, text::fixed(threshold, 0) + " HV"});
         save(*drawing, c.str());
     }
-    io.out << r.readings.size() << " readings from " << thin(r.readings.front().depth) << " to "
-           << thin(r.readings.back().depth) << " " << units::unit_of(Kind::length) << "\n\n";
-    io.out << "surface " << text::fixed(r.surface, 0) << " HV";
-    if (auto hrc = hardness::from_vickers(r.surface, hardness::Scale::hrc)) {
-        io.out << ", " << text::fixed(*hrc, 1) << " HRC";
-    }
-    io.out << "; core " << text::fixed(r.core, 0) << " HV\n";
-    io.out << "effective case to " << text::fixed(threshold, 0) << " HV " << thin(r.effective)
-           << " " << units::unit_of(Kind::length) << "; total case " << thin(r.total) << " "
-           << units::unit_of(Kind::length) << "\n";
     std::vector<std::string> found;
     for (const traverse::Reading& d : r.doubtful) {
         found.push_back("the reading of " + text::fixed(d.hv, 0) + " HV at " + thin(d.depth) + " " +
@@ -248,6 +239,39 @@ int traverse_command(Args& args, Streams& io) {
             found.push_back("the surface is outside the " + need.str() + " asked");
         }
     }
+    if (as_json) {
+        auto points = [](const std::vector<traverse::Reading>& list) {
+            json::Value a = json::Value::array();
+            for (const traverse::Reading& rd : list) {
+                json::Value o = json::Value::object();
+                o.put("depth_m", rd.depth).put("hv", rd.hv);
+                a.add(o);
+            }
+            return a;
+        };
+        json::Value v = document("traverse");
+        v.put("threshold_hv", threshold).put("readings", points(r.readings));
+        v.put("surface_hv", r.surface).put("core_hv", r.core);
+        v.put("effective_case_m", r.effective).put("total_case_m", r.total);
+        v.put("doubtful", points(r.doubtful));
+        json::Value list = json::Value::array();
+        for (const std::string& f : found) {
+            list.add(f);
+        }
+        v.put("findings", list);
+        io.out << v.str();
+        return found.empty() ? ok : findings;
+    }
+    io.out << r.readings.size() << " readings from " << thin(r.readings.front().depth) << " to "
+           << thin(r.readings.back().depth) << " " << units::unit_of(Kind::length) << "\n\n";
+    io.out << "surface " << text::fixed(r.surface, 0) << " HV";
+    if (auto hrc = hardness::from_vickers(r.surface, hardness::Scale::hrc)) {
+        io.out << ", " << text::fixed(*hrc, 1) << " HRC";
+    }
+    io.out << "; core " << text::fixed(r.core, 0) << " HV\n";
+    io.out << "effective case to " << text::fixed(threshold, 0) << " HV " << thin(r.effective)
+           << " " << units::unit_of(Kind::length) << "; total case " << thin(r.total) << " "
+           << units::unit_of(Kind::length) << "\n";
     return tell(found, io.out);
 }
 

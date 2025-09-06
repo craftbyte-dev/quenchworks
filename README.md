@@ -102,6 +102,21 @@ surface = 28-36 HRC
 core = 24 HRC          ; at least
 ```
 
+## Examples
+
+The `examples` folder holds jobs to try and tables to read:
+
+- `pinion-shafts.ini`: 4140 shafts hardened and tempered through.
+- `trailer-axle.ini`: a 1045 axle whose core falls short, to show a job that does.
+- `leaf-spring.ini`, `bearing-races.ini`, `blanking-die.ini`: a spring, a bearing chilled and
+  tempered twice, and a D2 die hardened by its makers' data.
+- `ring-gear.ini`, `carbonitrided-pins.ini`: a carburized gear and carbonitrided pins.
+- `spindle-nitrided.ini`, `axle-induction.ini`, `austempered-clips.ini`: a nitrided spindle, an
+  induction hardened axle and austempered clips.
+- `furnace-4-survey.csv`, `ring-gear-traverse.csv`, `shaft-hardness-checks.csv`,
+  `heat-4471-jominy.csv`, `oil-probe-curve.csv`: a uniformity survey, a microhardness traverse, a
+  lot's hardness checks, a heat's end quench, and a probe's cooling curve.
+
 ## Building
 
 CMake 3.25 and a C++20 compiler. The tests use Catch2 3.8, fetched at configure time.

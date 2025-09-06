@@ -158,6 +158,7 @@ int testpiece_command(Args& args, Streams& io) {
 }
 
 int stats_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
     auto column = args.option("column");
     auto range = args.option("range");
     std::vector<std::string> words = args.finish(1, 1);
@@ -175,6 +176,45 @@ int stats_command(Args& args, Streams& io) {
     stats::Summary s = stats::summarize(readings);
     std::string unit(hardness::name(*scale));
     int places = *scale == hardness::Scale::hv || *scale == hardness::Scale::hb ? 0 : 1;
+    if (as_json) {
+        json::Value v = document("stats");
+        v.put("column", name).put("count", static_cast<int>(s.count)).put("mean", s.mean);
+        v.put("deviation", s.deviation).put("least", s.least).put("most", s.most);
+        json::Value found = json::Value::array();
+        int status = ok;
+        if (range) {
+            Requirement need = parse_requirement(*range);
+            if (need.scale != *scale) {
+                throw UsageError("the --range is in " + std::string(hardness::name(need.scale)) +
+                                 " and the readings in " + unit);
+            }
+            std::optional<double> low = hardness::from_vickers(need.least, *scale);
+            std::optional<double> high;
+            if (!std::isinf(need.most)) {
+                high = hardness::from_vickers(need.most, *scale);
+            }
+            int outside = 0;
+            for (double r : readings) {
+                outside += (low && r < *low - 1e-9) || (high && r > *high + 1e-9) ? 1 : 0;
+            }
+            auto c = stats::capability(s, low, high);
+            v.put("range", need.str()).put("outside", outside);
+            if (c) {
+                if (c->cp) {
+                    v.put("cp", *c->cp);
+                }
+                v.put("cpk", c->cpk);
+            }
+            if ((c && c->cpk < stats::wanted_cpk) || outside > 0) {
+                found.add("the process is not capable of the range; a Cpk of " +
+                          text::fixed(stats::wanted_cpk, 2) + " is wanted");
+                status = findings;
+            }
+        }
+        v.put("findings", found);
+        io.out << v.str();
+        return status;
+    }
     io.out << s.count << " readings of " << unit << ": mean " << text::fixed(s.mean, places + 1)
            << ", standard deviation " << text::fixed(s.deviation, places + 2) << ", from "
            << text::fixed(s.least, places) << " to " << text::fixed(s.most, places) << "\n";

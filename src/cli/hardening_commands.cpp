@@ -37,6 +37,27 @@ int jominy_command(Args& args, Streams& io) {
             readings.push_back({table.number(r, dc) * (us ? 0.0254 : 0.001), table.number(r, hc)});
         }
         jominy::Comparison c = jominy::compare(s.composition, s.grain, readings);
+        bool off = std::abs(c.bias) > 5;
+        std::string why = "the heat is more than 5 HRC off the prediction; check its analysis";
+        if (as_json) {
+            json::Value v = document("jominy");
+            v.put("steel", s.name).put("analysis", analysis(s.composition)).put("grain", s.grain);
+            json::Value points = json::Value::array();
+            for (std::size_t i = 0; i < c.measured.size(); ++i) {
+                json::Value pt = json::Value::object();
+                pt.put("distance_m", c.measured[i].distance).put("measured_hrc", c.measured[i].hrc);
+                pt.put("predicted_hrc", c.predicted[i]);
+                points.add(pt);
+            }
+            v.put("readings", points).put("bias_hrc", c.bias).put("rms_hrc", c.rms);
+            json::Value found = json::Value::array();
+            if (off) {
+                found.add(why);
+            }
+            v.put("findings", found);
+            io.out << v.str();
+            return off ? findings : ok;
+        }
         io.out << s.name << ": " << c.measured.size() << " readings against Just's regression\n\n";
         text::Table t({units::unit_of(Kind::length), "measured HRC", "predicted HRC", "off"});
         for (std::size_t i = 0; i < c.measured.size(); ++i) {
@@ -47,7 +68,7 @@ int jominy_command(Args& args, Streams& io) {
         io.out << t.str() << "\nthe heat reads " << text::fixed(std::abs(c.bias), 1) << " HRC "
                << (c.bias >= 0 ? "harder" : "softer") << " than predicted on average, "
                << text::fixed(c.rms, 1) << " HRC root mean square\n";
-        return std::abs(c.bias) > 5 ? findings : ok;
+        return tell(off ? std::vector<std::string>{why} : std::vector<std::string>{}, io.out);
     }
     if (!(to > jominy::first && to <= 0.1)) {
         throw UsageError("--to runs from 1.5 mm to 100 mm along the bar");

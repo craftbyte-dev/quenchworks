@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0
+
+- Carbonitriding with ammonia in the carburizing gas, induction hardening in job files, and a job's
+  hardness worked from the transformation kinetics when it asks.
+- A heat's measured end quench set against the prediction, and a bar's hardness tempered, with its
+  requirements judged after the temper.
+- Heat up curves drawn and written out, and quenchants, retained austenite, cooling, several jobs
+  and batches as JSON.
+- Every command tells what it found the same way, and surveys, traverses, probe curves,
+  hardness checks and a heat's end quench can be read out as JSON.
+- Property tests and fuzzing over the furnace, surface and quality models and the table commands.
+
 ## 0.4.0
 
 - A planner that chooses the gentlest quench and the temper for a part and writes the job file,

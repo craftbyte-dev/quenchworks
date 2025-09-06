@@ -74,7 +74,7 @@ constexpr std::array<Command, 44> commands{{
      batch_command},
     {"calibrate", "a quench's severity from a probe's measured cooling",
      "--size LEN (--took TIME | --file CURVE.csv) [--shape round|plate] [--start TEMP] [--bath "
-     "TEMP] [--from TEMP] [--to TEMP] [--surface]",
+     "TEMP] [--from TEMP] [--to TEMP] [--surface] [--json]",
      "Finds the steady coefficient under which a probe of --size, quenched from --start, 850 C "
      "unless\n"
      "given, into a bath at --bath, 40 C unless given, takes the time it --took to cool at its "
@@ -356,7 +356,7 @@ constexpr std::array<Command, 44> commands{{
      "leanest heat still brings the centre to --core HRC. Exits 3 when none does.",
      select_command},
     {"stats", "hardness readings summed up, and how capable the process is",
-     "FILE.csv [--column NAME] [--range RANGE]",
+     "FILE.csv [--column NAME] [--range RANGE] [--json]",
      "Reads a column of hardness readings, the first unless --column names one, whose heading is "
      "its\n"
      "scale, hrc, hv or hb, and gives their count, mean, standard deviation and spread. With a "
@@ -366,7 +366,7 @@ constexpr std::array<Command, 44> commands{{
      "or Cpk is under 1.33.",
      stats_command},
     {"survey", "a temperature uniformity survey judged against AMS 2750",
-     "FILE.csv --setpoint TEMP [--from MINUTE] [--class N]",
+     "FILE.csv --setpoint TEMP [--from MINUTE] [--class N] [--json]",
      "Reads a survey with a time column in minutes and a column for each sensor, in the units "
      "being\n"
      "shown, and judges the readings from --from on, when the soak began: each sensor's least and\n"
@@ -415,7 +415,7 @@ constexpr std::array<Command, 44> commands{{
      "expect. Lists what check would find before it is run, and exits 3 when there is anything.",
      traveler_command},
     {"traverse", "a microhardness traverse read for its case depth",
-     "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE] [--svg FILE]",
+     "FILE.csv [--threshold HV] [--case RANGE] [--surface RANGE] [--json] [--svg FILE]",
      "Reads a traverse with columns depth, in millimetres or with --us inches, and hv, and gives "
      "the\n"
      "surface and core hardness, the effective case depth where the hardness falls to "
